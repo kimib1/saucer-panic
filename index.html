@@ -143,7 +143,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
 @media (max-width:600px){.hud{font-size:12px;gap:8px 12px}.ctl{margin-inline:auto}.marquee{flex:1 1 auto;justify-content:center}}
 @media (prefers-reduced-motion:reduce){.blink{animation:none}}
 </style>
-<style>/* standalone copy for your own website or itch.io: the world leaderboard and online party only work on claude.ai */#partyBtn,#lb1,#lb2,#post,#pnote{display:none!important}</style></head>
+<style>/* standalone copy: world leaderboard still requires a backend; online party uses WebRTC (PeerJS) */#lb1,#lb2,#post,#pnote{display:none!important}</style></head>
 <body>
 <main class="wrap">
   <div class="cab" id="cab">
@@ -1518,7 +1518,152 @@ function drawTagMark(p){const x=Math.round(p.x),y=Math.round(p.y);
    Every other player flies their own saucer on their device and shares where it is and whether it's firing. */
 const KIND=['saturn','earth','uranus','pluto','heat'],EVS=[null,'belt','nova','void'],BPH=['star','form','idle','pull','warn','white','die','fade'],TYP=['sine','square','sawtooth','triangle'];
 let roomP=null,netIn=[],nidC=0,snapSeq=0;
-const getRoom=()=>roomP||(roomP=cu('room'));
+/* WebRTC (PeerJS) room transport for standalone hosting (e.g. GitHub Pages) */
+const PEER_URLS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
+const PEER_CFG={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
+let peerLibP=null;
+function loadPeerJS(){
+  const got=()=>window.Peer||(window.peerjs&&window.peerjs.Peer);
+  if(got())return Promise.resolve(got());
+  if(peerLibP)return peerLibP;
+  peerLibP=(async()=>{
+    for(const src of PEER_URLS){
+      try{await new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.async=true;s.onload=res;s.onerror=rej;document.head.appendChild(s)});
+        if(got())return got()}catch(_){}
+    }
+    peerLibP=null;throw Object.assign(new Error('peerjs_load_failed'),{code:'load_failed'})
+  })();
+  return peerLibP;
+}
+function makePeerRoom(){
+  const prefix='saucer-panic-kimib1-';
+  return{
+    async join(roomName,opts){
+      const PeerCtor=await loadPeerJS();
+      const isHost=!!(opts&&opts.host),hostPeerId=prefix+roomName;
+      if(isHost){
+        return new Promise((resolve,reject)=>{
+          const peer=new PeerCtor(hostPeerId,PEER_CFG);
+          let opened=false,closed=false;
+          const myPres={},conns=new Map(),listeners=[];
+          const timer=setTimeout(()=>{if(!opened){closed=true;try{peer.destroy()}catch(_){}reject(Object.assign(new Error('timeout'),{code:'timeout'}))}},12000);
+          const listPeers=()=>{
+            const out=[{peer:peer.id||hostPeerId,sameTab:true,kind:'viewer',presence:myPres}];
+            for(const[pid,en]of conns)if(en.open)out.push({peer:pid,sameTab:false,kind:'viewer',presence:en.presence});
+            return out;
+          };
+          const emit=(left=[])=>{if(closed)return;const ch={peers:listPeers(),left};for(const l of listeners)try{l.cb(ch)}catch(_){}};
+          const safeSend=(c,msg)=>{try{if(c.open)c.send(msg)}catch(_){}};
+          peer.on('open',()=>{
+            if(closed)return;opened=true;clearTimeout(timer);
+            resolve({
+              onPeers(cb,onErr){listeners.push({cb,onErr});queueMicrotask(()=>{if(!closed)try{cb({peers:listPeers(),left:[]})}catch(_){}})},
+              peers(){return listPeers()},
+              presence(patch){
+                if(closed||!patch)return Promise.resolve();
+                Object.assign(myPres,patch);
+                const snapOnly='s' in patch&&Object.keys(patch).length===1,msg={t:'p',d:patch};
+                for(const en of conns.values()){
+                  if(!en.open)continue;
+                  const dc=en.conn.dataChannel;
+                  if(snapOnly&&dc&&dc.bufferedAmount>65536)continue;
+                  safeSend(en.conn,msg);
+                }
+                return Promise.resolve();
+              },
+              leave(){
+                if(closed)return Promise.resolve();
+                closed=true;clearTimeout(timer);
+                for(const en of conns.values()){safeSend(en.conn,{t:'bye'});try{en.conn.close()}catch(_){}}
+                conns.clear();try{peer.destroy()}catch(_){}
+                return Promise.resolve();
+              }
+            });
+          });
+          peer.on('connection',conn=>{
+            if(closed){try{conn.close()}catch(_){}return}
+            const pid=conn.peer,en={conn,presence:{},open:false};
+            conns.set(pid,en);
+            const onOpen=()=>{if(en.open||closed||conns.get(pid)!==en)return;en.open=true;safeSend(conn,{t:'full',d:myPres});emit([])};
+            const onDrop=()=>{if(conns.get(pid)!==en)return;conns.delete(pid);if(en.open&&!closed)emit([{peer:pid}])};
+            conn.on('open',onOpen);if(conn.open)onOpen();
+            conn.on('data',msg=>{
+              if(closed||conns.get(pid)!==en||!msg||typeof msg!=='object')return;
+              if(!en.open)onOpen();
+              if(msg.t==='p'&&msg.d&&typeof msg.d==='object'){Object.assign(en.presence,msg.d);emit([])}
+              else if(msg.t==='bye')onDrop();
+            });
+            conn.on('close',onDrop);conn.on('error',onDrop);
+          });
+          peer.on('disconnected',()=>{if(!closed&&!peer.destroyed)try{peer.reconnect()}catch(_){}});
+          peer.on('error',err=>{
+            if(!opened){clearTimeout(timer);closed=true;try{peer.destroy()}catch(_){}reject(Object.assign(err||new Error('peer_err'),{code:err&&err.type||'peer_err'}));return}
+            if(!closed&&err&&['server-error','socket-closed','browser-incompatible'].includes(err.type)&&!conns.size){
+              closed=true;for(const l of listeners)if(l.onErr)try{l.onErr(err)}catch(_){}
+            }
+          });
+        });
+      }
+      return new Promise((resolve,reject)=>{
+        const peer=new PeerCtor(undefined,PEER_CFG);
+        let opened=false,closed=false,conn=null,hostOpen=false,hostPres={};
+        const myPres={},listeners=[];
+        const fail=code=>{if(opened||closed)return;closed=true;clearTimeout(timer);try{if(conn)conn.close()}catch(_){}try{peer.destroy()}catch(_){}reject(Object.assign(new Error(code),{code}))};
+        const timer=setTimeout(()=>fail('timeout'),10000);
+        const listPeers=()=>{
+          const out=[{peer:peer.id||'',sameTab:true,kind:'viewer',presence:myPres}];
+          if(hostOpen)out.push({peer:hostPeerId,sameTab:false,kind:'viewer',presence:hostPres});
+          return out;
+        };
+        const emit=(left=[])=>{if(closed)return;const ch={peers:listPeers(),left};for(const l of listeners)try{l.cb(ch)}catch(_){}};
+        const safeSend=msg=>{try{if(conn&&conn.open)conn.send(msg)}catch(_){}};
+        const onHostDrop=()=>{if(!hostOpen||closed)return;hostOpen=false;emit([{peer:hostPeerId}])};
+        peer.on('open',()=>{
+          if(closed)return;
+          conn=peer.connect(hostPeerId,{reliable:true,serialization:'json'});
+          const onOpen=()=>{
+            if(opened||closed)return;
+            opened=true;hostOpen=true;clearTimeout(timer);
+            resolve({
+              onPeers(cb,onErr){listeners.push({cb,onErr});queueMicrotask(()=>{if(!closed)try{cb({peers:listPeers(),left:[]})}catch(_){}})},
+              peers(){return listPeers()},
+              presence(patch){
+                if(closed||!patch)return Promise.resolve();
+                Object.assign(myPres,patch);
+                if(hostOpen&&conn&&conn.open){
+                  const dc=conn.dataChannel;
+                  if('x' in patch&&dc&&dc.bufferedAmount>32768)return Promise.resolve();
+                  safeSend({t:'p',d:patch});
+                }
+                return Promise.resolve();
+              },
+              leave(){
+                if(closed)return Promise.resolve();
+                closed=true;hostOpen=false;clearTimeout(timer);
+                safeSend({t:'bye'});try{if(conn)conn.close()}catch(_){}try{peer.destroy()}catch(_){}
+                return Promise.resolve();
+              }
+            });
+          };
+          conn.on('open',onOpen);if(conn.open)onOpen();
+          conn.on('data',msg=>{
+            if(closed||!msg||typeof msg!=='object')return;
+            if(msg.t==='full'&&msg.d&&typeof msg.d==='object'){hostPres={...msg.d};emit([])}
+            else if(msg.t==='p'&&msg.d&&typeof msg.d==='object'){Object.assign(hostPres,msg.d);emit([])}
+            else if(msg.t==='bye')onHostDrop();
+          });
+          conn.on('close',()=>{if(!opened)fail('timeout');else onHostDrop()});
+          conn.on('error',()=>{if(!opened)fail('timeout');else onHostDrop()});
+        });
+        peer.on('error',err=>{
+          const tp=err&&err.type;
+          if(!opened)fail(tp==='peer-unavailable'?'not_found':tp||'peer_err');
+        });
+      });
+    }
+  };
+}
+const getRoom=()=>roomP||(roomP=cu('room').then(r=>r||makePeerRoom()));
 const nidOf=h=>h.nid||(h.nid=++nidC);
 const nick8=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
 const num=(v,lo,hi,d=0)=>{v=+v;return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
@@ -1530,16 +1675,22 @@ function partyClose(){st='title';mode='normal';show('ovStart');$('partyBtn').foc
 function myNick(){const n=nick8($('pnick').value)||'ZORP';$('pnick').value=n;store.set('sp-pnick',n);return n}
 function partyEnd(msg){const n=net;net=null;vs=null;if(n)try{n.room.leave().catch(()=>{})}catch(_){}
   netIn=[];ptr=null;musicStop();mode='normal';reset();setHeat(false,true);st='party';pview('Home');show('ovParty');pstat(msg||'')}
+addEventListener('pagehide',()=>{if(net&&net.room)try{net.room.leave()}catch(_){}});
 
 /* ----- making a party (host) ----- */
 async function partyMake(){if(net)return;const nick=myNick();pstat('Opening a party…');$('pmake').disabled=true;
   try{const ns=await getRoom();if(!ns){pstat(NOROOM);return}
-    const code=Array.from({length:4},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[R()*31|0]).join(''),rm=await ns.join('sp-'+code.toLowerCase());
+    let code='',rm=null;
+    for(let tries=0;tries<3;tries++){
+      code=Array.from({length:4},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[R()*31|0]).join('');
+      try{rm=await ns.join('sp-'+code.toLowerCase(),{host:true});break}
+      catch(e){if(e&&e.code==='unavailable-id'&&tries<2)continue;throw e}
+    }
     net={host:true,vs:null,room:rm,code,phase:'lobby',roster:[],lob:[['',nick]],lobK:'',watch:0,seen:new Map(),me:null,nick,last:null,sent:0};
     rm.onPeers(hostPeers,()=>{if(net&&net.room===rm)partyEnd('The party connection was lost.')});
     rm.presence({r:'h',n:nick,ph:'lobby',ro:net.lob,vs:0}).catch(()=>{});$('pmodes').textContent='';
     pstat('');pview('Lobby');lobbyRender();$('pstart').focus({preventScroll:true})}
-  catch(e){pstat(e&&e.code==='not_permitted'?NOROOM:"Couldn't open a party right now. Try again in a moment.")}
+  catch(e){pstat(e&&e.code==='not_permitted'?NOROOM:e&&e.code==='load_failed'?"Couldn't load multiplayer. Check your connection and try again.":e&&e.code==='timeout'?"Couldn't reach the party server right now. Try again in a moment.":"Couldn't open a party right now. Try again in a moment.")}
   finally{$('pmake').disabled=false}}
 function hostPeers(ch){if(!net||!net.host)return;const ps=ch.peers,me=ps.find(p=>p.sameTab);if(me)net.me=me.peer;
   for(const p of ps)if(!net.seen.has(p.peer))net.seen.set(p.peer,performance.now());
@@ -1597,11 +1748,11 @@ async function partyJoin(){if(net)return;const code=String($('pcodeIn').value).t
   if(code.length!==4){pstat('A party code is 4 letters or numbers.');$('pcodeIn').focus();return}
   const nick=myNick();pstat(`Looking for party ${code}…`);$('pjoin').disabled=true;audioInit();
   try{const ns=await getRoom();if(!ns){pstat(NOROOM);return}
-    const rm=await ns.join('sp-'+code.toLowerCase());
+    const rm=await ns.join('sp-'+code.toLowerCase(),{host:false});
     net={host:false,room:rm,code,phase:'wait',ro:[],wn:0,mySlot:-1,me:null,nick,hostPeer:null,lastQ:0,lastFx:-1,playing:false,ep:0,ship:{x:48,y:H/2,vx:0,vy:0},sent:0,sentK:'',hz:new Map(),last:null};
     const mine=net;rm.onPeers(guestPeers,()=>{if(net===mine)partyEnd('The party connection was lost.')});rm.presence({r:'g',n:nick,sk:myShip(0)}).catch(()=>{});
     setTimeout(()=>{if(net===mine&&!net.hostPeer)partyEnd(`No party found with code ${code}. Check the code and try again.`)},6000)}
-  catch(e){pstat(e&&e.code==='not_permitted'?NOROOM:"Couldn't join right now. Try again in a moment.")}
+  catch(e){pstat(e&&e.code==='not_found'?`No party found with code ${code}. Check the code and try again.`:e&&e.code==='timeout'?`Couldn't connect to party ${code}. Check the code or try another network.`:e&&e.code==='load_failed'?"Couldn't load multiplayer. Check your connection and try again.":e&&e.code==='not_permitted'?NOROOM:"Couldn't join right now. Try again in a moment.")}
   finally{$('pjoin').disabled=false}}
 function guestPeers(ch){if(!net||net.host)return;const ps=ch.peers,me=ps.find(p=>p.sameTab);if(me)net.me=me.peer;
   const h=net.hostPeer?ps.find(p=>p.peer===net.hostPeer):ps.find(p=>!p.sameTab&&p.presence&&p.presence.r==='h');
