@@ -194,7 +194,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
         <h2 id="passT">SPACE PASS</h2>
         <p id="passInfo"></p>
         <div class="xpbar" aria-hidden="true"><span id="xpFill"></span></div>
-        <p class="keys" id="supHdr">SUPER ATTACK · Hold fire 1s at max hearts (5) to spend 3 hearts and unleash your Super; below max hearts, spends 1 heart for a Laser Burst.</p>
+        <p class="keys" id="supHdr">SUPER ATTACK · Hold fire 1s at max hearts (5) to spend 3 hearts and unleash your Super; below max hearts, hold fire 2.5s for a free Laser Burst.</p>
         <div class="supgrid" id="supgrid"></div>
         <div class="shipgrid" id="shipgrid"></div>
         <div class="brow"><button class="wb" id="passBack">BACK</button></div>
@@ -669,7 +669,7 @@ function calcTimeScale(){let ts=1,bestG=0,foc=null;
     ts=Math.min(ts,cl(velS*(1-maxG),.015,1))}
   timeFocus=foc;return ts}
 function drawPlayerCharge(p){if(vs||p.dead||!(p.chg>.16)||p.sup||p.beam>0)return;
-  const k=cl((p.chg-.16)/.84,0,1),isSup=p.lives>=5,col=isSup?['#ffec27','#ff77a8','#7fd0ff'][(clk*14|0)%3]:bulletPal(p)[1],
+  const isSup=p.lives>=5,need=isSup?1:2.5,k=cl((p.chg-.16)/(need-.16),0,1),col=isSup?['#ffec27','#ff77a8','#7fd0ff'][(clk*14|0)%3]:bulletPal(p)[1],
     rad=22-11*k,cx=Math.round(p.x),cy=Math.round(p.y);
   for(let i=0;i<24;i+=2){const a=i/24*TAU+clk*(isSup?7:4);g.fillStyle=i%4?col:'#fff1e8';g.fillRect(Math.round(cx+Math.cos(a)*rad),Math.round(cy+Math.sin(a)*rad*.78),1,1)}
   const bw=18,bx=cx-(bw>>1),by=cy+11;g.fillStyle='#140c22';g.fillRect(bx-1,by-1,bw+2,4);g.fillStyle='#2e2850';g.fillRect(bx,by,bw,2);g.fillStyle=col;g.fillRect(bx,by,Math.ceil(bw*k),2)}
@@ -890,11 +890,12 @@ function update(dt){
       P.cool-=dt;if(fire&&P.cool<=0)shoot();
       if(P.supCd>0)P.supCd=Math.max(0,P.supCd-dt);
       if(!vs&&!bot){
-        if(fire&&!P.chgLock&&!P.sup&&P.beam<=0&&P.lives>1&&!(P.lives===Infinity&&P.supCd>0)){
+        const isSup=P.lives>=5,need=isSup?1:2.5;
+        if(fire&&!P.chgLock&&!P.sup&&P.beam<=0&&P.lives>0&&!(P.lives===Infinity&&P.supCd>0)){
           P.chg=(P.chg||0)+dt;
-          if(P.chg>=1){P.chg=0;P.chgLock=1;
-            if(P.lives>=5){if(P.lives!==Infinity)P.lives-=3;else P.supCd=10;superStart(P)}
-            else{P.lives--;laserBurst(P,false)}}
+          if(P.chg>=need){P.chg=0;P.chgLock=1;
+            if(isSup){if(P.lives!==Infinity)P.lives-=3;else P.supCd=10;superStart(P)}
+            else laserBurst(P,false)}
         }else if(!fire){P.chg=0;P.chgLock=0}
       }else{P.chg=0;P.chgLock=0}
       beamTick(P,dt);superTick(P,dt);
@@ -2286,7 +2287,7 @@ function applySnap(s){if(!s||typeof s!=='object'||!(s.q>net.lastQ))return;net.la
     if(Array.isArray(b))p.bal={x:num(b[0],0,W),y:num(b[1],0,H),r:num(b[2],0,400)/10,t:num(b[3],0,1e5)/10,vx:0,vy:0};
     p.pts=num(a[7+MET.length],0,1e9);p.wins=num(a[8+MET.length],0,99)|0;p.ks=Array.isArray(a[9+MET.length])?[+a[9+MET.length][0]||0,+a[9+MET.length][1]||0]:null;p.out=num(a[10+MET.length],0,600)/10;p.ship=(SHIPDEF[a[11+MET.length]|0]||SHIPDEF[0])[0];p.pushCd=num(a[12+MET.length],0,100)/10;
     const su=Array.isArray(s.su)&&Array.isArray(s.su[i])?s.su[i]:null;
-    p.beam=su?num(su[0],0,200)/100:0;p.beamM=su?num(su[1],1,200,78)/100:.78;p.chg=su?num(su[2],0,150)/100:0;p.sup=su&&SUPKEYS[su[3]]?SUPKEYS[su[3]]:'';p.supT=su?num(su[4],0,1000)/100:0;p.supM=su?num(su[5],1,1000,100)/100:1;
+    p.beam=su?num(su[0],0,200)/100:0;p.beamM=su?num(su[1],1,200,78)/100:.78;p.chg=su?num(su[2],0,300)/100:0;p.sup=su&&SUPKEYS[su[3]]?SUPKEYS[su[3]]:'';p.supT=su?num(su[4],0,1000)/100:0;p.supM=su?num(su[5],1,1000,100)/100:1;
     if(Array.isArray(bo))p.bot={x:num(bo[0],-50,W+50),y:num(bo[1],-50,H+50),hp:num(bo[2],0,3)|0,carry:PW[bo[3]]||null,hitT:bo[4]?1:-1};
     return p});
   timeScale=s.ts!=null?num(s.ts,15,1000,1000)/1000:1;timeFocus=null;
