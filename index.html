@@ -224,7 +224,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
         </form>
         <p class="pnote" id="pnote" hidden></p>
         <p class="pnote" id="passNote" hidden></p>
-        <div class="brow"><button class="btn" id="again">PLAY AGAIN</button><button class="btn alt" id="lb2">LEADERBOARD</button><button class="btn alt" id="custom2">CUSTOM GAME</button><button class="btn alt" id="normal" hidden>NORMAL GAME</button><button class="btn alt" id="modes2" hidden>2P MODES</button></div>
+        <div class="brow"><button class="btn" id="again">PLAY AGAIN</button><button class="btn alt" id="lb2">LEADERBOARD</button><button class="btn alt" id="custom2">CUSTOM GAME</button><button class="btn alt" id="normal" hidden>NORMAL GAME</button><button class="btn alt" id="modes2" hidden>2P MODES</button><button class="btn alt" id="toTitle">TITLE SCREEN</button></div>
         <div class="warp" id="overWarp">Warp to level <button class="wb" data-lv="5">5</button><button class="wb" data-lv="10">10</button><button class="wb" data-lv="15">15</button><button class="wb" data-lv="20">20</button><button class="wb" data-lv="25">25</button><button class="wb" data-lv="30">30</button><button class="wb" data-lv="35">35</button><button class="wb" data-lv="50">50</button><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button></div>
       </div>
     </div>
@@ -1174,9 +1174,9 @@ $('cform').addEventListener('change',e=>{const t=e.target;if(t.type==='range')re
   else if(t.type==='radio')cfg[t.name]=+t.value;store.set('sp-cfg',cfg);cfgNote()});
 function openCustom(){if(st!=='title'&&st!=='over')return;prevSt=st;st='setup';renderCfg();show('ovCustom');$('ovCustom').scrollTop=0;$('cgo').focus({preventScroll:true})}
 function closeCustom(){if(st!=='setup')return;st=prevSt;show(prevSt==='over'?'ovOver':'ovStart')}
-function quit(){if(mode==='party'&&net){partyEnd('');return}if(st!=='paused')return;vs=null;st='title';mode='normal';musicStop();reset();setHeat(false,true);setBtn('pz','Pause','pause','P');show('ovStart')}
+function quit(){if(mode==='party'&&net){partyEnd('');return}if(st!=='paused'&&st!=='over')return;vs=null;vsEnd=null;botMode=null;st='title';mode='normal';musicStop();reset();setHeat(false,true);setBtn('pz','Pause','pause','P');show('ovStart');$('go').focus({preventScroll:true})}
 $('custom').addEventListener('click',openCustom);$('custom2').addEventListener('click',openCustom);$('cback').addEventListener('click',closeCustom);
-$('cgo').addEventListener('click',()=>begin('custom'));$('normal').addEventListener('click',()=>begin('normal',1));$('quit').addEventListener('click',quit);
+$('cgo').addEventListener('click',()=>begin('custom'));$('normal').addEventListener('click',()=>begin('normal',1));$('quit').addEventListener('click',quit);$('toTitle').addEventListener('click',quit);
 $('cdef').addEventListener('click',()=>{cfg=JSON.parse(JSON.stringify(CFG0));store.set('sp-cfg',cfg);renderCfg()});
 /* ---------- world leaderboards (normal mode): two boards, one doc per player each (their best)
    "scores" = Heat Rush: Random (the regular game), "heat" = Heat Rush: Always ---------- */
