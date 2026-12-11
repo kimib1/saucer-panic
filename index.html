@@ -20,25 +20,26 @@
 body{margin:0;min-height:100svh;background:var(--bg);color:var(--ink);font:20px/1.2 "VT323",ui-monospace,monospace;overflow-x:clip;
   background-image:radial-gradient(1px 1px at 20px 30px,#fff1e8 50%,#0000 51%),radial-gradient(1px 1px at 140px 90px,#83769c 50%,#0000 51%),radial-gradient(1.5px 1.5px at 90px 160px,#c2c3c7 50%,#0000 51%);
   background-size:180px 200px,230px 170px,300px 260px}
-.wrap{padding:6px max(1vw,6px) 28px;display:grid;justify-items:center}
-.cab{position:relative;width:min(100%,1680px);background:var(--cab);border:4px solid #0a0816;border-radius:8px;padding:8px;
+.wrap{padding:6px max(1vw,6px) 24px;display:grid;justify-items:center}
+.cab{position:relative;width:var(--cabw,100%);max-width:100%;background:var(--cab);border:4px solid #0a0816;border-radius:8px;padding:8px;
   box-shadow:inset 0 0 0 3px var(--edge),0 14px 0 -4px #0a0816,0 30px 60px #0009}
-.cab:fullscreen{width:100%;max-width:none;height:100%;border:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column;justify-content:center;padding:10px 14px}
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-bottom:8px}
-.marquee{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--peach);color:var(--cab);border:3px solid #0a0816;box-shadow:inset 0 -4px 0 #e8a98a}
+.cab:fullscreen{width:100%;max-width:none;height:100%;border:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:8px 12px}
+.cab:fullscreen .top{width:min(100%,var(--sw,100%))}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:6px clamp(10px,1.4vw,18px);margin-bottom:8px}
+.marquee{display:flex;align-items:center;gap:10px;padding:6px clamp(10px,1vw,14px);background:var(--peach);color:var(--cab);border:3px solid #0a0816;box-shadow:inset 0 -4px 0 #e8a98a}
 .marquee img{flex:none;image-rendering:pixelated}
-h1{margin:0;font:clamp(12px,1.5vw,18px)/1 "Press Start 2P",monospace;text-shadow:2px 2px 0 var(--red);white-space:nowrap}
-.hud{flex:1 1 auto;display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:center;gap:8px 18px;font:13px/1 "Press Start 2P",monospace;color:var(--mute)}
+h1{margin:0;font:clamp(11px,1.4vw,18px)/1 "Press Start 2P",monospace;text-shadow:2px 2px 0 var(--red);white-space:nowrap}
+.hud{flex:1 1 auto;display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:center;gap:6px clamp(10px,1.4vw,18px);font:clamp(10px,1vw,14px)/1 "Press Start 2P",monospace;color:var(--mute)}
 .hud span{white-space:nowrap}
 .hud b{color:var(--green);font-weight:400;margin-left:8px}
 .hud i{font-style:normal}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.screen{position:relative;container-type:inline-size;width:min(100%,max(300px,calc((100svh - var(--top,64px) - 46px)*16/9)));margin-inline:auto;aspect-ratio:16/9;
+.screen{position:relative;container-type:size;width:var(--sw,min(100%,calc((100dvh - var(--top,64px) - 42px)*16/9)));height:var(--sh,auto);max-width:100%;margin-inline:auto;aspect-ratio:16/9;
   background:#0b0718;border:5px solid #0a0816;border-radius:8px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 0 3px var(--edge)}
-.cab:fullscreen .screen{width:min(100%,calc((100vh - var(--top,64px) - 34px)*16/9))}
+.cab:fullscreen .screen{width:var(--sw,min(100%,calc((100dvh - var(--top,64px) - 34px)*16/9)));height:var(--sh,auto)}
 canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-rendering:pixelated}
 .scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#00000026 2px 3px);box-shadow:inset 0 0 44px #000b}
-.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2.2cqw,18px);padding:4%;text-align:center;background:#0b0718b0}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,2.2cqmin,18px);padding:3.5%;text-align:center;background:#0b0718b0}
 .ov.hide,.cpanel.hide{display:none}
 .ov{overflow:auto}
 .brow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px}
@@ -2364,7 +2365,31 @@ const root=document.documentElement.style;
 $('mq').src=UF.base[0][0].toDataURL();
 if(document.fonts)document.fonts.load('16px "Press Start 2P"').catch(()=>{});
 reset();rollBG(false,true);setSoundLabel();lbInit();setBtn('pz','Pause','pause','P');setBtn('skip','Skip level','skip','N');setBtn('fs','Full screen','fs','F');
-const topEl=$('top'),topRO=new ResizeObserver(()=>root.setProperty('--top',topEl.offsetHeight+'px'));topRO.observe(topEl);
+const topEl=$('top');
+let fitBusy=false;
+function fitScreen(){
+  if(fitBusy)return;fitBusy=true;
+  try{
+    const fs=!!fsOn(),vv=!fs&&window.visualViewport,
+      vw=Math.floor(vv?vv.width:window.innerWidth||1280),
+      vh=Math.floor(vv?vv.height:window.innerHeight||720);
+    const padX=fs?24:Math.max(12,Math.round(vw*.02))+28,padY=fs?26:40;
+    const apply=topH=>{
+      const maxW=Math.max(250,vw-padX),maxH=Math.max(145,vh-topH-padY);
+      const cw=Math.floor(Math.min(maxW-10,(maxH-10)*16/9)),ch=Math.floor(cw*9/16);
+      const sw=cw+10,sh=ch+10,cabW=fs?vw:Math.min(vw-12,Math.max(sw+24,Math.min(vw-12,320)));
+      root.setProperty('--top',topH+'px');root.setProperty('--sw',sw+'px');root.setProperty('--sh',sh+'px');root.setProperty('--cabw',cabW+'px');
+    };
+    let topH=topEl.offsetHeight||58;apply(topH);
+    const topH2=topEl.offsetHeight||topH;if(Math.abs(topH2-topH)>2)apply(topH2);
+  }finally{fitBusy=false}
+}
+const topRO=new ResizeObserver(()=>fitScreen());topRO.observe(topEl);
+addEventListener('resize',fitScreen);addEventListener('orientationchange',fitScreen);
+document.addEventListener('fullscreenchange',fitScreen);document.addEventListener('webkitfullscreenchange',fitScreen);
+if(window.visualViewport)window.visualViewport.addEventListener('resize',fitScreen);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitScreen).catch(()=>{});
+fitScreen();
 let last=performance.now(),acc=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
   if(net&&!net.host&&net.playing){guestFrame(dt);draw();guestOverlay();hud();return}
