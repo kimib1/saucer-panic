@@ -2096,7 +2096,7 @@ function drawVsHeader(){if(vs==='ctf'||vs==='tennis'){const a=String(TS[0]),b2=S
     for(const[t,x,c]of[[lTxt,W/2-64,'#ffec27'],[clkTxt,W/2,'#fff1e8'],[rTxt,W/2+64,'#ffec27']]){g.fillStyle='#140c22';g.fillText(t,x+1,7);g.fillStyle=c;g.fillText(t,x,6)}return}
   const t=vs==='duel'?`ROUND ${vsRound+1}`:vs==='storm'?'SEND-A-STORM':vs==='wall'?`WALL ${fmtT(vsT)}`:(()=>{const l=Math.max(0,Math.ceil(VS_T[vs]-vsT));return `${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}`})();
   g.font='8px "Press Start 2P",monospace';g.fillStyle='#140c22';g.fillText(t,W/2+1,7);g.fillStyle=vs==='king'?'#ffec27':'#fff1e8';g.fillText(t,W/2,6);
-  if(vs==='wall'){const evs=[];if(HIW.ev.speed>0)evs.push('SPEED');if(HIW.ev.hole>0)evs.push('HOLE');if(HIW.ev.gold>0)evs.push('GOLD');if(HIW.ev.dpush>0)evs.push('MEGA PUSH');
+  if(vs==='wall'){const evs=[];if(HIW.ev.speed>0)evs.push('SPEED');if(HIW.ev.hole>0)evs.push('HOLE');if(HIW.ev.gold>0)evs.push('GOLD (LAG TIME)');if(HIW.ev.dpush>0)evs.push('MEGA PUSH');
     if(evs.length){const et=evs.join(' · ');g.fillStyle='#140c22';g.fillText(et,W/2+1,16);g.fillStyle='#ffec27';g.fillText(et,W/2,15)}}}
 function vsHud(){if(vs==='ctf'||vs==='tennis'){$('score').textContent=pad(Math.max(TS[0],TS[1]));$('lvlab').textContent='PTS';$('lvl').textContent=`${TS[0]}-${TS[1]}`;$('hiwrap').hidden=true;$('skip').disabled=true;
     $('lives').textContent=`${VSM[vs].title}: left team ${TS[0]}, right team ${TS[1]}`;return}
@@ -3142,7 +3142,7 @@ function wallTriggerEvent(){
       for(let i=0;i<14;i++){const a=R()*TAU,v=rr(18,55);parts.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.45,m:.45,c:pick(['#ffec27','#7fd0ff','#ff77a8','#00e436']),s:1})}
       pops.push({x:p.x,y:p.y-14,txt:'NEW SHIP!',l:1,c:'#7fd0ff'})}
     banner={t:2.2,txt:'RANDOM SKIN!',sub:'Everyone swapped ships for this round!'};[523,659,784].forEach((f,i)=>tone(f,0,.09,'triangle',.07,i*.06))}
-  else if(k==='gold'){HIW.ev.gold=14;wallFillCoins();banner={t:2.2,txt:'GOLD RUSH!',sub:'Coins everywhere! (They do nothing!)'};[784,988,1319].forEach((f,i)=>tone(f,0,.08,'square',.06,i*.05))}
+  else if(k==='gold'){HIW.ev.gold=14;wallFillCoins();banner={t:2.2,txt:'GOLD RUSH! (LAG TIME)',sub:'Coins everywhere! (They do nothing!)'};[784,988,1319].forEach((f,i)=>tone(f,0,.08,'square',.06,i*.05))}
   else if(k==='dpush'){HIW.ev.dpush=14;for(const p of PS)if(!p.dead&&!p.left)p.pushCd=Math.max(0,(p.pushCd||0)-4);
     banner={t:2.2,txt:'DESTRUCTIVE PUSH!',sub:'Push blasts rivals & shatters rocks!'};tone(160,420,.18,'sawtooth',.09)}}
 function wallTick(dt){
