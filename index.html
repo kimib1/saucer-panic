@@ -660,13 +660,13 @@ const leftAng=(dy,dx,s)=>{let a=Math.atan2(dy,dx);if(a<0)a+=TAU;return cl(a,Math
 const isStar=h=>h.type==='star'||h.type==='pulsar'||h.type==='neutron';
 function spawnStar(pulsar){const Rd=10,x=W+Rd+6;let sp=(pulsar?rr(18,28):rr(26,42))*spdM(pulsar?'pulsars':'stars');
   let y=rr(Rd+8,H-Rd-8),ang=!pulsar&&R()<.4?(T=>leftAng(T.y-y,T.x-x,.25))(tgt())+rr(-.15,.15):Math.PI+rr(-.2,.2);
-  /* natural binary encounter chance: occasionally enter on a parallel grazing pass with offset impact parameter b so real gravity swings them into orbit */
-  const peer=haz.find(h=>!h.dead&&isStar(h)&&h.x>W*.36&&h.x<W*.94);
-  if(peer&&!vs&&R()<.28){
-    const b=(R()<.5?-1:1)*rr(38,54);y=cl(peer.y+b,Rd+10,H-Rd-10);
+  /* rare natural binary encounter chance: occasionally enter on a parallel close grazing pass so real gravity swings them into orbit */
+  const peer=haz.find(h=>!h.dead&&isStar(h)&&h.x>W*.42&&h.x<W*.9);
+  if(peer&&!vs&&R()<.04){
+    const b=(R()<.5?-1:1)*rr(28,40);y=cl(peer.y+b,Rd+10,H-Rd-10);
     const pSp=Math.hypot(peer.vx,peer.vy)||24;
-    sp=Math.max(sp,pSp+rr(26,38));
-    ang=Math.PI+rr(-.08,.08);
+    sp=Math.max(sp,pSp+rr(16,26));
+    ang=Math.PI+rr(-.05,.05);
   }
   const fl=vs==='duel'&&R()<.5,a=(((fl?Math.PI-ang:ang)%TAU)+TAU)%TAU;
   haz.push({type:pulsar?'pulsar':'star',_id:++hazUid,mass:pulsar?1.6:1.0,x:fl?-x+W:x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,R:Rd,ang:R()*TAU,spin:(R()<.5?-1:1)*rr(.7,1.2),ph:R()*.5,fired:0,mode:''})}
@@ -677,15 +677,17 @@ function spawnStar(pulsar){const Rd=10,x=W+Rd+6;let sp=(pulsar?rr(18,28):rr(26,4
    4. Star/pulsar mergers detonate in a Kilonova leaving behind a tiny hyper-dense millisecond Neutron Star (or rarely collapsing into a Black Hole above the TOV mass limit!).
    5. Black hole mergers emit MUCH stronger gravitational waves and fuse into a bigger black hole with stronger pull! */
 function emitGW(x,y,amp,w,phi,bh){
-  if(gwWaves.length>=7)gwWaves.shift();
-  gwWaves.push({x,y,r:8,maxR:Math.hypot(W,H)*1.12,v:bh?170:155,amp,w,phi,bh:bh?1:0});
+  if(gwWaves.length>=9)gwWaves.shift();
+  gwWaves.push({x,y,r:8,maxR:Math.hypot(W,H)*1.16,v:bh?175:158,amp,w,phi,bh:bh?1:0});
 }
 function triggerKilonova(a,b,xcm,ycm,vxcm,vycm,collapseBH){
   a.dead=1;b.dead=1;
   const BR=74;
   shake=Math.max(shake,.68);flash=Math.max(flash,.42);flashCol='127,208,255';
   explosion(1.35);tone(220,42,.95,'sawtooth',.14);tone(880,260,.45,'triangle',.09);noise(.65,.24,1200);
-  emitGW(xcm,ycm,6.4,15,R()*TAU,0);
+  const p0=R()*TAU;
+  emitGW(xcm,ycm,11.5,19,p0,0);
+  gwWaves.push({x:xcm,y:ycm,r:-14,maxR:Math.hypot(W,H)*1.16,v:152,amp:7.5,w:15,phi:p0+Math.PI/3,bh:0});
   /* physical blast wave: vaporize nearby rocks & impart outward radial momentum to surrounding debris */
   for(const r of rocks){if(r.dead||r.ally)continue;const dx=r.x-xcm,dy=r.y-ycm,d=Math.hypot(dx,dy)||1;
     if(d<52+r.R)destroy(r,false);
@@ -715,9 +717,10 @@ function mergeBlackHoles(a,b,xcm,ycm,vxcm,vycm,phi){
   const bx=cl(xcm,newR+12,W-newR-12),by=cl(ycm,newR+12,H-newR-12);
   const bvx=cl(vxcm,-22,14),bvy=cl(vycm,-9,9);
   haz.push({type:'hole',_id:++hazUid,mass:newMass,gMul,x:bx,y:by,vx:Math.abs(bvx)<5?-13:bvx,vy:bvy,R:newR,F:newF});
-  /* Massive spacetime ringdown gravitational waves rippling across the entire screen! */
-  emitGW(bx,by,14.5,22,phi,1);
-  gwWaves.push({x:bx,y:by,r:-16,maxR:Math.hypot(W,H)*1.15,v:155,amp:9.5,w:17,phi:phi+Math.PI/4,bh:1});
+  /* Massive multi-crest spacetime ringdown gravitational waves rippling across the entire screen! */
+  emitGW(bx,by,22.0,26,phi,1);
+  gwWaves.push({x:bx,y:by,r:-18,maxR:Math.hypot(W,H)*1.18,v:166,amp:15.5,w:22,phi:phi+Math.PI/4,bh:1});
+  gwWaves.push({x:bx,y:by,r:-42,maxR:Math.hypot(W,H)*1.18,v:156,amp:10.5,w:18,phi:phi+Math.PI/2,bh:1});
   shake=Math.max(shake,.78);flash=Math.max(flash,.35);flashCol='163,91,255';
   tone(130,24,1.0,'sine',.18);tone(260,55,.65,'triangle',.10);noise(.55,.2,280);
   for(let i=0;i<36;i++){const ang=i/36*TAU,rd=rr(newR+14,newR+42);parts.push({x:bx+Math.cos(ang)*rd,y:by+Math.sin(ang)*rd,vx:-Math.cos(ang)*82,vy:-Math.sin(ang)*82,l:.42,m:.42,c:pick(['#fff1e8','#a35bff','#ff77a8','#7fd0ff']),s:R()<.5?2:1})}
@@ -737,8 +740,8 @@ function updateStarMergers(dt,live){
   /* Pure 4-substep symplectic N-body gravity + continuous Peters-Mathews GW radiation reaction.
      All orbital spinning emerges organically from mutual gravitational pull and impact parameter (no scripted spin!). */
   const groups=[
-    {kind:'star',list:haz.filter(h=>!h.dead&&isStar(h)),maxD:160,G:48000,Rref:44,kr:1.0,kt:.13},
-    {kind:'hole',list:haz.filter(h=>!h.dead&&h.type==='hole'),maxD:190,G:66000,Rref:50,kr:.95,kt:.12}
+    {kind:'star',list:haz.filter(h=>!h.dead&&isStar(h)),maxD:56,G:17500,Rref:30,kr:.58,kt:.13},
+    {kind:'hole',list:haz.filter(h=>!h.dead&&h.type==='hole'),maxD:155,G:62000,Rref:48,kr:.92,kt:.12}
   ];
   for(const grp of groups){
     const arr=grp.list,isBH=grp.kind==='hole';
@@ -791,7 +794,7 @@ function updateStarMergers(dt,live){
       for(let j=i+1;j<arr.length;j++){
         const b=arr[j];if(b.dead)continue;
         const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy,d=Math.sqrt(d2)||.001;
-        if(d>grp.maxD*.85)continue;
+        if(d>grp.maxD*.9)continue;
         const ma=a.mass,mb=b.mass,M=ma+mb;
         const rvx=b.vx-a.vx,rvy=b.vy-a.vy;
         const E=.5*(rvx*rvx+rvy*rvy)-grp.G*M/Math.sqrt(d2+16);
@@ -810,8 +813,8 @@ function updateStarMergers(dt,live){
           stp.gwAcc+=Math.abs(dPhi);
           if(stp.gwAcc>=Math.PI){
             stp.gwAcc-=Math.PI;
-            const amp=isBH?(5.4+prog*6.4):(2.4+prog*3.0);
-            const w=isBH?(15+prog*4):(10+prog*3);
+            const amp=isBH?(9.5+prog*9.5):(5.0+prog*5.5);
+            const w=isBH?(19+prog*5):(14+prog*4);
             emitGW(xcm,ycm,amp,w,phi,isBH);
           }
           if((stp.chirp-=dt)<=0){
@@ -838,7 +841,7 @@ function updateKilonovas(dt,live){
       if(kn.bh){
         const bvx=cl(kn.vx,-24,16),bvy=cl(kn.vy,-10,10);
         haz.push({type:'hole',_id:++hazUid,mass:1.0,gMul:1.0,x:bx,y:by,vx:Math.abs(bvx)<6?-14:bvx,vy:bvy,R:10,F:70});
-        emitGW(bx,by,9.0,16,R()*TAU,1);
+        emitGW(bx,by,15.0,21,R()*TAU,1);
         tone(150,28,.65,'sine',.16);noise(.35,.15,320);shake=Math.max(shake,.45);
         for(let i=0;i<24;i++){const a=i/24*TAU,rd=rr(22,42);parts.push({x:bx+Math.cos(a)*rd,y:by+Math.sin(a)*rd,vx:-Math.cos(a)*75,vy:-Math.sin(a)*75,l:.35,m:.35,c:pick(['#fff1e8','#a35bff','#c45a8a']),s:2})}
         pops.push({x:cl(bx,54,W-54),y:Math.max(14,by-18),txt:'BLACK HOLE FORMED!',l:1.6,c:'#ff77a8'});
@@ -898,40 +901,50 @@ function drawKilonovas(){
 /* Real spacetime gravitational-wave lensing effect propagating in waves across the entire screen!
    Applies spin-2 quadrupole strain distortion h(r,theta) ~ A/sqrt(r) * sin(pi*u)*exp(-u^2) * (0.68 + 0.32*cos(2*(theta-phi))) */
 function drawGWWaves(){
-  const active=gwWaves.filter(w=>w.r>0&&w.r-w.w*1.8<w.maxR);
+  const active=gwWaves.filter(w=>w.r>0&&w.r-w.w*1.9<w.maxR);
   if(!active.length)return;
   const srcImg=g.getImageData(0,0,W,H),sd=srcImg.data,outImg=g.createImageData(W,H),od=outImg.data;
   od.set(sd);
-  for(const w of active){
-    const cx=w.x+shX,cy=w.y+shY,R0=w.r,hw=w.w,rIn=Math.max(2,R0-hw*1.7),rOut=R0+hw*1.7;
+  for(let wi=0;wi<active.length;wi++){
+    if(wi>0)sd.set(od);
+    const w=active[wi];
+    const cx=w.x+shX,cy=w.y+shY,R0=w.r,hw=w.w,rIn=Math.max(2,R0-hw*1.9),rOut=R0+hw*1.9;
     const rIn2=rIn*rIn,rOut2=rOut*rOut;
-    /* 1/sqrt(r) 2D wave amplitude decay (energy conservation on expanding wavefront!) */
-    const distFade=cl(Math.sqrt(36/(R0+28)),.22,1)*cl(1-(R0/w.maxR)*.75,.15,1);
+    /* 1/sqrt(r) 2D wave amplitude decay — stays bold and unmistakable all the way across the screen! */
+    const distFade=cl(Math.sqrt(72/(R0+36)),.42,1)*cl(1-(R0/w.maxR)*.52,.38,1);
     const amp=w.amp*distFade;
     if(amp<.45)continue;
     const c2p=Math.cos(2*w.phi),s2p=Math.sin(2*w.phi);
     const x0=Math.max(0,Math.floor(cx-rOut)),x1=Math.min(W-1,Math.ceil(cx+rOut));
     const y0=Math.max(0,Math.floor(cy-rOut)),y1=Math.min(H-1,Math.ceil(cy+rOut));
-    const shimmer=w.bh?26:14;
+    const shimmer=w.bh?68:42,caust=w.bh?42:22;
     for(let y=y0;y<=y1;y++){
       const dy=y-cy,dy2=dy*dy;
       for(let x=x0;x<=x1;x++){
         const dx=x-cx,d2=dx*dx+dy2;
         if(d2<rIn2||d2>rOut2||d2<.25)continue;
-        const d=Math.sqrt(d2),u=(d-R0)/hw,env=Math.exp(-u*u*1.45);
-        if(env<.08)continue;
+        const d=Math.sqrt(d2),u=(d-R0)/hw,env=Math.exp(-u*u*1.15);
+        if(env<.06)continue;
         const ux=dx/d,uy=dy/d;
-        /* Spin-2 quadrupole angular pattern: cos(2*(theta - phi)) = (ux^2 - uy^2)*cos(2phi) + 2*ux*uy*sin(2phi) */
+        /* Spin-2 quadrupole polarization pattern (h_+ / h_x stretch & squeeze) */
         const q2=(ux*ux-uy*uy)*c2p+2*ux*uy*s2p;
-        const quad=.68+.32*q2;
-        const disp=amp*env*Math.sin(u*Math.PI)*quad;
-        const sx=cl(Math.round(x-ux*disp),0,W-1),sy=cl(Math.round(y-uy*disp),0,H-1);
-        const si=(sy*W+sx)*4,oi=(y*W+x)*4;
-        /* Subtle refractive spacetime shimmer along the wavefront crest so waves are unmistakable even over dark space! */
-        const crest=env*Math.abs(Math.sin(u*Math.PI))*quad*distFade*shimmer;
-        od[oi]=Math.min(255,sd[si]+(w.bh?crest*.95:crest*.55));
-        od[oi+1]=Math.min(255,sd[si+1]+(w.bh?crest*.65:crest*.85));
-        od[oi+2]=Math.min(255,sd[si+2]+crest*1.35);
+        const quad=.72+.28*q2;
+        const wave=Math.sin(u*Math.PI*1.35);
+        const dispR=amp*env*wave*quad;
+        /* Subtle tangential quadrupole shear perpendicular to radial wavefront */
+        const dispT=amp*.28*env*Math.cos(u*Math.PI)*q2;
+        const ddx=ux*dispR-uy*dispT,ddy=uy*dispR+ux*dispT;
+        const sx=cl(Math.round(x-ddx),0,W-1),sy=cl(Math.round(y-ddy),0,H-1);
+        /* Chromatic gravitational redshift/blueshift along the wavefront */
+        const sxR=cl(Math.round(x-ddx*1.22),0,W-1),syR=cl(Math.round(y-ddy*1.22),0,H-1);
+        const sxB=cl(Math.round(x-ddx*.78),0,W-1),syB=cl(Math.round(y-ddy*.78),0,H-1);
+        const si=(sy*W+sx)*4,siR=(syR*W+sxR)*4,siB=(syB*W+sxB)*4,oi=(y*W+x)*4;
+        /* Refractive spacetime crest & bright Einstein caustic ripple */
+        const absW=Math.abs(wave),crest=env*absW*quad*distFade*shimmer;
+        const rim=Math.pow(env*absW,2.6)*quad*distFade*caust;
+        od[oi]=Math.min(255,sd[siR]+(w.bh?crest*.95+rim:crest*.45+rim*.65));
+        od[oi+1]=Math.min(255,sd[si+1]+(w.bh?crest*.55+rim*.75:crest*.88+rim*.95));
+        od[oi+2]=Math.min(255,sd[siB+2]+crest*1.45+rim*1.25);
         od[oi+3]=255;
       }
     }
@@ -1013,7 +1026,7 @@ function drawSolarTail(r){const t=r.swTail;if(!t)return;
 function spawnHole(){const m=spdM('holes'),x=W+40;let y=rr(34,H-34),vx=-rr(12,20)*m,vy=rr(-3,3)*m;
   /* natural binary BH encounter chance: enter on a parallel offset grazing pass so real gravity curves them into orbit */
   const peer=haz.find(h=>!h.dead&&h.type==='hole'&&h.x>W*.32&&h.x<W*.94);
-  if(peer&&!vs&&R()<.34){
+  if(peer&&!vs&&R()<.22){
     const b=(R()<.5?-1:1)*rr(42,58);y=cl(peer.y+b,30,H-30);
     const pSp=Math.hypot(peer.vx,peer.vy)||16,sp=Math.max(rr(22,30)*m,pSp+rr(28,42));
     const ang=Math.PI+rr(-.08,.08);
