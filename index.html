@@ -611,7 +611,7 @@ const SUPDEF=[
   ['nova','Supernova','#ffec27',0,'STARTER · Swell up and explode, vaporizing everything on screen (even dwarf planets; heavily damages bosses).'],
   ['whrep','White Hole Repulsor','#7fd0ff',4000,'Unleash 3 white-hole shockwaves that slingshot every asteroid & comet outward as allied hyper-projectiles!'],
   ['clone','Quantum Clone','#8dffb0',10000,'Split into 3 synced saucers for 30s with triple firepower. If a clone takes a hit, it detonates threats away!'],
-  ['nebula','Nebula Cloud','#d66bff',14000,'Place a stationary cosmic Nebula Cloud that breaks down asteroids, comets & magma and summons power-ups inside — vulnerable to black holes, lasers & spacetime ripples!'],
+  ['nebula','Nebula Cloud','#d66bff',14000,'Place a stationary cosmic Nebula Cloud that breaks down asteroids, comets & magma and summons lots of 1-UPs & power-ups — vulnerable to black holes, lasers & spacetime ripples!'],
   ['swarm','Wormhole Swarm','#29adff',18000,'Tear open a cyan wormhole summoning 7 mini Zorp saucers for 16s that auto-fire star-destroying plasma & rockets at threats!'],
   ['meteor','Meteor Rain','#00e436',28000,'Call down a diagonal barrage of allied neon-blue comets for 6.5s that shatter rocks, stars, pulsars & volcanoes!'],
   ['gamma','Gamma Ray Cannon','#ff004d',42000,'Charge 0.55s then fire a screen-tall mega-beam for 3.6s that vaporizes everything ahead (even dwarf planets)!'],
@@ -1456,7 +1456,7 @@ function spawnNebula(p){
     const r=i<5?rr(14,19):i<14?rr(11,16):rr(8,13);
     lobes.push({ox,oy,r,c:NEB_PAL[(i+((R()*2)|0))%NEB_PAL.length],ph:R()*TAU,sp:rr(1.2,2.4),st:R()<.45?1:0});
   }
-  const nb={x:cx,y:cy,vx:0,vy:0,R:44,life:28,max:28,hp:100,maxHp:100,puCd:2.0,sliceCd:0,gwShimmer:0,gwPhi:0,sears:[],lobes,o:p,dead:0};
+  const nb={x:cx,y:cy,vx:0,vy:0,R:44,life:28,max:28,hp:100,maxHp:100,puCd:1.2,sliceCd:0,gwShimmer:0,gwPhi:0,sears:[],lobes,o:p,dead:0};
   nebulas.push(nb);
   parts.push({ring:1,x:cx,y:cy,R:52,l:.45,m:.45,c:'#d66bff'},{ring:1,x:cx,y:cy,R:32,l:.32,m:.32,c:'#7fd0ff'});
   for(let i=0;i<32;i++){const a=R()*TAU,v=rr(18,75);parts.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.35,.85),m:.85,c:pick(['#d66bff','#a35bff','#7fd0ff','#ff77a8','#fff1e8']),s:R()<.45?2:1})}
@@ -1633,18 +1633,20 @@ function updateNebulas(dt,live){
     }
     for(const m of mines)if(!m.dead&&nebulaContains(nb,m.x,m.y,6)){m.dead=1;sparks(m.x,m.y)}
     P=prevP;
-    /* 5. Condenses & summons power-ups right inside the nebula cloud! */
-    const scaleRate=cl(nb.lobes.length/18,.38,1);
+    /* 5. Condenses & summons lots of 1-UPs and power-ups right inside the nebula cloud! */
+    const scaleRate=cl(nb.lobes.length/18,.42,1);
     if(live&&(nb.puCd-=dt*scaleRate)<=0){
-      nb.puCd=rr(4.2,5.6);
-      if(items.length<10){
-        const ty=dropType();
+      nb.puCd=rr(2.3,3.5);
+      if(items.length<14){
+        const allowH=!cust()||!!cfg.pw.heart;
+        const needH=PS.some(o=>!o.dead&&o.lives<5);
+        const ty=allowH&&R()<(needH?.68:.5)?'heart':dropType();
         if(ty){
-          const lb=pick(nb.lobes),ix=cl(nb.x+lb.ox,16,W-16),iy=cl(nb.y+lb.oy,14,H-14);
+          const lb=pick(nb.lobes),ix=cl(nb.x+lb.ox,16,W-16),iy=cl(nb.y+lb.oy,14,H-14),isH=ty==='heart';
           items.push({x:ix,y:iy,t:0,type:ty,neb:6.5});
-          parts.push({ring:1,x:ix,y:iy,R:18,l:.36,m:.36,c:'#ffec27'},{ring:1,x:ix,y:iy,R:11,l:.25,m:.25,c:'#d66bff'});
-          for(let i=0;i<10;i++){const a=i/10*TAU;parts.push({x:ix+Math.cos(a)*14,y:iy+Math.sin(a)*14,vx:-Math.cos(a)*34,vy:-Math.sin(a)*34,l:.32,m:.32,c:i%2?'#ffec27':'#7fd0ff',s:1})}
-          tone(660,1220,.14,'triangle',.055);
+          parts.push({ring:1,x:ix,y:iy,R:18,l:.36,m:.36,c:isH?'#ff004d':'#ffec27'},{ring:1,x:ix,y:iy,R:11,l:.25,m:.25,c:isH?'#ff77a8':'#d66bff'});
+          for(let i=0;i<10;i++){const a=i/10*TAU;parts.push({x:ix+Math.cos(a)*14,y:iy+Math.sin(a)*14,vx:-Math.cos(a)*34,vy:-Math.sin(a)*34,l:.32,m:.32,c:i%2?(isH?'#ff004d':'#ffec27'):(isH?'#ff77a8':'#7fd0ff'),s:1})}
+          tone(isH?740:660,isH?1380:1220,.14,'triangle',.055);
         }
       }
     }
