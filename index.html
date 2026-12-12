@@ -182,7 +182,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
         <p class="intro">An asteroid storm is heading straight for your saucer. Dodge it, blast it, survive.</p>
         <div class="brow"><button class="btn blink" id="go">PRESS START</button><button class="btn alt" id="botBtn">VS BOT</button><button class="btn alt" id="duoBtn">2 PLAYERS</button><button class="btn alt" id="partyBtn">PARTY</button><button class="btn alt" id="custom">CUSTOM GAME</button><button class="btn alt" id="lb1">LEADERBOARD</button><button class="btn alt" id="passBtn">SPACE PASS</button></div>
         <div class="warp">Warp to level <button class="wb" data-lv="5">5</button><button class="wb" data-lv="10">10</button><button class="wb" data-lv="15">15</button><button class="wb" data-lv="20">20</button><button class="wb" data-lv="25">25</button><button class="wb" data-lv="30">30</button><button class="wb" data-lv="35">35</button><button class="wb" data-lv="50">50</button><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button></div>
-        <p class="keys"><span class="only-kb">Arrows/WASD fly · Space fire · Laser button (E / Shift / Right-Click): tap for Laser Burst (1 orb), hold 1.4s at 5 orbs for SUPER! · P pause · N skip · M sound · F full screen. 2P: P1 arrows + / (Laser: Shift/E), P2 WASD + T (Laser: G/Q)</span><span class="only-touch">Drag one finger to fly · second finger fires · third finger: tap for Laser Burst (1 orb), hold 1.4s at 5 orbs for SUPER!</span></p>
+        <p class="keys"><span class="only-kb">Arrows/WASD fly · Space fire · Laser button (E / Shift / Right-Click): tap for Laser Burst (1 orb), hold 1.4s at 5 orbs for SUPER! · P pause · N skip · M sound · F full screen. 2P: P1 arrows + / (Laser: Shift or .), P2 WASD + T (Laser: E)</span><span class="only-touch">Drag one finger to fly · second finger fires · third finger: tap for Laser Burst (1 orb), hold 1.4s at 5 orbs for SUPER!</span></p>
       </div>
       <div class="ov hide" id="ovPause">
         <h2 id="pauseH">PAUSED</h2>
@@ -192,7 +192,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
       <div class="ov hide" id="ovDuo" role="dialog" aria-labelledby="dtitle">
         <h2 id="dtitle">2 PLAYERS</h2>
         <div class="brow" id="duoWho" role="group" aria-label="Opponent"></div>
-        <p class="keys" id="duoKeys">P1: arrows + / (or ?) · P2: WASD + T</p>
+        <p class="keys" id="duoKeys">P1: arrows + / (Laser: Shift/.) · P2: WASD + T (Laser: E)</p>
         <div class="vsgrid" id="vsgrid"></div>
         <div class="brow"><button class="wb" id="dback">BACK</button></div>
       </div>
@@ -200,7 +200,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
         <h2 id="passT">SPACE PASS</h2>
         <p id="passInfo"></p>
         <div class="xpbar" aria-hidden="true"><span id="xpFill"></span></div>
-        <p class="keys" id="supHdr">SUPER ATTACKS · Earn points to fill 5 Plasma Orbs! Use the Laser button (E / Shift / Right-Click; P2: G / Q): tap to spend 1 orb for a Laser Burst, or hold 1.4s at 5 orbs to unleash your Super! Unlock new Supers with Space Pass XP.</p>
+        <p class="keys" id="supHdr">SUPER ATTACKS · Earn points to fill 5 Plasma Orbs! Use the Laser button (Solo: E / Shift / Right-Click · 2P: P1 Shift / ., P2 E): tap to spend 1 orb for a Laser Burst, or hold 1.4s at 5 orbs to unleash your Super! Unlock new Supers with Space Pass XP.</p>
         <div class="supgrid" id="supgrid"></div>
         <div class="shipgrid" id="shipgrid"></div>
         <div class="brow"><button class="wb" id="passBack">BACK</button></div>
@@ -1088,14 +1088,14 @@ function update(dt){
       if(b.x<b.r+2&&b.vx<0||b.x>W-b.r-2&&b.vx>0)b.vx*=-1;if(b.y<b.r+2&&b.vy<0||b.y>H-b.r-2&&b.vy>0)b.vy*=-1;b.x=cl(b.x,b.r+2,W-b.r-2);b.y=cl(b.y,b.r+2,H-b.r-2)}
     if(pl.dead)continue;
     if(live){
-      /* controls: solo / vs bot = arrows/WASD + Space (EX/Super: E/Shift/Right-Click); 2P = P1 arrows + / (EX: Shift/E), P2 WASD + T (EX: G/Q) */
+      /* controls: solo / vs bot = arrows/WASD + Space (Laser/Super: E/Shift/Right-Click); 2P = P1 arrows + / (Laser/Super: Shift/.), P2 WASD + T (Laser/Super: E/Q/G) */
       let ax,ay,fire,spec=false;
       const party=mode==='party',rem=party&&pl.id>0,bot=!!pl.ai,soloK=!duo()||party||(pl.id===0&&PS[1]&&PS[1].ai);
       if(rem){const n=netIn[pl.id];fire=!!(n&&n.f);spec=!!(n&&n.sp);ax=ay=0;if(n&&n.e===pl.ep){P.x=cl(n.x,12,W-12);P.y=cl(n.y,9,H-8)}P.vx=P.vy=0}
       else if(bot){[ax,ay,fire]=aiInput(pl,dt)}
       else if(soloK){ax=k2('arrowright','d')-k2('arrowleft','a');ay=k2('arrowdown','s')-k2('arrowup','w');fire=keys[' ']||keys.z||keys.j||keys.slash||ptrFire;spec=!!(keys.e||keys.shift||keys.x||keys.k||ptrSpec)}
-      else if(pl.id===0){ax=(keys.arrowright?1:0)-(keys.arrowleft?1:0);ay=(keys.arrowdown?1:0)-(keys.arrowup?1:0);fire=keys.slash||ptrFire;spec=!!(keys.shift||keys.e||keys['.']||ptrSpec)}
-      else{ax=(keys.d?1:0)-(keys.a?1:0);ay=(keys.s?1:0)-(keys.w?1:0);fire=keys.t;spec=!!(keys.g||keys.q||keys.r)}
+      else if(pl.id===0){ax=(keys.arrowright?1:0)-(keys.arrowleft?1:0);ay=(keys.arrowdown?1:0)-(keys.arrowup?1:0);fire=keys.slash||ptrFire;spec=!!(keys.shift||keys['.']||ptrSpec)}
+      else{ax=(keys.d?1:0)-(keys.a?1:0);ay=(keys.s?1:0)-(keys.w?1:0);fire=keys.t;spec=!!(keys.e||keys.q||keys.g||keys.r)}
       if(rem||bot){}else if(ptr&&pl.id===0){ax=cl((ptr.x-P.x)/12,-1,1);ay=cl((ptr.y-P.y)/12,-1,1)}
       else if(ax&&ay){ax*=.7071;ay*=.7071}
       if(vs==='tag'&&P.frz>0){ax=ay=0;P.vx=P.vy=0}
@@ -1559,6 +1559,7 @@ addEventListener('keydown',e=>{
   if(st==='party'&&k==='escape'&&!net&&!(e.target instanceof HTMLInputElement)){e.preventDefault();partyClose();return}
   if(e.target instanceof HTMLInputElement)return;
   const sl=e.code==='Slash'||k==='/'||k==='?';if(sl){keys.slash=true;e.preventDefault()}
+  if(e.code==='Period'||k==='.'||k==='>')keys['.']=true;
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
   keys[k]=true;if(!tch.size&&(['arrowup','arrowdown','arrowleft','arrowright'].includes(k)||!(mode==='duo'&&botMode==null)&&'wasd'.includes(k)&&k.length===1))ptr=null;if(e.repeat)return;
   if(k==='p'||k==='escape')togglePause();
@@ -1566,7 +1567,7 @@ addEventListener('keydown',e=>{
   else if(k==='n')skip();
   else if(k==='f')toggleFS();
   else if(k===' '||(k==='enter'&&!onBtn)){if(st==='title')begin('normal',1);else if(st==='over')begin(mode,1,vs);else if(st==='paused')togglePause()}});
-addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=false;if(e.code==='Slash'||k==='/'||k==='?')keys.slash=false});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=false;if(e.code==='Slash'||k==='/'||k==='?')keys.slash=false;if(e.code==='Period'||k==='.'||k==='>')keys['.']=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;ptr=null;ptrFire=false;ptrSpec=false;tch.clear();if(st==='play'&&mode!=='party'&&!fsOn())togglePause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='play'&&mode!=='party')togglePause()});
 const scr=$('screen');
@@ -1590,7 +1591,7 @@ const seg=(name,opts,val,label)=>`<div class="seg" role="radiogroup" aria-label=
 const slider=(g2,k,label,opts)=>{const v=cfg[g2][k]??2,o=opts[v]||opts[2];return `<label class="sl"><span>${label}</span><input type="range" min="0" max="${opts.length-1}" step="1" value="${v}" data-g="${g2}" data-k="${k}" aria-valuetext="${o[0]}"><output>${o[0]}</output></label>`};
 function renderCfg(){$('cform').innerHTML=`
   <fieldset class="wide"><legend>Obstacles</legend><div class="orows">${OBS.map(([k,l])=>`<div class="orow${cfg.obs[k]?'':' off'}" data-row="${k}">${chip('obs',k,l,cfg.obs[k])}${slider('spn',k,'Spawns',SPN)}${slider('spd',k,'Speed',SPD)}</div>`).join('')}</div><p class="warnnote" id="cwarn" hidden>Nothing to dodge. Enjoy the view!</p></fieldset>
-  <fieldset><legend>Difficulty</legend>${seg('diff',DIFF,cfg.diff,'Difficulty')}<div class="chips" style="margin-top:8px">${chip('x','ramp','Gets harder every 25 seconds',cfg.ramp)}</div><p class="sub">Lives</p>${seg('lives',LIVES,cfg.lives,'Lives')}<p class="sub">Players</p>${seg('players',PLY,cfg.players,'Players')}<p class="sub">2 players share one keyboard: P1 arrows + /, P2 WASD + T. Save each other from the bubble.</p></fieldset>
+  <fieldset><legend>Difficulty</legend>${seg('diff',DIFF,cfg.diff,'Difficulty')}<div class="chips" style="margin-top:8px">${chip('x','ramp','Gets harder every 25 seconds',cfg.ramp)}</div><p class="sub">Lives</p>${seg('lives',LIVES,cfg.lives,'Lives')}<p class="sub">Players</p>${seg('players',PLY,cfg.players,'Players')}<p class="sub">2 players share one keyboard: P1 arrows + / (Laser: Shift/.), P2 WASD + T (Laser: E). Save each other from the bubble.</p></fieldset>
   <fieldset><legend>Heat rushes</legend>${seg('heat',HEATS,cfg.heat,'Heat rushes')}<p class="sub">Double danger and double points while one lasts (25 seconds).</p></fieldset>
   <fieldset class="wide"><legend>Power-ups</legend><div class="chips">${PWN.map(([k,l])=>chip('pw',k,l,cfg.pw[k],'',ITEM[k].col)).join('')}</div><p class="sub">How often they drop</p>${seg('drop',DROPS,cfg.drop,'Drop rate')}</fieldset>
   <fieldset class="wide"><legend>Twists</legend><div class="chips">${TW.map(([k,l,d])=>chip('tw',k,l,cfg.tw[k],d,'#ff77a8')).join('')}</div></fieldset>`;cfgNote()}
@@ -1998,7 +1999,7 @@ function renderDuoWho(){
     el.append(b);
   }
   $('dtitle').textContent=botMode!=null?'VS BOT':'2 PLAYERS';
-  $('duoKeys').textContent=botMode!=null?`You: arrows/WASD + Space (or mouse/touch) · Opponent: BOT (${BOT_NM[botMode]})`:'P1: arrows + / (or ?) · P2: WASD + T';
+  $('duoKeys').textContent=botMode!=null?`You: arrows/WASD + Space (Laser: E/Shift/Right-Click) · Opponent: BOT (${BOT_NM[botMode]})`:'P1: arrows + / (Laser: Shift/.) · P2: WASD + T (Laser: E)';
 }
 function duoOpen(asBot){if(st!=='title'&&st!=='over')return;if(typeof asBot==='boolean')botMode=asBot?botDiff:null;chooseFrom=st;st='choose';audioInit();renderDuoWho();vsButtons($('vsgrid'),vs,v=>{st=chooseFrom;begin('duo',1,v)});show('ovDuo');$('ovDuo').scrollTop=0;$('vsgrid').querySelector('button').focus({preventScroll:true})}
 function duoClose(){st=chooseFrom;show(st==='over'?'ovOver':'ovStart');$(st==='over'?'again':botMode!=null?'botBtn':'duoBtn').focus({preventScroll:true})}
