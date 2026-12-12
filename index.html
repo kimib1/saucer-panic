@@ -260,7 +260,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
       <p class="bfoot">Normal mode only. Runs that start at level 1 with no warps, level skips or test keys can be posted. Solo and 2-player runs have their own sections, each split by the Heat Rush switch (Random or Always). One entry per account on each board: your best. Teams post with both names.</p>
     </div>
   </div>
-  <p class="foot"><b>How it works:</b> big rocks take three hits and split. Red-hot rocks arrive at level 3, small <b>stars</b> that can't be shot down at level 5, <b>dwarf planets</b> at level 10 (a red bracket warns where; about one in five carries up to four mini volcanoes that spray lava across the screen, and 1 to 4 hits knock each one out), <b>comets</b> at 15 (a blue arrow warns), <b>pulsars</b> at 20 (a dotted line comes before each blast) and <b>black holes</b> at 25. Power-ups recolour Zorp: red heart (extra life), blue shield (blocks one hit), yellow triple-shot, purple anti-gravity, orange rockets (exploding shots that can also destroy stars and pulsars), mint cash (triple asteroid points) and pink buddies (three helper saucers). Hearts and power-up timers sit in the bottom-left corner. Every level hops to a new backdrop, and rarely, about one level in 33, a <b>Heat Rush</b> doubles the danger and the points. Special event levels: <b>Supervoid</b> (30, 65, 101, 149, 250), a short empty break among nebulas; <b>Asteroid Belt</b> (35, 40, 60, 90, 190, 290), nothing but a flood of asteroids; and <b>Supernova</b> (50, 80, 100, 200, 300), a boss fight against a supermassive black hole that pulls you in, then turns into a white hole and spits out rocks. Shoot it while it's black. After level 300 the events come back at random. No Heat Rush happens during an event. <b>Custom game</b> has no levels and no high scores: pick the obstacles, difficulty, heat rushes, lives, which power-ups drop and how often, and twists such as Supernova, Aimbot, Infinity, Asteroid terrorism and Black-hole Zorp.</p>
+  <p class="foot"><b>How it works:</b> big rocks take three hits and split. Red-hot rocks arrive at level 3, small <b>stars</b> that can't be shot down at level 5, <b>dwarf planets</b> at level 10 (a red bracket warns where; about one in five carries up to four mini volcanoes that spray lava across the screen, and 1 to 4 hits knock each one out), <b>comets</b> at 15 (a blue arrow warns), <b>pulsars</b> at 20 (a dotted line comes before each blast) and <b>black holes</b> at 25. Power-ups recolour Zorp: red heart (extra life), blue shield (blocks one hit), yellow triple-shot, purple anti-gravity, orange rockets (exploding shots that push stars back and destroy pulsars), mint cash (triple asteroid points) and pink buddies (three helper saucers). Hearts and power-up timers sit in the bottom-left corner. Every level hops to a new backdrop, and rarely, about one level in 33, a <b>Heat Rush</b> doubles the danger and the points. Special event levels: <b>Supervoid</b> (30, 65, 101, 149, 250), a short empty break among nebulas; <b>Asteroid Belt</b> (35, 40, 60, 90, 190, 290), nothing but a flood of asteroids; and <b>Supernova</b> (50, 80, 100, 200, 300), a boss fight against a supermassive black hole that pulls you in, then turns into a white hole and spits out rocks. Shoot it while it's black. After level 300 the events come back at random. No Heat Rush happens during an event. <b>Custom game</b> has no levels and no high scores: pick the obstacles, difficulty, heat rushes, lives, which power-ups drop and how often, and twists such as Supernova, Aimbot, Infinity, Asteroid terrorism and Black-hole Zorp.</p>
 </main>
 <script>
 {
@@ -1115,14 +1115,23 @@ function smashFx(x,y,Rr,type){rec(['m',x|0,y|0,Rr|0,type]);recOff++;const cols=t
 function dropType(){let pool=[['shield',2],['tri',2],['anti',1.4],['rocket',1.4],['cash',1.4],['buddy',1.1],['robot',.6]];if(PS.some(p=>!p.dead&&p.lives<5))pool.push(['heart',1.2]);
   if(cust())pool=pool.filter(([k])=>cfg.pw[k]);if(!pool.length)return null;
   let t=R()*pool.reduce((a,b)=>a+b[1],0);for(const[k,w]of pool)if((t-=w)<=0)return k;return 'shield'}
-/* stars and pulsars can only be destroyed by rockets or laser burst / supers */
+/* stars can only be destroyed by laser burst / supers (rockets push them back); pulsars can also be destroyed by rockets */
 function destroySun(h,noOrb){h.dead=1;const pul=h.type==='pulsar';boom(h.x,h.y,12,true);parts.push({ring:1,x:h.x,y:h.y,R:26,l:.3,m:.3,c:pul?'#7fd0ff':'#ffec27'});
   for(let i=0;i<24;i++){const a=R()*TAU,v=rr(30,90);parts.push({x:h.x,y:h.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.3,.8),m:.8,c:pick(pul?['#29adff','#7fd0ff','#fff1e8']:['#ffec27','#ffa300','#fff1e8']),s:R()<.4?2:1})}
   if(st==='play'){const pts=(pul?500:300)*hm();addScore(pts,P,noOrb);if(vs)P.pts+=pts;pops.push({x:h.x,y:h.y-6,txt:'+'+pts,l:1,c:'#ffec27'})}sfx.boom(2)}
 function rocketBlast(x,y,noOrb){const BR=18;boom(x,y,8,true);parts.push({ring:1,x,y,R:BR,l:.25,m:.25,c:'#ffa300'});noise(.3,.3,1200);shake=Math.max(shake,.15);vsBlast(x,y,BR);
   for(const r of rocks)if(!r.dead&&!r.ally&&Math.hypot(r.x-x,r.y-y)<BR+r.R)destroy(r,true,noOrb);
   for(const m of magma)if(!m.dead&&Math.hypot(m.x-x,m.y-y)<BR+m.R){m.dead=1;sparks(m.x,m.y)}
-  for(const h of haz)if(!h.dead&&(h.type==='star'||h.type==='pulsar')&&Math.hypot(h.x-x,h.y-y)<BR+h.R)destroySun(h,noOrb);
+  for(const h of haz)if(!h.dead&&(h.type==='star'||h.type==='pulsar')){
+    const dx=h.x-x,dy=h.y-y,d=Math.hypot(dx,dy);
+    if(d<BR+h.R){
+      if(h.type==='star'){
+        const k=cl(1-d/(BR+h.R+10),.45,1),imp=78*k,ux=d>.5?dx/d:1,uy=d>.5?dy/d:0;
+        h.vx=cl(h.vx+ux*imp,-140,140);h.vy=cl(h.vy+uy*imp*.65,-95,95);
+        parts.push({ring:1,x:h.x,y:h.y,R:h.R+8,l:.2,m:.2,c:'#ffec27'});sparks(x,y);
+      }else destroySun(h,noOrb);
+    }
+  }
   for(const h of haz)if(h.vols)for(const v of[...h.vols]){const[vx,vy]=volTip(h,v,2);if(Math.hypot(vx-x,vy-y)<BR+5)hitVolcano(h,v,4,noOrb)}}
 function supernova(h){h.dead=1;const BR=46;shake=.5;flash=.3;flashCol='255,236,39';noise(.7,.45,900);tone(120,40,.6,'sawtooth',.18);
   parts.push({ring:1,x:h.x,y:h.y,R:BR,l:.4,m:.4,c:'#fff1e8'},{ring:1,x:h.x,y:h.y,R:BR*.65,l:.3,m:.3,c:'#ffa300'});boom(h.x,h.y,13,true);
