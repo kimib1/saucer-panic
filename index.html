@@ -518,7 +518,7 @@ const LCOL=PCOL.map((c,i)=>{const G=TINT[i?'p'+(i+1):'base'].G;return['#fff1e8',
 const SUPDEF=[
   ['nova','Supernova','#ffec27',0,'STARTER · Swell up and explode, vaporizing everything on screen (even dwarf planets; heavily damages bosses).'],
   ['whrep','White Hole Repulsor','#7fd0ff',4000,'Unleash 3 white-hole shockwaves that slingshot every asteroid & comet outward as allied hyper-projectiles!'],
-  ['clone','Quantum Clone','#8dffb0',10000,'Split into 3 synced saucers for 8s with triple firepower. If a clone takes a hit, it detonates threats away!'],
+  ['clone','Quantum Clone','#8dffb0',10000,'Split into 3 synced saucers for 30s with triple firepower. If a clone takes a hit, it detonates threats away!'],
   ['swarm','Wormhole Swarm','#29adff',18000,'Tear open a cyan wormhole summoning 7 mini Zorp saucers for 7.5s that auto-fire plasma & rockets at threats!'],
   ['meteor','Meteor Rain','#00e436',28000,'Call down a diagonal barrage of allied neon-blue comets for 6.5s that shatter rocks, stars, pulsars & volcanoes!'],
   ['gamma','Gamma Ray Cannon','#ff004d',42000,'Charge 0.55s then fire a screen-tall mega-beam for 3.6s that vaporizes everything ahead (even dwarf planets)!'],
@@ -666,7 +666,7 @@ function superStart(p){const id=SUPKEYS.includes(p.superId)?p.superId:'nova';p.s
   superDrama(p);
   if(id==='nova'){p.supT=1.15;p.supM=1.15;p.inv=2.6;tone(160,880,1.1,'sawtooth',.11);pops.push({x:p.x,y:p.y-16,txt:'SUPERNOVA!',l:1.1,c:'#ffec27'})}
   else if(id==='whrep'){p.supT=2.4;p.supM=2.4;p.inv=2.8;p.supData={waves:0,nextT:.04};banner={t:2.2,txt:'WHITE HOLE REPULSOR!',sub:'3 shockwaves slingshot hazards back!'};pops.push({x:p.x,y:p.y-16,txt:'REPULSOR!',l:1.1,c:'#7fd0ff'})}
-  else if(id==='clone'){p.supT=8.0;p.supM=8.0;p.inv=Math.max(p.inv,.9);
+  else if(id==='clone'){p.supT=30.0;p.supM=30.0;p.inv=Math.max(p.inv,.9);
     p.supData={clones:[{dy:-34,alive:1,x:p.x,y:cl(p.y-34,10,H-10)},{dy:34,alive:1,x:p.x,y:cl(p.y+34,10,H-10)}]};
     [523,784,1047,1319].forEach((f,i)=>tone(f,0,.09,'triangle',.07,i*.04));
     banner={t:2.2,txt:'QUANTUM CLONE!',sub:'3 synced saucers · clones blast threats on hit!'};pops.push({x:p.x,y:p.y-16,txt:'QUANTUM CLONE!',l:1.1,c:'#8dffb0'})}
@@ -2574,7 +2574,7 @@ function applySnap(s){if(!s||typeof s!=='object'||!(s.q>net.lastQ))return;net.la
     if(Array.isArray(b))p.bal={x:num(b[0],0,W),y:num(b[1],0,H),r:num(b[2],0,400)/10,t:num(b[3],0,1e5)/10,vx:0,vy:0};
     p.pts=num(a[7+MET.length],0,1e9);p.wins=num(a[8+MET.length],0,99)|0;p.ks=Array.isArray(a[9+MET.length])?[+a[9+MET.length][0]||0,+a[9+MET.length][1]||0]:null;p.out=num(a[10+MET.length],0,600)/10;p.ship=(SHIPDEF[a[11+MET.length]|0]||SHIPDEF[0])[0];p.pushCd=num(a[12+MET.length],0,100)/10;
     const su=Array.isArray(s.su)&&Array.isArray(s.su[i])?s.su[i]:null;
-    p.beam=su?num(su[0],0,200)/100:0;p.beamM=su?num(su[1],1,200,78)/100:.78;p.chg=su?num(su[2],0,300)/100:0;p.sup=su&&SUPKEYS[su[3]]?SUPKEYS[su[3]]:'';p.supT=su?num(su[4],0,1000)/100:0;p.supM=su?num(su[5],1,1000,100)/100:1;p.orbs=su?num(su[6],0,100)/20:0;
+    p.beam=su?num(su[0],0,200)/100:0;p.beamM=su?num(su[1],1,200,78)/100:.78;p.chg=su?num(su[2],0,300)/100:0;p.sup=su&&SUPKEYS[su[3]]?SUPKEYS[su[3]]:'';p.supT=su?num(su[4],0,4000)/100:0;p.supM=su?num(su[5],1,4000,100)/100:1;p.orbs=su?num(su[6],0,100)/20:0;
     if(Array.isArray(bo))p.bot={x:num(bo[0],-50,W+50),y:num(bo[1],-50,H+50),hp:num(bo[2],0,3)|0,carry:PW[bo[3]]||null,hitT:bo[4]?1:-1};
     return p});
   timeScale=s.ts!=null?num(s.ts,15,1000,1000)/1000:1;tdT=s.td!=null?num(s.td,0,300)/10:0;timeFocus=null;
