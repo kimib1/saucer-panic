@@ -1267,6 +1267,39 @@ function levelUp(){lvlT=0;const c=cust();if(!c||cfg.ramp)level++;const prevEv=ev
 /* pulsar rhythm, the same every second for every pulsar: turn one-eighth clockwise (0-.4 s),
    show the aim line (.4-.85 s), then a short flash of the beam (.85-1 s). It always steps
    horizontal, diagonal, vertical, diagonal, so you can read where the next beam goes. */
+/* trace both opposite pulsar beams with gravitational bending around black holes, boss black/white hole & Zorp 618 */
+function tracePulsarBeams(h){
+  const ca=Math.cos(h.ang),sa=Math.sin(h.ang),maxT=Math.ceil(Math.hypot(W,H))+16;
+  const holes=haz.filter(o=>!o.dead&&o.type==='hole');
+  const bOn=boss&&boss.phase!=='star'&&boss.phase!=='form'&&boss.phase!=='die'&&boss.phase!=='fade';
+  const bSk=bOn?(boss.phase==='white'?-1.2e6:boss.phase==='warn'?0:1.6e6):0;
+  const z6=PS.filter(p=>!p.dead&&p.sup==='z618'&&(p.supM-p.supT)>=.55&&(p.supM-p.supT)<6.55);
+  const hasGrav=holes.length>0||bSk!==0||z6.length>0;
+  const stepDt=.012,maxSteps=Math.min(340,Math.ceil(maxT*1.35/(260*stepDt)));
+  return[-1,1].map(s=>{
+    const x0=h.x+ca*(h.R-1)*s,y0=h.y+sa*(h.R-1)*s;
+    if(!hasGrav)return{pts:[[x0,y0],[h.x+ca*maxT*s,h.y+sa*maxT*s]],hit:null,bent:0};
+    const st={x:x0,y:y0,vx:ca*260*s,vy:sa*260*s,g:0},pts=[[x0,y0]];
+    let hit=null,bent=0;
+    for(let i=0;i<maxSteps;i++){
+      for(const bh of holes)if(bend(st,bh.x,bh.y,1e6,150,stepDt))bent=1;
+      if(bSk&&bend(st,boss.x,boss.y,bSk,190,stepDt))bent=1;
+      for(const p of z6)if(bend(st,p.x,p.y,1.4e6,150,stepDt))bent=1;
+      const sp=Math.hypot(st.vx,st.vy)||260;
+      if(sp>340){st.vx=st.vx/sp*340;st.vy=st.vy/sp*340}
+      else if(sp<220){st.vx=st.vx/sp*220;st.vy=st.vy/sp*220}
+      st.x+=st.vx*stepDt;st.y+=st.vy*stepDt;
+      pts.push([st.x,st.y]);
+      for(const bh of holes){if(Math.hypot(st.x-bh.x,st.y-bh.y)<bh.R){hit={type:'hole',x:st.x,y:st.y};break}}
+      if(hit)break;
+      if(bOn&&boss.phase!=='white'&&Math.hypot(st.x-boss.x,st.y-boss.y)<boss.R+1){hit={type:'boss',x:st.x,y:st.y};break}
+      for(const p of z6){if(Math.hypot(st.x-p.x,st.y-p.y)<20){hit={type:'hole',x:st.x,y:st.y};break}}
+      if(hit)break;
+      if(st.x<-18||st.x>W+18||st.y<-18||st.y>H+18)break;
+    }
+    return{pts,hit,bent};
+  });
+}
 function pulse(h,dt,live){
   if(h.base==null){h.base=Math.round(h.ang/(Math.PI/4))*Math.PI/4;h.k=0}
   h.ph+=dt;if(h.ph>=1){h.ph-=1;h.fired=0;h.k++}
@@ -1275,9 +1308,9 @@ function pulse(h,dt,live){
   h.mode=!on?'':h.ph>=.85?'fire':h.ph>=.4?'charge':'';
   if(h.mode!=='fire')return;
   if(!h.fired){h.fired=1;sfx.zap()}
-  const ca=Math.cos(h.ang),sa=Math.sin(h.ang),dist=(x,y)=>Math.abs((x-h.x)*sa-(y-h.y)*ca);
-  for(const r of rocks)if(!r.dead&&dist(r.x,r.y)<r.R+2)smash(r,'beam');
-  if(live)eachP(()=>{if(P.inv<=0&&[[P.x-6,P.y+2],[P.x+6,P.y+2],[P.x,P.y-2]].some(([x,y])=>dist(x,y)<5))playerHit()})}
+  const rays=tracePulsarBeams(h);
+  for(const r of rocks)if(!r.dead&&rays.some(tr=>polyHit(tr.pts,r.x,r.y,r.R+2)))smash(r,'beam');
+  if(live)eachP(()=>{if(P.inv<=0&&[[P.x-6,P.y+2],[P.x+6,P.y+2],[P.x,P.y-2]].some(([x,y])=>rays.some(tr=>polyHit(tr.pts,x,y,5))))playerHit()})}
 
 function update(dt){
   const live=st==='play';
@@ -1632,14 +1665,36 @@ function drawSun(h){const pul=h.type==='pulsar',S=pul?PULS:STAR;
   if(pul&&h.mode==='charge'){g.fillStyle='#fff1e8';for(let i=0;i<32;i+=2){const a=i/32*TAU;g.fillRect(Math.round(h.x+Math.cos(a)*(h.R+2)),Math.round(h.y+Math.sin(a)*(h.R+2)),1,1)}}
   g.drawImage(S.img,Math.round(h.x-S.img.width/2),Math.round(h.y-S.img.height/2));
   if(pul){const ca=Math.cos(h.ang),sa=Math.sin(h.ang);g.fillStyle='#fff1e8';for(const s of[-1,1])g.fillRect(Math.round(h.x+ca*(h.R-2)*s)-1,Math.round(h.y+sa*(h.R-2)*s)-1,2,2)}}
-function drawBeam(h){const ca=Math.cos(h.ang),sa=Math.sin(h.ang),maxT=Math.ceil(Math.hypot(W,H))+10;
-  if(h.mode==='charge'){/* steady aim line, getting denser just before the beam fires */const dd=h.ph>.7?2:4;g.fillStyle=(clk*16|0)%2?'#29adff':'#7fd0ff';
-    for(let t=h.R+3;t<maxT;t+=dd)for(const s of[-1,1]){const x=Math.round(h.x+ca*t*s),y=Math.round(h.y+sa*t*s);if(x>=0&&y>=0&&x<W&&y<H)g.fillRect(x,y,1,1)}return}
-  if(h.mode!=='fire')return;
-  const w=Math.max(1,Math.round(3*Math.sin(Math.PI*Math.min(1,(h.ph-.85)/.15)))),px=-sa,py=ca;
-  for(const[lo,hi2,col]of[[w+1,w+1,'#1d6fb0'],[2,w,'#29adff'],[1,1,'#7fd0ff'],[0,0,'#fff1e8']]){if(lo>hi2)continue;g.fillStyle=col;
-    for(let t=h.R-1;t<maxT;t++)for(const s of[-1,1]){const bx=h.x+ca*t*s,by=h.y+sa*t*s;if(bx<-5||by<-5||bx>W+5||by>H+5)continue;
-      for(let q=lo;q<=hi2;q++){g.fillRect(Math.round(bx+px*q),Math.round(by+py*q),1,1);if(q)g.fillRect(Math.round(bx-px*q),Math.round(by-py*q),1,1)}}}}
+function drawBeam(h){
+  if(h.mode!=='charge'&&h.mode!=='fire')return;
+  const rays=tracePulsarBeams(h);
+  if(h.mode==='charge'){/* steady aim line (bends around black holes!), getting denser just before the beam fires */
+    const dd=h.ph>.7?2:4;g.fillStyle=(clk*16|0)%2?'#29adff':'#7fd0ff';
+    for(const tr of rays){const pts=tr.pts;let acc=0,next=4;
+      for(let i=0;i+1<pts.length;i++){
+        const ax=pts[i][0],ay=pts[i][1],bx=pts[i+1][0],by=pts[i+1][1],len=Math.hypot(bx-ax,by-ay);
+        if(len<.001)continue;
+        while(next<=acc+len){const k=(next-acc)/len,x=Math.round(ax+(bx-ax)*k),y=Math.round(ay+(by-ay)*k);
+          if(x>=0&&y>=0&&x<W&&y<H)g.fillRect(x,y,1,1);next+=dd}
+        acc+=len;
+      }
+    }
+    return}
+  const w=Math.max(1,Math.round(3*Math.sin(Math.PI*Math.min(1,(h.ph-.85)/.15))));
+  g.save();g.lineCap='round';g.lineJoin='round';
+  const layers=[[w*2+3,'#1d6fb0']];if(w>=2)layers.push([w*2+1,'#29adff']);layers.push([3,'#7fd0ff'],[1.2,'#fff1e8']);
+  for(const[lw,col]of layers){
+    g.strokeStyle=col;g.lineWidth=lw;
+    for(const tr of rays){const pts=tr.pts;if(pts.length<2)continue;
+      g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);g.stroke()}
+  }
+  for(const tr of rays)if(tr.hit){
+    const hx=Math.round(tr.hit.x),hy=Math.round(tr.hit.y),ir=w+2;
+    g.globalAlpha=.45;g.fillStyle='#c45a8a';g.beginPath();g.arc(hx,hy,ir+3,0,TAU);g.fill();
+    g.globalAlpha=1;g.fillStyle='#7fd0ff';g.beginPath();g.arc(hx,hy,ir,0,TAU);g.fill();
+    g.fillStyle='#fff1e8';g.beginPath();g.arc(hx,hy,Math.max(1.5,ir*.5),0,TAU);g.fill();
+  }
+  g.restore()}
 function draw(){
   menuMusic(MENU.st.has(st)&&!(net&&net.playing));
   if(st==='intro'){INTRO.draw();return}
