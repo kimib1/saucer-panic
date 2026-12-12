@@ -677,7 +677,7 @@ function spawnStar(pulsar){const Rd=10,x=W+Rd+6;let sp=(pulsar?rr(18,28):rr(26,4
    4. Star/pulsar mergers detonate in a Kilonova leaving behind a tiny hyper-dense millisecond Neutron Star (or rarely collapsing into a Black Hole above the TOV mass limit!).
    5. Black hole mergers emit MUCH stronger gravitational waves and fuse into a bigger black hole with stronger pull! */
 function emitGW(x,y,amp,w,phi,bh){
-  if(gwWaves.length>=9)gwWaves.shift();
+  if(gwWaves.length>=14)gwWaves.shift();
   gwWaves.push({x,y,r:8,maxR:Math.hypot(W,H)*1.16,v:bh?175:158,amp,w,phi,bh:bh?1:0});
 }
 function triggerKilonova(a,b,xcm,ycm,vxcm,vycm,collapseBH){
@@ -1503,7 +1503,11 @@ function collect(type){const it=ITEM[type];if(type==='tbub'){TEN.bub[teamOf(P)]=
 /* ---------- supernova boss: a supermassive black hole ---------- */
 const BSEQ=[['idle',2.4],['pull',4.6],['idle',1.6],['warn',.9],['white',3.8]];
 function newBoss(){const k=Math.min(8,Math.max(0,evN.nova-1,Math.floor((level-50)/55)));return{x:W*.74,y:H/2,R:20,k,hp:150+55*k,max:150+55*k,phase:'star',pt:0,t:0,si:0,fight:0,ej:0,hitT:0}}
-function novaBoom(b){flash=.4;flashCol='255,236,200';shake=.45;explosion(1);
+function novaBoom(b){flash=.48;flashCol='255,236,200';shake=.75;explosion(1.2);
+  /* Cataclysmic core-collapse supernova -> Supermassive Black Hole: huge train of spacetime ripples sweeping the entire screen! */
+  const maxR=Math.hypot(W,H)*1.22,p0=R()*TAU;
+  const train=[[8,195,28,28,1],[-16,188,24,25,0],[-42,182,21,23,1],[-70,176,18,21,0],[-100,170,15.5,20,1],[-132,164,13,18,0],[-166,158,10.5,16,1]];
+  for(let i=0;i<train.length;i++){const[r,v,amp,w,bh]=train[i];gwWaves.push({x:b.x,y:b.y,r,maxR,v,amp,w,phi:p0+i*(Math.PI/5),bh})}
   parts.push({ring:1,x:b.x,y:b.y,R:230,l:.9,m:.9,c:'#fff1e8'},{ring:1,x:b.x,y:b.y,R:150,l:.7,m:.7,c:'#ffa300'},{ring:1,x:b.x,y:b.y,R:90,l:.5,m:.5,c:'#ff004d'});
   for(let i=0;i<70;i++){const a=R()*TAU,v=rr(40,180);parts.push({x:b.x,y:b.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.5,1.2),m:1.2,c:pick(['#fff1e8','#ffec27','#ffa300','#ff004d']),s:R()<.5?2:1})}
   for(const r of rocks){r.dead=1;poof(r.x,r.y)}banner={t:3,txt:'SUPERNOVA!',sub:'A supermassive black hole formed!'}}
@@ -1513,8 +1517,13 @@ function bossGone(win){const b=boss;boss=null;let pts=0;parts.push({ring:1,x:b.x
   if(win&&st==='play'){pts=3000+1000*b.k;addScore(pts,null,false);pops.push({x:b.x,y:b.y,txt:'+'+pts,l:1.6,c:'#ffec27'});for(let i=0;i<3;i++){const t=dropType();if(t)items.push({x:b.x+rr(-14,14),y:b.y+rr(-14,14),t:0,type:t})}}
   if(st!=='play')return;levelUp();if(win&&!evt)banner={t:3,txt:'BLACK HOLE DOWN!',sub:`+${pts} points. On to level ${level}!`}}
 function bossUpdate(dt,live){const b=boss;b.t+=dt;b.pt+=dt;b.hitT-=dt;
-  if(b.phase==='star'){if(b.pt>=1.6){novaBoom(b);b.phase='form';b.pt=0}return}
-  if(b.phase==='form'){if(b.pt>=1.1){b.phase='idle';b.pt=0;b.si=0}return}
+  if(b.phase==='star'){
+    /* Precursor core-collapse gravitational tremors as the giant star destabilizes */
+    if(b.pt>.6&&(b.gwT=(b.gwT||0)-dt)<=0){b.gwT=.32;const k=cl((b.pt-.6)/1.0,0,1);emitGW(b.x,b.y,8+k*7,15+k*5,R()*TAU,0)}
+    if(b.pt>=1.6){novaBoom(b);b.phase='form';b.pt=0;b.gwT=.35}return}
+  if(b.phase==='form'){
+    if((b.gwT=(b.gwT||0)-dt)<=0){b.gwT=.42;emitGW(b.x,b.y,15,21,R()*TAU,1)}
+    if(b.pt>=1.1){b.phase='idle';b.pt=0;b.si=0}return}
   if(b.phase==='die'||b.phase==='fade'){if(b.pt>=1.6)bossGone(b.phase==='die');return}
   b.fight+=dt;b.y=H/2+Math.sin(b.t*.6)*26;
   const dur=BSEQ[b.si][1]+(b.si===1||b.si===4?.3*b.k:0);
