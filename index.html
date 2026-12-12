@@ -619,40 +619,35 @@ function hitVolcano(h,v,dmg,noOrb){if(v.dead)return;v.hp-=dmg;v.hitT=.08;const[x
   if(v.hp>0){sparks(x,y);sfx.tink();return}
   v.dead=1;h.vols=h.vols.filter(o=>o!==v);boom(x,y,7,true);noise(.4,.3,1100);parts.push({ring:1,x,y,R:14,l:.25,m:.25,c:'#ffa300'});
   if(st==='play'){const pts=250*hm();addScore(pts,P,noOrb);if(vs)P.pts+=pts;pops.push({x,y:y-6,txt:'+'+pts,l:1,c:'#ffec27'})}}
-/* volcano: rumbles briefly, then erupts a rapid barrage of molten magma balls at an alarming rate! */
+/* volcano: rumbles briefly, then erupts molten magma balls (back-facing volcanoes shoot very little!) */
 function volcano(h,v,dt,live){
-  const vSpd=spdM('volcs');
+  const vSpd=spdM('volcs'),back=Math.cos(v.a)>.25;
   v.ph+=dt*cl(vSpd,.55,1.8)/1.55;v.hitT-=dt;if(v.ph>=1){v.ph-=1;v.fired=0;v.shotCd=0;v.tgt=rr(-.38,.38)}
   v.off+=(v.tgt-v.off)*Math.min(1,dt*3.2);
   const[bx,by]=volTip(h,v,6),on=bx>2&&bx<W-2&&by>2&&by<H-2;
-  v.mode=!on?'':v.ph>=.24&&v.ph<.92?'fire':v.ph>=.06&&v.ph<.24?'charge':'';
-  if(v.mode==='charge'&&R()<.45){
+  v.mode=!on?'':back?(v.ph>=.66&&v.ph<.88?'fire':v.ph>=.54&&v.ph<.66?'charge':''):(v.ph>=.24&&v.ph<.92?'fire':v.ph>=.06&&v.ph<.24?'charge':'');
+  if(v.mode==='charge'&&R()<(back?.15:.45)){
     const da=v.a+v.off+rr(-.45,.45);
     parts.push({x:bx,y:by,vx:Math.cos(da)*rr(18,45),vy:Math.sin(da)*rr(18,45),l:rr(.18,.35),m:.35,c:pick(['#ffec27','#ffa300','#ff7a1a']),s:1})}
   if(v.mode!=='fire')return;
-  if(!v.fired){v.fired=1;noise(.24,.15,850);tone(140,65,.22,'sawtooth',.06)}
+  if(!v.fired){v.fired=1;if(!back){noise(.24,.15,850);tone(140,65,.22,'sawtooth',.06)}}
   v.shotCd=(v.shotCd||0)-dt;
   if(v.shotCd<=0){
-    v.shotCd=rr(.058,.082)/Math.max(.5,vSpd);
-    const da=v.a+v.off+Math.sin(clk*9+v.a)*.18+rr(-.26,.26),sp=rr(112,175)*vSpd;
+    v.shotCd=(back?rr(.42,.68):rr(.058,.082))/Math.max(.5,vSpd);
+    const da=v.a+v.off+Math.sin(clk*9+v.a)*.18+rr(-.26,.26),sp=rr(back?85:112,back?125:175)*vSpd;
     magma.push({x:bx,y:by,vx:Math.cos(da)*sp+h.vx*.3,vy:Math.sin(da)*sp,R:rr(2.3,3.5),life:4.2,src:h,age:0});
-    if(R()<.45)tone(rr(125,210),rr(55,85),.06,'sawtooth',.032);
-    for(let i=0;i<2;i++)parts.push({x:bx,y:by,vx:Math.cos(da+rr(-.4,.4))*rr(30,75),vy:Math.sin(da+rr(-.4,.4))*rr(30,75),l:rr(.14,.3),m:.3,c:pick(['#fff1e8','#ffec27','#ffa300','#ff3b1a']),s:R()<.4?2:1})}
+    if(!back&&R()<.45)tone(rr(125,210),rr(55,85),.06,'sawtooth',.032);
+    for(let i=0;i<(back?1:2);i++)parts.push({x:bx,y:by,vx:Math.cos(da+rr(-.4,.4))*rr(30,75),vy:Math.sin(da+rr(-.4,.4))*rr(30,75),l:rr(.14,.3),m:.3,c:pick(['#ffec27','#ffa300','#ff3b1a']),s:1})}
 }
 function drawVolcano(h,v){const nx=Math.cos(v.a),ny=Math.sin(v.a),tx=-ny,ty=nx,hot=v.mode==='charge'||v.mode==='fire';
   for(let k=0;k<9;k++){const w=Math.max(1,Math.round(6-k*.62)),cx=h.x+nx*(h.R-1+k),cy=h.y+ny*(h.R-1+k);
     for(let q=-w;q<=w;q++){g.fillStyle=v.hitT>0?'#fff1e8':q===-w||q===w?'#2a1a1a':k>=7?(hot?pick(['#ffec27','#ffa300']):'#ff7a1a'):q<0?'#8a4a2e':'#5a2a1e';
       g.fillRect(Math.round(cx+tx*q),Math.round(cy+ty*q),1,1)}}
-  if(R()<.05){const[x,y]=volTip(h,v,8);parts.push({x,y,vx:nx*10+rr(-5,5),vy:ny*10-8,l:rr(.6,1),m:1,c:pick(['#5f574f','#83769c']),s:1})}}
-function drawLava(h,v){if(!v.mode)return;const[bx,by]=volTip(h,v,7),da=v.a+v.off,ux=Math.cos(da),uy=Math.sin(da),px=-uy,py=ux;
-  if(v.mode==='charge'){const r=2+((clk*18|0)%2);g.fillStyle='#ffa300';g.fillRect(Math.round(bx-r),Math.round(by-r),r*2+1,r*2+1);g.fillStyle='#ffec27';g.fillRect(Math.round(bx-1),Math.round(by-1),3,3);return}
-  /* erupting molten crater plume (magma balls shoot out rapidly from here!) */
-  const pl=9+Math.sin(clk*32)*3;
-  for(let t=0;t<pl;t+=2){const w=Math.max(1,Math.round(3.5*(1-t/pl)));
-    const x0=bx+ux*t,y0=by+uy*t;
-    g.fillStyle=t<3?'#fff1e8':t<6?'#ffec27':t<9?'#ffa300':'#ff3b1a';
-    g.fillRect(Math.round(x0-w),Math.round(y0-w),w*2+1,w*2+1)}
-  for(let i=-1;i<=1;i+=2){g.fillStyle='#ff7a1a';g.fillRect(Math.round(bx+ux*4+px*i*3),Math.round(by+uy*4+py*i*3),2,2)}}
+  if(R()<.05){const[x,y]=volTip(h,v,8);parts.push({x,y,vx:nx*10+rr(-5,5),vy:ny*10-8,l:.6,m:1,c:pick(['#5f574f','#83769c']),s:1})}}
+function drawLava(h,v){if(!v.mode)return;const[bx,by]=volTip(h,v,6),back=Math.cos(v.a)>.25,r0=v.mode==='fire'?(back?2.2:3.4):(back?1.6:2.2);
+  g.save();g.globalAlpha=.32;g.fillStyle='#ff3b1a';g.beginPath();g.arc(bx,by,r0+2.5,0,TAU);g.fill();
+  g.globalAlpha=.9;g.fillStyle='#ffa300';g.beginPath();g.arc(bx,by,r0,0,TAU);g.fill();
+  g.fillStyle='#ffec27';g.beginPath();g.arc(bx,by,r0*.5,0,TAU);g.fill();g.restore()}
 function drawMagma(m){const x=Math.round(m.x),y=Math.round(m.y),r=Math.max(2,Math.round(m.R));
   /* 3D-lit glowing molten magma ball */
   g.save();g.globalAlpha=.26;g.fillStyle='#ff3b1a';g.beginPath();g.arc(x,y,r+2.4,0,TAU);g.fill();g.restore();
