@@ -475,14 +475,15 @@ function musicStop(){clearInterval(mTimer);mTimer=0}
 const OBS=[['rocks','Asteroids'],['hot','Red-hot rocks'],['comets','Comets'],['stars','Stars'],['dwarfs','Dwarf planets'],['volcs','Volcanoes'],['pulsars','Pulsars'],['holes','Black holes']];
 const PWN=[['heart','Hearts'],['shield','Shields'],['tri','Triple-shot'],['anti','Anti-gravity'],['rocket','Rockets'],['cash','Cash'],['buddy','Buddies'],['robot','Robot helper']];
 const TW=[['nova','Supernova','Stars blow up when you get close'],['aim','Aimbot','Some asteroids turn red-hot and chase you'],['inf','Infinity','Fly off the top, come back at the bottom'],
-  ['terror','Asteroid terrorism','Destroyed asteroids explode a moment later'],['hole','Black-hole Zorp','You pull everything toward you, all the time']];
+  ['terror','Asteroid terrorism','Destroyed asteroids explode a moment later'],['hole','Black-hole Zorp','You pull everything toward you, all the time'],
+  ['infSup','Super all the time','Plasma Orbs stay full at 5 — unleash Supers & Lasers whenever you want']];
 const DIFF=[['Chill',1],['Normal',6],['Hard',12],['Wild',20]],HEATS=[['Off',0],['Sometimes',.15],['Often',.4],['Always',1]],
   DROPS=[['Never',0],['Rare',.05],['Normal',.12],['Often',.25],['Tons',.5]],LIVES=[['1',1],['3',3],['5',5],['Unlimited',Infinity]],PLY=[['1 player',1],['2 players',2]],
   VOLC=[['Normal (20%)',.2],['Often (50%)',.5],['Always',1],['Swarm (3–4)',2]];
 const SPN=[['×¼',.25],['×½',.5],['×1',1],['×1.5',1.5],['×2',2],['×3',3]],SPD=[['×½',.5],['×¾',.75],['×1',1],['×1.25',1.25],['×1.5',1.5],['×2',2]];
 const ALL2=o=>Object.fromEntries(OBS.map(([k])=>[k,2]));
 const CFG0={obs:{rocks:1,hot:1,comets:1,stars:1,dwarfs:0,volcs:0,pulsars:0,holes:0},spn:ALL2(),spd:ALL2(),pw:{heart:1,shield:1,tri:1,anti:1,rocket:1,cash:1,buddy:1,robot:1},
-  tw:{nova:0,aim:0,inf:0,terror:0,hole:0},diff:1,ramp:1,heat:1,drop:2,volcChance:0,players:0,lives:1};
+  tw:{nova:0,aim:0,inf:0,terror:0,hole:0,infSup:0},diff:1,ramp:1,heat:1,drop:2,volcChance:0,players:0,lives:1};
 const loadCfg=()=>{const c=store.get('sp-cfg',{})||{};return{obs:{...CFG0.obs,...c.obs},spn:{...CFG0.spn,...c.spn},spd:{...CFG0.spd,...c.spd},pw:{...CFG0.pw,...c.pw},tw:{...CFG0.tw,...c.tw},
   diff:c.diff??CFG0.diff,ramp:c.ramp??CFG0.ramp,heat:c.heat??CFG0.heat,drop:c.drop??CFG0.drop,volcChance:c.volcChance??CFG0.volcChance,lives:c.lives??CFG0.lives,players:c.players??CFG0.players}};
 let ranked=false,runBoard='scores',lastRun={score:0,level:1,board:'scores'};
@@ -1472,7 +1473,7 @@ function bubblePop(p){const b=p.bal;p.bal=null;
   tone(350,2600,.09,'sine',.28);noise(.12,.35,6000);
   for(const o of PS){if(o.bal){const c=o.bal;o.bal=null;boom(c.x,c.y,8,false)}if(!o.dead){o.dead=1;boom(o.x,o.y,12,true)}o.bot=null}
   flash=.5;flashCol='255,0,77';shake=.8;banner={t:3,txt:'BUBBLE POPPED!',sub:`Nobody saved ${pTag(p)} in time. Team down!`};st='dying';dieT=2.6;musicStop();sfx.over()}
-function revive(o){const b=o.bal;o.bal=null;o.dead=0;o.ep++;o.lives=2;o.inv=2.5;o.x=cl(b.x,12,W-12);o.y=cl(b.y,9,H-8);o.vx=o.vy=0;
+function revive(o){const b=o.bal;o.bal=null;o.dead=0;o.ep++;o.lives=2;o.inv=2.5;o.x=cl(b.x,12,W-12);o.y=cl(b.y,9,H-8);o.vx=o.vy=0;if(tw('infSup'))o.orbs=5;
   for(let i=0;i<24;i++){const a=i/24*TAU;parts.push({x:b.x+Math.cos(a)*b.r,y:b.y+Math.sin(a)*b.r,vx:Math.cos(a)*60,vy:Math.sin(a)*60,l:.5,m:.5,c:['#7fd0ff','#fff1e8','#ff77a8',PCOL[o.id]][i%4],s:1})}
   tone(500,2200,.06,'sine',.2);noise(.06,.18,5000);
   [523,659,784,1047].forEach((f,i)=>tone(f,0,.1,'square',.07,.08+i*.07));pops.push({x:o.x,y:o.y-14,txt:`${pTag(o)} SAVED!`,l:1.4,c:PCOL[o.id]})}
@@ -1668,6 +1669,7 @@ function update(dt){
       if(P.supCd>0)P.supCd=Math.max(0,P.supCd-dt);
       if(P.orbPop>0)P.orbPop=Math.max(0,P.orbPop-dt);
       if(!vs&&!bot){
+        if(tw('infSup'))P.orbs=5;
         if(spec&&!P.specLock&&!P.sup&&P.beam<=0){
           if((P.orbs||0)>=5){
             P.chg=(P.chg||0)+dt;
@@ -1678,11 +1680,11 @@ function update(dt){
               const stp=P.chg>=1.12?4:P.chg>=.78?3:P.chg>=.42?2:1;
               if(stp>(P.chgStep||0)){P.chgStep=stp;tone(220+stp*140,320+stp*180,.18,'sawtooth',.06+.015*stp)}
             }
-            if(P.chg>=SUP_HOLD){P.chg=0;P.chgStep=0;P.specLock=1;P.orbs=0;superStart(P)}
-          }else if((P.orbs||0)>=1){P.specLock=1;P.orbs=Math.max(0,P.orbs-1);P.chg=0;P.chgStep=0;laserBurst(P,false)}
+            if(P.chg>=SUP_HOLD){P.chg=0;P.chgStep=0;P.specLock=1;if(!tw('infSup'))P.orbs=0;superStart(P)}
+          }else if((P.orbs||0)>=1){P.specLock=1;if(!tw('infSup'))P.orbs=Math.max(0,P.orbs-1);P.chg=0;P.chgStep=0;laserBurst(P,false)}
           else{P.specLock=1;tone(180,140,.05,'square',.03)}
         }else if(!spec){
-          if(P.chg>0&&P.chg<.25&&(P.orbs||0)>=1&&!P.sup&&P.beam<=0){P.orbs=Math.max(0,P.orbs-1);laserBurst(P,false)}
+          if(P.chg>0&&P.chg<.25&&(P.orbs||0)>=1&&!P.sup&&P.beam<=0){if(!tw('infSup'))P.orbs=Math.max(0,P.orbs-1);laserBurst(P,false)}
           P.chg=0;P.chgStep=0;P.specLock=0
         }
       }else{P.chg=0;P.chgStep=0;P.specLock=0}
@@ -2183,7 +2185,7 @@ function rollBG(allowHeat,instant){setHeat(allowHeat&&heatRoll(false),instant)}
 function begin(m,lv=1,v=null){passNote({txt:''});if(st!=='title'&&st!=='over'&&st!=='setup'&&st!=='party')return;mode=m;vs=(m==='duo'||m==='party')&&VSM[v]?v:null;vsEnd=null;$('ovOver').querySelector('h2').textContent='GAME OVER';$('modes2').hidden=true;audioInit();const c=m==='custom',two=m==='duo',hasBot=two&&botMode!=null;ranked=!c&&lv===1&&m!=='party'&&!vs&&!hasBot;runBoard=two?(forceHeat?'duoheat':'duo'):(forceHeat?'heat':'scores');
   reset(c?DIFF[cfg.diff][1]:lv);if(two||c&&cfg.players===1){P.y=H*.35;PS=[P,mkP(1,H*.65)];PS[1].ship=hasBot?['chrome','neon','void'][botMode]||'chrome':myShip(1);PS[1].superId=mySuper(1);if(hasBot){PS[1].ai=1;PS[1].aiD=botMode;PS[1].aiS={t:0,jx:0,jy:0,sy:H/2,st:0,sw:1,ft:0}}
     if(two&&vs==='guard'){const d2=hasBot?botMode:1;for(const id of[2,3]){const vp=mkP(id,H/2);vp.ship=id===2?'gold':'disco';vp.ai=1;vp.aiD=d2;vp.aiS={t:0,jx:0,jy:0,sy:H/2,st:0,sw:1,ft:0};PS.push(vp)}}}
-  if(m==='party'){const n=net.roster.length;PS=net.roster.map(([pe,nm,sk,su],i)=>{const p=i?mkP(i,0):P;p.y=H*(i+1)/(n+1);p.nick=nm;p.ship=SHIPART[sk]?sk:'saucer';p.superId=SUPKEYS.includes(su)?su:'nova';return p});P=PS[0];netIn=[]}if(c)for(const p of PS)p.lives=LIVES[cfg.lives][1];const ev=c||vs?null:EV[lv];
+  if(m==='party'){const n=net.roster.length;PS=net.roster.map(([pe,nm,sk,su],i)=>{const p=i?mkP(i,0):P;p.y=H*(i+1)/(n+1);p.nick=nm;p.ship=SHIPART[sk]?sk:'saucer';p.superId=SUPKEYS.includes(su)?su:'nova';return p});P=PS[0];netIn=[]}if(c)for(const p of PS){p.lives=LIVES[cfg.lives][1];if(tw('infSup'))p.orbs=5}const ev=c||vs?null:EV[lv];
   const ntw=c?TW.filter(([k])=>cfg.tw[k]).length:0;
   const launchPlay=()=>{
     PS.forEach((pl,i)=>{pl.x=48;pl.y=PS.length>1?(i===0?H*.35:H*.65):H/2;pl.vx=pl.vy=0});
