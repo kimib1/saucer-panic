@@ -526,7 +526,7 @@ const SUPDEF=[
   ['nova','Supernova','#ffec27',0,'STARTER · Swell up and explode, vaporizing everything on screen (even dwarf planets; heavily damages bosses).'],
   ['whrep','White Hole Repulsor','#7fd0ff',4000,'Unleash 3 white-hole shockwaves that slingshot every asteroid & comet outward as allied hyper-projectiles!'],
   ['clone','Quantum Clone','#8dffb0',10000,'Split into 3 synced saucers for 30s with triple firepower. If a clone takes a hit, it detonates threats away!'],
-  ['swarm','Wormhole Swarm','#29adff',18000,'Tear open a cyan wormhole summoning 7 mini Zorp saucers for 7.5s that auto-fire plasma & rockets at threats!'],
+  ['swarm','Wormhole Swarm','#29adff',18000,'Tear open a cyan wormhole summoning 7 mini Zorp saucers for 16s that auto-fire star-destroying plasma & rockets at threats!'],
   ['meteor','Meteor Rain','#00e436',28000,'Call down a diagonal barrage of allied neon-blue comets for 6.5s that shatter rocks, stars, pulsars & volcanoes!'],
   ['gamma','Gamma Ray Cannon','#ff004d',42000,'Charge 0.55s then fire a screen-tall mega-beam for 3.6s that vaporizes everything ahead (even dwarf planets)!'],
   ['z618','Zorp 618','#ff77a8',60000,'Shrink into an invincible, all-consuming supermassive black hole for 6s that devours everything nearby!']];
@@ -1136,12 +1136,12 @@ function superStart(p){const id=SUPKEYS.includes(p.superId)?p.superId:'nova';p.s
     p.supData={clones:[{dy:-34,alive:1,x:p.x,y:cl(p.y-34,10,H-10)},{dy:34,alive:1,x:p.x,y:cl(p.y+34,10,H-10)}]};
     [523,784,1047,1319].forEach((f,i)=>tone(f,0,.09,'triangle',.07,i*.04));
     banner={t:2.2,txt:'QUANTUM CLONE!',sub:'3 synced saucers · clones blast threats on hit!'};pops.push({x:p.x,y:p.y-16,txt:'QUANTUM CLONE!',l:1.1,c:'#8dffb0'})}
-  else if(id==='swarm'){p.supT=7.5;p.supM=7.5;p.inv=Math.max(p.inv,1.5);
+  else if(id==='swarm'){p.supT=16;p.supM=16;p.inv=Math.max(p.inv,1.5);
     const px=cl(p.x-26,18,W-18),py=p.y;
     const offs=[[-16,-36],[-8,-24],[-22,-14],[-28,0],[-22,14],[-8,24],[-16,36]];
     p.supData={portal:{x:px,y:py},ships:offs.map(([ox,oy],i)=>({x:px,y:py,ox,oy,cd:.22+i*.06,ph:i*.9,n:0}))};
     tone(220,960,.45,'sine',.11);[440,659,880].forEach((f,i)=>tone(f,0,.08,'square',.05,.15+i*.06));
-    banner={t:2.2,txt:'WORMHOLE SWARM!',sub:'7 mini Zorp saucers join the fight!'};pops.push({x:p.x,y:p.y-16,txt:'WORMHOLE SWARM!',l:1.1,c:'#29adff'})}
+    banner={t:2.2,txt:'WORMHOLE SWARM!',sub:'7 mini Zorp saucers shred stars & threats!'};pops.push({x:p.x,y:p.y-16,txt:'WORMHOLE SWARM!',l:1.1,c:'#29adff'})}
   else if(id==='meteor'){p.supT=6.5;p.supM=6.5;p.inv=Math.max(p.inv,1.2);p.supData={meteors:[],cd:.02};
     [784,659,523,1047].forEach((f,i)=>tone(f,0,.1,'sawtooth',.06,i*.05));
     banner={t:2.2,txt:'METEOR RAIN!',sub:'Allied neon comets shred the sky!'};pops.push({x:p.x,y:p.y-16,txt:'METEOR RAIN!',l:1.1,c:'#00e436'})}
@@ -1236,7 +1236,8 @@ function superTick(p,dt){if(!p.sup)return;p.supT-=dt;
     if(!d.clones.some(c=>c.alive))p.supT=0}
     if(p.supT<=0){p.sup='';p.supT=0;p.supData=null}return}
   if(p.sup==='swarm'){const d=p.supData;if(d&&d.ships){
-    const closing=p.supT<.65;
+    const el=p.supM-p.supT,closing=p.supT<.65;
+    if(el>=1.4&&p.supT>=.75){d.portal.x=cl(p.x-26,18,W-18);d.portal.y=p.y}
     for(const s of d.ships){
       const tx=closing?d.portal.x:cl(p.x+s.ox,12,W-12),ty=closing?d.portal.y:cl(p.y+s.oy+Math.sin(clk*4+s.ph)*3,10,H-10);
       s.x+=(tx-s.x)*Math.min(1,dt*(closing?7:6.5));s.y+=(ty-s.y)*Math.min(1,dt*(closing?7:6.5));
@@ -1244,10 +1245,10 @@ function superTick(p,dt){if(!p.sup)return;p.supT-=dt;
       if(!closing&&(s.cd-=dt)<=0){s.cd=rr(.26,.38);s.n++;
         let tgt2=null,bd=1e9;
         if(boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade'&&boss.phase!=='white'){tgt2=boss;bd=0}
-        if(!tgt2)for(const h of haz)if(!h.dead&&isStar(h)&&h.x>s.x-10){const dd=Math.hypot(h.x-s.x,h.y-s.y);if(dd<bd){bd=dd;tgt2=h}}
+        if(!tgt2)for(const h of haz)if(!h.dead&&isStar(h)&&h.x>-h.R&&h.x<W+h.R){const dd=Math.hypot(h.x-s.x,h.y-s.y);if(dd<bd){bd=dd;tgt2=h}}
         if(!tgt2)for(const r of rocks)if(!r.dead&&!r.ally&&r.x>s.x-8){const dd=Math.hypot(r.x-s.x,r.y-s.y);if(dd<bd){bd=dd;tgt2=r}}
         const a=tgt2?Math.atan2(tgt2.y-s.y,tgt2.x-s.x):0,rk=s.n%3===0,v=rk?155:265;
-        shots.push({x:s.x+6,y:s.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,rk,bd:!rk,sup:1,o:p});
+        shots.push({x:s.x+6,y:s.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,rk,bd:!rk,sup:1,swm:1,o:p});
         if(R()<.35)tone(rk?320:1300,rk?140:500,.05,'square',.025)}}}
     if(p.supT<=0){p.sup='';p.supT=0;p.supData=null}return}
   if(p.sup==='meteor'){const d=p.supData||(p.supData={meteors:[],cd:0,gwCd:0});const prevP=P;P=p;
@@ -1518,10 +1519,10 @@ function solarFlare(h){
     flares.push({x:h.x+Math.cos(a)*(h.R+3),y:h.y+Math.sin(a)*(h.R+3),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,R:4.0,life:4.6,pul:pul?1:0,gid,idx:i});
   }
 }
-function rocketBlast(x,y,noOrb){const BR=18;boom(x,y,8,true);parts.push({ring:1,x,y,R:BR,l:.25,m:.25,c:'#ffa300'});noise(.3,.3,1200);shake=Math.max(shake,.15);vsBlast(x,y,BR);
+function rocketBlast(x,y,noOrb,killStars){const BR=18;boom(x,y,8,true);parts.push({ring:1,x,y,R:BR,l:.25,m:.25,c:'#ffa300'});noise(.3,.3,1200);shake=Math.max(shake,.15);vsBlast(x,y,BR);
   for(const r of rocks)if(!r.dead&&!r.ally&&Math.hypot(r.x-x,r.y-y)<BR+r.R)destroy(r,true,noOrb);
   for(const m of magma)if(!m.dead&&Math.hypot(m.x-x,m.y-y)<BR+m.R){m.dead=1;sparks(m.x,m.y)}
-  for(const h of haz)if(!h.dead&&isStar(h)&&Math.hypot(h.x-x,h.y-y)<BR+h.R)solarFlare(h);
+  for(const h of haz)if(!h.dead&&isStar(h)&&Math.hypot(h.x-x,h.y-y)<BR+h.R){if(killStars)destroySun(h,noOrb);else solarFlare(h)}
   for(const h of haz)if(h.vols)for(const v of[...h.vols]){const[vx,vy]=volTip(h,v,2);if(Math.hypot(vx-x,vy-y)<BR+5)hitVolcano(h,v,4,noOrb)}}
 function supernova(h){h.dead=1;const BR=46;shake=.5;flash=.3;flashCol='255,236,39';noise(.7,.45,900);tone(120,40,.6,'sawtooth',.18);
   emitGW(h.x,h.y,12.5,18,R()*TAU,0);
@@ -1879,9 +1880,9 @@ function update(dt){
     if(s.g){s.g=0;if(R()<timeScale)parts.push({x:s.x,y:s.y,vx:0,vy:0,l:.35,m:.35,c:s.rk?'#ffa300':s.bd?'#ff77a8':s.t?'#ffec27':PCOL[s.o?s.o.id:0],s:1,nod:1,ng:1})}
     if(s.rk&&R()<.8*timeScale)parts.push({x:s.x-3,y:s.y+rr(-1,1),vx:-rr(10,30),vy:rr(-6,6),l:rr(.12,.25),m:.25,c:pick(['#ffa300','#ffec27','#ff004d']),s:1});
     for(const r of rocks){if(r.dead||s.dead||r.ball||r.ally)continue;
-      if(Math.hypot(s.x-r.x,s.y-r.y)<r.R+(s.rk?2.5:1.5)){s.dead=1;if(s.rk){rocketBlast(s.x,s.y,!!s.sup);break}r.hp--;r.hit=.07;sparks(s.x,s.y);if(r.hp<=0)destroy(r,true,!!s.sup);else sfx.tink()}}
+      if(Math.hypot(s.x-r.x,s.y-r.y)<r.R+(s.rk?2.5:1.5)){s.dead=1;if(s.rk){rocketBlast(s.x,s.y,!!s.sup,!!s.swm);break}r.hp--;r.hit=.07;sparks(s.x,s.y);if(r.hp<=0)destroy(r,true,!!s.sup);else sfx.tink()}}
     for(const m of magma){if(m.dead||s.dead)continue;
-      if(Math.hypot(s.x-m.x,s.y-m.y)<m.R+(s.rk?3:2)){s.dead=1;m.dead=1;if(s.rk)rocketBlast(s.x,s.y,!!s.sup);else{sparks(m.x,m.y);sfx.tink()}}}
+      if(Math.hypot(s.x-m.x,s.y-m.y)<m.R+(s.rk?3:2)){s.dead=1;m.dead=1;if(s.rk)rocketBlast(s.x,s.y,!!s.sup,!!s.swm);else{sparks(m.x,m.y);sfx.tink()}}}
     if(boss&&!s.dead&&boss.phase!=='star'&&Math.hypot(s.x-boss.x,s.y-boss.y)<boss.R+2){s.dead=1;
       if(boss.phase==='white'||boss.phase==='form'||boss.phase==='die'||boss.phase==='fade'){sparks(s.x,s.y);sfx.tink()}else bossHurt(s.rk?4:1,s.x,s.y,!!s.sup)}
     if(!s.dead&&(vs==='duel'||vs==='king'||vs==='guard'))vsShotHit(s);
@@ -1896,8 +1897,13 @@ function update(dt){
     if(tw('inf')&&isStar(h)){if(h.y<-h.R-6&&h.vy<0)h.y+=H+2*h.R+12;else if(h.y>H+h.R+6&&h.vy>0)h.y-=H+2*h.R+12}
     if(h.x<-h.R-(h.type==='hole'?55:12)||h.x>W+h.R+60&&h.vx>0||h.y<-h.R-60||h.y>H+h.R+60){h.dead=1;continue}
     for(const r of rocks)if(!wallMode()&&!r.dead&&!r.ally&&Math.hypot(r.x-h.x,r.y-h.y)<(r.swOrb&&isStar(h)?h.R*.72:h.R+r.R*.7))smash(r,(h.type==='pulsar'||h.type==='neutron')?'beam':h.type);
-    if(h.vols&&h.vols.length)for(const s of shots){if(s.dead)continue;for(const v of h.vols){const[vx,vy]=volTip(h,v,3);if(Math.hypot(s.x-vx,s.y-vy)<7.5){s.dead=1;if(s.rk)rocketBlast(s.x,s.y,!!s.sup);else hitVolcano(h,v,1,!!s.sup);break}}}
-    for(const s of shots)if(!s.dead&&Math.hypot(s.x-h.x,s.y-h.y)<h.R+1){s.dead=1;if(h.type==='hole')parts.push({x:s.x,y:s.y,vx:0,vy:0,l:.15,m:.15,c:'#c45a8a',s:2});else if(s.rk){rocketBlast(s.x,s.y,!!s.sup);if(h.type==='dwarf')dChip(h,s.x,s.y,3)}else{sparks(s.x,s.y);if(h.type==='dwarf')dChip(h,s.x,s.y,1);else sfx.tink()}}
+    if(h.vols&&h.vols.length)for(const s of shots){if(s.dead)continue;for(const v of h.vols){const[vx,vy]=volTip(h,v,3);if(Math.hypot(s.x-vx,s.y-vy)<7.5){s.dead=1;P=s.o||PS[0];if(s.rk)rocketBlast(s.x,s.y,!!s.sup,!!s.swm);else hitVolcano(h,v,1,!!s.sup);P=PS[0];break}}}
+    for(const s of shots){if(h.dead)break;if(s.dead||Math.hypot(s.x-h.x,s.y-h.y)>=h.R+1)continue;s.dead=1;P=s.o||PS[0];
+      if(h.type==='hole')parts.push({x:s.x,y:s.y,vx:0,vy:0,l:.15,m:.15,c:'#c45a8a',s:2});
+      else if(s.swm&&isStar(h)){if(s.rk)rocketBlast(s.x,s.y,true,true);if(!h.dead)destroySun(h,true)}
+      else if(s.rk){rocketBlast(s.x,s.y,!!s.sup,!!s.swm);if(h.type==='dwarf')dChip(h,s.x,s.y,3)}
+      else{sparks(s.x,s.y);if(h.type==='dwarf')dChip(h,s.x,s.y,1);else sfx.tink()}
+      P=PS[0]}
     if(h.dead)continue;
     /* twist: Supernova — a star you get close to flashes, then blows up */
     if(tw('nova')&&live&&isStar(h)){if(h.nova==null&&PS.some(p=>!p.dead&&Math.hypot(p.x-h.x,p.y-h.y)<38)){h.nova=.75;tone(400,1200,.7,'square',.05)}
