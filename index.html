@@ -2044,7 +2044,7 @@ deckBtn('pz',togglePause);deckBtn('skip',skip);deckBtn('snd',()=>{audioInit();to
 /* ---------- versus modes (2 players or a party) ----------
    duel: lasers hit each other, last saucer flying takes the round, first to 3 rounds
    rush: no hitting each other, most points in 2 minutes; a crash costs 300 points
-   storm: split screen; every rock you smash flies into a rival's lane; big combos send stars, comets, a belt
+   storm: split screen; every rock you smash flies into a rival's lane; big combos send stars and belts
    king: the supermassive black hole sits in the middle; the saucer closest to it inside the gold ring scores */
 const VSM={duel:{name:'SAUCER DUEL',title:'Saucer Duel',sub:'Shots push. Shove your rival into their back wall!'},
   rush:{name:'SCORE RUSH',title:'Score Rush',sub:'Most points in 2 minutes. Crashes cost 300.'},
@@ -2057,7 +2057,7 @@ const VSM={duel:{name:'SAUCER DUEL',title:'Saucer Duel',sub:'Shots push. Shove y
   guard:{name:'BODYGUARD',title:'Bodyguard',sub:'Protect your VIP & shoot theirs! VIPs grab gold coins.'}};
 const VSL=[null,'duel','rush','storm','king','tag','ctf','tennis','wall','guard'],VS_T={rush:120,king:120,tag:90,guard:120},WINS=3;
 const VSDESC=[[null,'CO-OP','Team up, share one score, and save each other from the bubble.'],['duel','SAUCER DUEL',"Pure shootout: every hit knocks your rival back and they can't fight forward while they're being hit, so dodge! Touch your own back wall and you lose a heart. First to 3 rounds."],
-  ['rush','SCORE RUSH',"Most points in 2 minutes wins. You can't hit each other, but every crash costs 300."],['storm','SEND-A-STORM','Split screen. Every rock you smash flies over to your rival. Big combos send stars, comets and belts.'],
+  ['rush','SCORE RUSH',"Most points in 2 minutes wins. You can't hit each other, but every crash costs 300."],['storm','SEND-A-STORM','Split screen. Every rock you smash flies over to your rival. Big combos send stars and belts.'],
   ['king','KING OF THE BLACK HOLE','Score by flying in the gold ring around the black hole. Only the saucer closest to it scores. Shove rivals out.'],
   ['tag','TAG',"Whoever is IT has to touch another saucer. A tagged player is stuck in a bubble for one second, then becomes IT. Space rocks don't hurt here, they're walls to hide behind. Whoever is IT when the 90 seconds run out loses."],
   ['ctf','CAPTURE THE FLAG',"Two teams. Grab the other team's flag and carry it back over the middle line. On their side they can tag you and send you home. First to 5 captures."],
@@ -2094,10 +2094,9 @@ function vsBlast(x,y,BR){if(!vs||st!=='play')return;const own=P;for(const o of P
   else if(vs==='duel'&&o.inv<=0&&d<BR+18){kick(o,(dx/d*.6+Math.sign(dx)*.4)*250,dy/d*90);o.stun=.5}else if(vs==='king'&&d<BR+18)kick(o,dx/d*380,dy/d*380)}}
 function stormSend(from,n){const tg=PS.filter(o=>o!==from&&!o.dead&&!o.left);if(!tg.length||rocks.length>70)return;const o=pick(tg),t=laneTop(o.id),lh=laneH();
   for(let i=0;i<n;i++){const size=R()<.6?0:1,z=SZ[size],r=newRock(size,W+z.R+4+i*14,rr(t+z.R+2,t+lh-z.R-2),-rr(55,75),rr(-12,12),true);r.lane=o.id;rocks.push(r)}}
-function stormCombo(from){from.combo=(from.combo||0)+1;from.comboT=1.8;const c=from.combo;if(c!==5&&c!==8&&c!==12)return;
+function stormCombo(from){from.combo=(from.combo||0)+1;from.comboT=1.8;const c=from.combo;if(c!==5&&c!==12)return;
   const tg=PS.filter(o=>o!==from&&!o.dead&&!o.left);if(!tg.length)return;const o=pick(tg),t=laneTop(o.id),lh=laneH();let what;
   if(c===5){haz.push({type:'star',x:W+16,y:t+lh/2,vx:-rr(28,36),vy:0,R:10,ang:0,spin:1,ph:0,fired:0,mode:''});what='A STAR'}
-  else if(c===8){for(let i=0;i<3;i++){const r=newRock(1,W+8+i*34,rr(t+8,t+lh-8),-rr(140,170),0,false);r.comet=1;r.hp=2;r.lane=o.id;rocks.push(r)}what='COMETS'}
   else{for(let i=0;i<9;i++){const size=R()<.5?0:1,z=SZ[size],r=newRock(size,W+10+rr(0,110),rr(t+z.R+2,t+lh-z.R-2),-rr(45,65),rr(-10,10),R()<.3);r.lane=o.id;rocks.push(r)}what='A BELT'}
   pops.push({x:from.x+20,y:from.y-14,txt:`x${c}! ${what} TO ${pTag(o)}`,l:1.4,c:'#ffec27'});sfx.warn()}
 function vsFinish(w,sub){if(vsEnd)return;const M=VSM[vs];
