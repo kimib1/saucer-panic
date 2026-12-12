@@ -598,7 +598,7 @@ function spawnDwarf(D,y){
   const big=D>100,onlyVolc=cust()&&!cfg.obs.dwarfs&&!!cfg.obs.volcs;
   const pSpd=onlyVolc?spdM('volcs'):spdM('dwarfs');
   const h={type:'dwarf',x:W+D/2+2,y,vx:-(big?rr(32,40):rr(38,48))*pSpd,vy:0,R:D/2,img:null,vols:[]};h.pal=pick(DWT);h.D=D;h.seed=R()*1e9|0;h.img=dwarf(D,h.seed,h.pal);
-  /* volcanoes on the side facing Zorp: configurable in Custom Game (chance, spawn multiplier, swarm mode) */
+  /* volcanoes on all sides (top, left, right, bottom) of dwarf planets: configurable in Custom Game */
   const allowV=!cust()||!!cfg.obs.volcs;
   if(allowV){
     const vc=cust()?(VOLC[cfg.volcChance]||VOLC[0])[1]:0.2,vm=cust()?spnM('volcs'):1;
@@ -608,8 +608,8 @@ function spawnDwarf(D,y){
       let n=vc>=2?Math.min(maxV,Math.max(3,Math.round((3+R())*Math.sqrt(Math.max(1,vm))))):(cust()&&vm>=2?2:1);
       const extraP=cl(.35*(cust()?vm:1),.1,.88);
       while(n<maxV&&R()<extraP)n++;
-      const span=Math.min(2.35,(n-1)*.58);
-      for(let i=0;i<n;i++){const hp=1+(R()*4|0),ang=Math.PI+(n>1?(i/(n-1)-.5)*span:0)+rr(-.08,.08);
+      const baseA=R()*TAU;
+      for(let i=0;i<n;i++){const hp=1+(R()*4|0),ang=(baseA+i/n*TAU+rr(-.22,.22))%TAU;
         h.vols.push({a:ang,hp,max:hp,ph:R(),off:0,tgt:0,fired:0,shotCd:0,mode:'',hitT:0})}
     }
   }
@@ -635,7 +635,7 @@ function volcano(h,v,dt,live){
   if(v.shotCd<=0){
     v.shotCd=rr(.058,.082)/Math.max(.5,vSpd);
     const da=v.a+v.off+Math.sin(clk*9+v.a)*.18+rr(-.26,.26),sp=rr(112,175)*vSpd;
-    magma.push({x:bx,y:by,vx:Math.cos(da)*sp+h.vx*.3,vy:Math.sin(da)*sp,R:rr(2.3,3.5),life:4.2});
+    magma.push({x:bx,y:by,vx:Math.cos(da)*sp+h.vx*.3,vy:Math.sin(da)*sp,R:rr(2.3,3.5),life:4.2,src:h,age:0});
     if(R()<.45)tone(rr(125,210),rr(55,85),.06,'sawtooth',.032);
     for(let i=0;i<2;i++)parts.push({x:bx,y:by,vx:Math.cos(da+rr(-.4,.4))*rr(30,75),vy:Math.sin(da+rr(-.4,.4))*rr(30,75),l:rr(.14,.3),m:.3,c:pick(['#fff1e8','#ffec27','#ffa300','#ff3b1a']),s:R()<.4?2:1})}
 }
@@ -1436,10 +1436,15 @@ function update(dt){
     if(tw('inf')){if(r.y<-r.R-6&&r.vy<0)r.y+=H+2*r.R+12;else if(r.y>H+r.R+6&&r.vy>0)r.y-=H+2*r.R+12}
     const pad=r.swOrb?95:50;if(r.x<-pad||r.x>W+pad||r.y<-pad||r.y>H+pad)r.dead=1}
   updateSolarComets(wdt,live);
-  /* volcano magma balls: rapid fiery projectiles that can be dodged or shot down */
-  for(const m of magma){if(m.dead)continue;m.x+=m.vx*wdt;m.y+=m.vy*wdt;m.life-=wdt;
+  /* volcano magma balls: rapid fiery projectiles that can be dodged, shot down, or disintegrate on dwarf planets */
+  for(const m of magma){if(m.dead)continue;m.x+=m.vx*wdt;m.y+=m.vy*wdt;m.life-=wdt;m.age=(m.age||0)+wdt;
     if(R()<.65*timeScale)parts.push({x:m.x+rr(-1,1),y:m.y+rr(-1,1),vx:-m.vx*.12+rr(-8,8),vy:-m.vy*.12+rr(-8,8),l:rr(.14,.28),m:.28,c:pick(['#ffec27','#ffa300','#ff3b1a','#7e1020']),s:R()<.35?2:1});
     if(m.life<=0||m.x<-20||m.x>W+20||m.y<-20||m.y>H+20){m.dead=1;continue}
+    for(const h of haz){if(h.dead||h.type!=='dwarf')continue;if(h===m.src&&m.age<.08)continue;
+      if(Math.hypot(m.x-h.x,m.y-h.y)<h.R+m.R*.5){m.dead=1;
+        for(let i=0;i<5;i++)parts.push({x:m.x,y:m.y,vx:rr(-42,42),vy:rr(-42,42),l:rr(.14,.3),m:.3,c:pick(['#fff1e8','#ffec27','#ffa300','#ff3b1a']),s:R()<.45?2:1});
+        break}}
+    if(m.dead)continue;
     if(live&&!wallMode())eachP(()=>{if(!m.dead&&P.inv<=0&&hitP(m.x,m.y,m.R*.95)){m.dead=1;sparks(m.x,m.y);playerHit()}})}
   for(const s of shots){P=s.o||PS[0];s.x+=s.vx*wdt;s.y+=s.vy*wdt;if(tw('inf')){if(s.y<-4)s.y+=H+8;else if(s.y>H+4)s.y-=H+8}if(s.x>W+8||s.x<-8||s.y<-8||s.y>H+8)s.dead=1;
     if((s.life=(s.life||0)+wdt)>3.5)s.dead=1;
