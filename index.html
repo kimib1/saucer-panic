@@ -23,8 +23,9 @@ body{margin:0;min-height:100svh;background:var(--bg);color:var(--ink);font:20px/
 .wrap{padding:6px max(1vw,6px) 24px;display:grid;justify-items:center}
 .cab{position:relative;width:var(--cabw,100%);max-width:100%;background:var(--cab);border:4px solid #0a0816;border-radius:8px;padding:8px;
   box-shadow:inset 0 0 0 3px var(--edge),0 14px 0 -4px #0a0816,0 30px 60px #0009}
-.cab:fullscreen{width:100%;max-width:none;height:100%;border:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:8px 12px}
-.cab:fullscreen .top{width:min(100%,var(--sw,100%))}
+.cab:fullscreen,.cab:-webkit-full-screen,.cab.fs-sim{width:100vw;height:100vh;height:100dvh;max-width:none;border:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:6px 10px 8px;gap:6px;background:#0b0718}
+.cab.fs-sim{position:fixed;inset:0;z-index:999}
+.cab:fullscreen .top,.cab:-webkit-full-screen .top,.cab.fs-sim .top{width:100%;max-width:none;margin-bottom:0;flex:none}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:6px clamp(10px,1.4vw,18px);margin-bottom:8px}
 .marquee{display:flex;align-items:center;gap:10px;padding:6px clamp(10px,1vw,14px);background:var(--peach);color:var(--cab);border:3px solid #0a0816;box-shadow:inset 0 -4px 0 #e8a98a}
 .marquee img{flex:none;image-rendering:pixelated}
@@ -36,7 +37,7 @@ h1{margin:0;font:clamp(11px,1.4vw,18px)/1 "Press Start 2P",monospace;text-shadow
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .screen{position:relative;container-type:size;width:var(--sw,min(100%,calc((100dvh - var(--top,64px) - 42px)*16/9)));height:var(--sh,auto);max-width:100%;margin-inline:auto;aspect-ratio:16/9;
   background:#0b0718;border:5px solid #0a0816;border-radius:8px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 0 3px var(--edge)}
-.cab:fullscreen .screen{width:var(--sw,min(100%,calc((100dvh - var(--top,64px) - 34px)*16/9)));height:var(--sh,auto)}
+.cab:fullscreen .screen,.cab:-webkit-full-screen .screen,.cab.fs-sim .screen{width:var(--fsw,min(100%,calc((100dvh - var(--top,56px) - 22px)*16/9)));height:var(--fsh,auto);max-width:100%;max-height:calc(100dvh - var(--top,56px) - 22px);border-width:3px;border-radius:4px}
 canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-rendering:pixelated}
 .scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#00000026 2px 3px);box-shadow:inset 0 0 44px #000b}
 .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,2.2cqmin,18px);padding:3.5%;text-align:center;background:#0b0718b0}
@@ -1260,11 +1261,17 @@ function togglePause(){const now=performance.now();if(now-lastToggle<250)return;
   else if(st==='paused'){lastToggle=now;st='play';show(null);musicStart();setBtn('pz','Pause','pause','P')}}
 function setSoundLabel(){setBtn('snd',muted?'Sound off':'Sound on',muted?'soff':'son','M');$('snd').setAttribute('aria-pressed',String(!muted))}
 function toggleSound(){muted=!muted;store.set('sp-mute',muted);if(master)master.gain.value=muted?0:.5;setSoundLabel()}
-const cab=$('cab'),fsBtn=$('fs'),fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
-if(!(document.fullscreenEnabled||document.webkitFullscreenEnabled))fsBtn.hidden=true;
-function toggleFS(){try{if(fsOn())(document.exitFullscreen||document.webkitExitFullscreen).call(document);
-  else{const p=(cab.requestFullscreen||cab.webkitRequestFullscreen).call(cab);if(p&&p.catch)p.catch(()=>{fsBtn.hidden=true})}}catch(e){fsBtn.hidden=true}}
-document.addEventListener('fullscreenchange',()=>{setBtn('fs',fsOn()?'Exit full screen':'Full screen',fsOn()?'fsx':'fs','F')});
+const cab=$('cab'),fsBtn=$('fs'),fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement,fsOn=()=>!!(fsEl()||cab.classList.contains('fs-sim'));
+function onFSChange(){const on=fsOn();setBtn('fs',on?'Exit full screen':'Full screen',on?'fsx':'fs','F');
+  if(typeof fitScreen==='function'){root.removeProperty('--fsw');root.removeProperty('--fsh');fitScreen();requestAnimationFrame(fitScreen);setTimeout(fitScreen,150);setTimeout(fitScreen,380)}}
+function toggleFS(){try{
+  if(fsEl())(document.exitFullscreen||document.webkitExitFullscreen).call(document);
+  else if(cab.classList.contains('fs-sim')){cab.classList.remove('fs-sim');onFSChange()}
+  else if(cab.requestFullscreen||cab.webkitRequestFullscreen){const p=(cab.requestFullscreen||cab.webkitRequestFullscreen).call(cab);
+    if(p&&p.catch)p.catch(()=>{cab.classList.add('fs-sim');onFSChange()})}
+  else{cab.classList.add('fs-sim');onFSChange()}
+}catch(e){cab.classList.toggle('fs-sim');onFSChange()}}
+document.addEventListener('fullscreenchange',onFSChange);document.addEventListener('webkitfullscreenchange',onFSChange);
 
 /* ---------- input ---------- */
 addEventListener('keydown',e=>{
@@ -2370,23 +2377,30 @@ let fitBusy=false;
 function fitScreen(){
   if(fitBusy)return;fitBusy=true;
   try{
-    const fs=!!fsOn(),vv=!fs&&window.visualViewport,
-      vw=Math.floor(vv?vv.width:window.innerWidth||1280),
-      vh=Math.floor(vv?vv.height:window.innerHeight||720);
-    const padX=fs?24:Math.max(12,Math.round(vw*.02))+28,padY=fs?26:40;
+    const fs=fsOn(),vv=!fs&&window.visualViewport,
+      vw=Math.floor(fs?(cab.clientWidth||window.innerWidth||1280):(vv?vv.width:window.innerWidth||1280)),
+      vh=Math.floor(fs?(cab.clientHeight||window.innerHeight||720):(vv?vv.height:window.innerHeight||720));
     const apply=topH=>{
-      const maxW=Math.max(250,vw-padX),maxH=Math.max(145,vh-topH-padY);
-      const cw=Math.floor(Math.min(maxW-10,(maxH-10)*16/9)),ch=Math.floor(cw*9/16);
-      const sw=cw+10,sh=ch+10,cabW=fs?vw:Math.min(vw-12,Math.max(sw+24,Math.min(vw-12,320)));
-      root.setProperty('--top',topH+'px');root.setProperty('--sw',sw+'px');root.setProperty('--sh',sh+'px');root.setProperty('--cabw',cabW+'px');
+      root.setProperty('--top',topH+'px');
+      if(fs){
+        const maxW=Math.max(250,vw-20),maxH=Math.max(145,vh-topH-20);
+        const cw=Math.floor(Math.min(maxW-6,(maxH-6)*16/9)),ch=Math.floor(cw*9/16);
+        root.setProperty('--fsw',(cw+6)+'px');root.setProperty('--fsh',(ch+6)+'px');
+      }else{
+        root.removeProperty('--fsw');root.removeProperty('--fsh');
+        const padX=Math.max(12,Math.round(vw*.02))+28,padY=40;
+        const maxW=Math.max(250,vw-padX),maxH=Math.max(145,vh-topH-padY);
+        const cw=Math.floor(Math.min(maxW-10,(maxH-10)*16/9)),ch=Math.floor(cw*9/16);
+        const sw=cw+10,sh=ch+10,cabW=Math.min(vw-12,Math.max(sw+24,Math.min(vw-12,320)));
+        root.setProperty('--sw',sw+'px');root.setProperty('--sh',sh+'px');root.setProperty('--cabw',cabW+'px');
+      }
     };
     let topH=topEl.offsetHeight||58;apply(topH);
     const topH2=topEl.offsetHeight||topH;if(Math.abs(topH2-topH)>2)apply(topH2);
   }finally{fitBusy=false}
 }
-const topRO=new ResizeObserver(()=>fitScreen());topRO.observe(topEl);
+const topRO=new ResizeObserver(()=>fitScreen());topRO.observe(topEl);topRO.observe(cab);
 addEventListener('resize',fitScreen);addEventListener('orientationchange',fitScreen);
-document.addEventListener('fullscreenchange',fitScreen);document.addEventListener('webkitfullscreenchange',fitScreen);
 if(window.visualViewport)window.visualViewport.addEventListener('resize',fitScreen);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitScreen).catch(()=>{});
 fitScreen();
