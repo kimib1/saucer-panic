@@ -506,7 +506,7 @@ const EV={30:'void',35:'belt',40:'belt',50:'nova',60:'belt',65:'void',80:'nova',
 let evN={belt:0,nova:0,void:0},evt=null,boss=null,voidK=0,nebI=0;
 const pickEvent=(lv,prev)=>cust()?null:EV[lv]||(lv>300&&!prev&&R()<.07?pick(['belt','belt','void','void','nova']):null);
 const NEWS={3:'Red-hot rocks: fast, worth double',5:"Stars ahead: they can't be shot",10:'Dwarf planets incoming',15:'Comets! Fast, with blazing tails',20:'Pulsars! Dodge the beams',25:"Black holes! Don't get pulled in"};
-let st='title',P,PS=[],rocks=[],shots=[],magma=[],flares=[],flareGid=0,knovas=[],gwWaves=[],bins=[],starPairs=new Map(),hazUid=0,parts=[],pops=[],items=[],haz=[],cw=[],warn=null,dpT=4,stT=3,puT=3,bhT=3,coT=2,flashCol='255,0,77',
+let st='title',P,PS=[],rocks=[],shots=[],magma=[],flares=[],flareGid=0,knovas=[],gwWaves=[],starPairs=new Map(),hazUid=0,parts=[],pops=[],items=[],haz=[],cw=[],warn=null,dpT=4,stT=3,puT=3,bhT=3,coT=2,flashCol='255,0,77',
   score=0,level=1,lvlT=0,spawnT=.5,shake=0,flash=0,banner={t:0,txt:'',sub:''},dieT=0,clk=0,lastToggle=0;
 let hi=store.get('sp-hi',0),hi2=store.get('sp-hi2',0);
 const stars=Array.from({length:90},(_,i)=>({x:R()*W,y:R()*H,l:i%3,tw:R()*6}));
@@ -549,7 +549,7 @@ function eachP(fn){for(const p of PS){if(p.dead)continue;P=p;fn(p)}P=PS[0]}
 const tgt=()=>{const a=PS.filter(p=>!p.dead);return a.length?pick(a):PS[0]};
 /* revive pressure: the longer a downed partner waits, the harder the game gets (1x up to 3.5x) */
 const gk=()=>Math.max(0,...PS.map(p=>p.bal?cl(p.bal.t/BPOP,0,1):0)),grief=()=>1+2.5*gk();
-function reset(lv=1){P=mkP(0,H/2);P.ship=myShip(0);P.superId=mySuper(0);PS=[P];timeScale=1;timeFocus=null;tdT=0;tdM=22;tdRoll=rr(45,65);supFreeze=0;supBurst=null;cw=[];rocks=[];shots=[];magma=[];flares=[];knovas=[];gwWaves=[];bins=[];starPairs.clear();parts=[];pops=[];items=[];haz=[];warn=null;
+function reset(lv=1){P=mkP(0,H/2);P.ship=myShip(0);P.superId=mySuper(0);PS=[P];timeScale=1;timeFocus=null;tdT=0;tdM=22;tdRoll=rr(45,65);supFreeze=0;supBurst=null;cw=[];rocks=[];shots=[];magma=[];flares=[];knovas=[];gwWaves=[];starPairs.clear();parts=[];pops=[];items=[];haz=[];warn=null;
   dpT=cust()&&cfg.obs.volcs?1.5:4;stT=2.5;puT=3;bhT=3;coT=2;runT=0;evN={belt:0,nova:0,void:0};aimT=2;mines=[];score=0;level=lv;lvlT=0;spawnT=1.2;evt=null;boss=null;shake=0;flash=0;banner={t:0,txt:'',sub:''}}
 const newRock=(size,x,y,vx,vy,hot)=>({size,x,y,vx,vy,hot,hp:SZ[size].hp,R:SZ[size].R,v:R()*3|0,a:R()*TAU,spin:rr(-3,3)*(size?.7:1),hit:0});
 const hitP=(x,y,rad)=>{const dx=x-P.x,dy=y-P.y-2.5;if((dx/(10+rad))**2+(dy/(3.5+rad))**2<1)return true;return Math.hypot(x-P.x,y-P.y+3)<5.5+rad};
@@ -657,22 +657,25 @@ function drawMagma(m){const x=Math.round(m.x),y=Math.round(m.y),r=Math.max(2,Mat
   g.fillStyle='#ffec27';g.fillRect(x-1,y-1,2,2);
   g.fillStyle='#fff1e8';g.fillRect(x-1,y-1,1,1)}
 const leftAng=(dy,dx,s)=>{let a=Math.atan2(dy,dx);if(a<0)a+=TAU;return cl(a,Math.PI*(1-s),Math.PI*(1+s))};
-function spawnStar(pulsar){const Rd=10,x=W+Rd+6,sp=(pulsar?rr(18,28):rr(26,42))*spdM(pulsar?'pulsars':'stars');
+const isStar=h=>h.type==='star'||h.type==='pulsar'||h.type==='neutron';
+function spawnStar(pulsar){const Rd=10,x=W+Rd+6;let sp=(pulsar?rr(18,28):rr(26,42))*spdM(pulsar?'pulsars':'stars');
   let y=rr(Rd+8,H-Rd-8),ang=!pulsar&&R()<.4?(T=>leftAng(T.y-y,T.x-x,.25))(tgt())+rr(-.15,.15):Math.PI+rr(-.2,.2);
-  /* natural binary encounter chance: occasionally aim a grazing trajectory past an existing star/pulsar */
-  const peer=haz.find(h=>!h.dead&&(h.type==='star'||h.type==='pulsar')&&h.x>W*.35&&h.x<W*.96);
-  if(peer&&!vs&&R()<.26){
-    const b=(R()<.5?-1:1)*rr(16,34);y=cl(peer.y+b,Rd+10,H-Rd-10);
-    ang=leftAng(peer.y+b*.35-y,peer.x-x,.28);
+  /* natural binary encounter chance: occasionally enter on a parallel grazing pass with offset impact parameter b so real gravity swings them into orbit */
+  const peer=haz.find(h=>!h.dead&&isStar(h)&&h.x>W*.36&&h.x<W*.94);
+  if(peer&&!vs&&R()<.28){
+    const b=(R()<.5?-1:1)*rr(38,54);y=cl(peer.y+b,Rd+10,H-Rd-10);
+    const pSp=Math.hypot(peer.vx,peer.vy)||24;
+    sp=Math.max(sp,pSp+rr(26,38));
+    ang=Math.PI+rr(-.08,.08);
   }
   const fl=vs==='duel'&&R()<.5,a=(((fl?Math.PI-ang:ang)%TAU)+TAU)%TAU;
   haz.push({type:pulsar?'pulsar':'star',_id:++hazUid,mass:pulsar?1.6:1.0,x:fl?-x+W:x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,R:Rd,ang:R()*TAU,spin:(R()<.5?-1:1)*rr(.7,1.2),ph:R()*.5,fired:0,mode:''})}
-/* Real astrophysics for binary mergers (Stars/Pulsars -> Kilonova, Black Holes -> Larger Black Hole):
-   1. Mutual Newtonian inverse-square gravity F = G*m1*m2/r^2 conserving total linear momentum.
-   2. Captured binaries enter a true Keplerian orbital spin dance (omega ~ r^-3/2) around their moving barycenter while losing
-      orbital energy to quadrupole gravitational waves (f_GW = 2*f_orb), emitting propagating spacetime lensing waves across the screen!
-   3. Star/pulsar mergers detonate in a Kilonova (blue-white flash -> cooling gold/crimson r-process shell + rare TOV black hole collapse).
-   4. Black hole mergers emit MUCH stronger spacetime lensing gravitational waves and fuse into a bigger black hole with stronger pull! */
+/* Real astrophysics for binary mergers (Stars/Pulsars/Neutron Stars -> Kilonova -> Tiny Neutron Star or Black Hole; Black Holes -> Larger Black Hole):
+   1. Pure 4-substep symplectic N-body Newtonian inverse-square gravity F = G*m1*m2/r^2 (no random/scripted spin — orbiting emerges purely from gravitational pull + impact parameter angular momentum!).
+   2. Continuous tidal radial circularization (~1/r^3) + bound Peters-Mathews gravitational-wave radiation reaction (~1/r^5) conserving exact center-of-mass momentum.
+   3. Bound orbiting pairs naturally accelerate as r shrinks (Kepler's 3rd Law) and emit quadrupole gravitational-wave lensing ripples every real half-orbit (f_GW = 2*f_orb).
+   4. Star/pulsar mergers detonate in a Kilonova leaving behind a tiny hyper-dense millisecond Neutron Star (or rarely collapsing into a Black Hole above the TOV mass limit!).
+   5. Black hole mergers emit MUCH stronger gravitational waves and fuse into a bigger black hole with stronger pull! */
 function emitGW(x,y,amp,w,phi,bh){
   if(gwWaves.length>=7)gwWaves.shift();
   gwWaves.push({x,y,r:8,maxR:Math.hypot(W,H)*1.12,v:bh?170:155,amp,w,phi,bh:bh?1:0});
@@ -720,131 +723,136 @@ function mergeBlackHoles(a,b,xcm,ycm,vxcm,vycm,phi){
   for(let i=0;i<36;i++){const ang=i/36*TAU,rd=rr(newR+14,newR+42);parts.push({x:bx+Math.cos(ang)*rd,y:by+Math.sin(ang)*rd,vx:-Math.cos(ang)*82,vy:-Math.sin(ang)*82,l:.42,m:.42,c:pick(['#fff1e8','#a35bff','#ff77a8','#7fd0ff']),s:R()<.5?2:1})}
   pops.push({x:cl(bx,58,W-58),y:Math.max(14,by-newR-10),txt:'BLACK HOLE MERGER!',l:1.7,c:'#ff77a8'});
 }
-function startBinaryDance(a,b,kind){
-  const ma=a.mass||(kind==='hole'?1:a.type==='pulsar'?1.6:1),mb=b.mass||(kind==='hole'?1:b.type==='pulsar'?1.6:1),M=ma+mb;
-  const dx=b.x-a.x,dy=b.y-a.y,r0=Math.max(a.R+b.R+6,Math.hypot(dx,dy));
-  const xcm=(ma*a.x+mb*b.x)/M,ycm=(ma*a.y+mb*b.y)/M;
-  const vxcm=(ma*a.vx+mb*b.vx)/M,vycm=(ma*a.vy+mb*b.vy)/M;
-  /* Spin direction matches true orbital angular momentum sign Lz = r x v_rel */
-  const lz=dx*(b.vy-a.vy)-dy*(b.vx-a.vx),dir=lz===0?(R()<.5?1:-1):Math.sign(lz);
-  const bin={a,b,kind,ma,mb,M,x:xcm,y:ycm,vx:vxcm,vy:vycm,r:r0,r0,phi:Math.atan2(dy,dx),dir,gwPhi:0,chirp:0};
-  a.bin=bin;b.bin=bin;bins.push(bin);
-  return bin;
+function kilonovaBHChance(a,b){
+  /* Tolman-Oppenheimer-Volkoff (TOV) mass limit: denser compact remnants collapse into a Black Hole much more often! */
+  const nA=a.type==='neutron',nB=b.type==='neutron',pA=a.type==='pulsar',pB=b.type==='pulsar';
+  if(nA&&nB)return .85;
+  if((nA&&pB)||(nB&&pA))return .65;
+  if(nA||nB)return .35;
+  if(pA&&pB)return .18;
+  if(pA||pB)return .12;
+  return .08;
 }
 function updateStarMergers(dt,live){
-  /* 1. Advance active binary orbital spin dances (Kepler's 3rd Law omega ~ r^-3/2 + Peters-Mathews GW inspiral) */
-  for(let bi=bins.length-1;bi>=0;bi--){
-    const bn=bins[bi],{a,b,ma,mb,M}=bn,isBH=bn.kind==='hole';
-    if(a.dead||b.dead){
-      if(!a.dead)a.bin=null;if(!b.dead)b.bin=null;
-      bins.splice(bi,1);continue;
-    }
-    bn.x+=bn.vx*dt;bn.y+=bn.vy*dt;
-    /* Keep dancing pair inside vertical bounds softly */
-    if(bn.y<bn.r*.5+12&&bn.vy<0)bn.vy*=-.6;
-    if(bn.y>H-bn.r*.5-12&&bn.vy>0)bn.vy*=-.6;
-    const minR=a.R+b.R-1,rEff=Math.max(12,bn.r),ratio=bn.r0/rEff;
-    /* Kepler's 3rd Law: orbital angular velocity accelerates rapidly as separation shrinks (spin dance!) */
-    const omega=(isBH?3.2:3.6)*Math.pow(ratio,1.35);
-    bn.phi+=bn.dir*omega*dt;
-    /* Quadrupole GW orbital decay: shrinks steadily then plunges faster near merger */
-    const dr=(isBH?11.5:13.5)*Math.pow(ratio,.85)*dt;
-    bn.r=Math.max(minR,bn.r-dr);
-    const ra=bn.r*(mb/M),rb=bn.r*(ma/M),cp=Math.cos(bn.phi),sp=Math.sin(bn.phi);
-    const tx=-sp*bn.dir,ty=cp*bn.dir;
-    a.x=bn.x-ra*cp;a.y=bn.y-ra*sp;a.vx=bn.vx-tx*ra*omega;a.vy=bn.vy-ty*ra*omega;
-    b.x=bn.x+rb*cp;b.y=bn.y+rb*sp;b.vx=bn.vx+tx*rb*omega;b.vy=bn.vy+ty*rb*omega;
-    /* Emit quadrupole gravitational-wave lensing ripples every half-orbit (f_GW = 2 * f_orb!) */
-    const prog=cl(1-(bn.r-minR)/Math.max(1,bn.r0-minR),0,1);
-    bn.gwPhi+=omega*dt;
-    if(bn.gwPhi>=Math.PI){
-      bn.gwPhi-=Math.PI;
-      const amp=isBH?(5.2+prog*6.5):(2.3+prog*3.1);
-      const w=isBH?(15+prog*4):(10+prog*3);
-      emitGW(bn.x,bn.y,amp,w,bn.phi,isBH);
-    }
-    /* Audible LIGO gravitational-wave chirp rising in pitch & tempo */
-    if((bn.chirp-=dt)<=0){
-      bn.chirp=Math.max(.065,.26-prog*.19);
-      const f=(isBH?95:175)+prog*prog*(isBH?420:720);
-      tone(f,f*1.12,.085,'sine',isBH?.06:.045);
-    }
-    /* Despawn safely if entire binary drifts far off-screen */
-    if(bn.x<-90||bn.x>W+110){a.dead=1;b.dead=1;a.bin=null;b.bin=null;bins.splice(bi,1);continue}
-    /* Merger on contact! */
-    if(bn.r<=minR+.5){
-      a.bin=null;b.bin=null;bins.splice(bi,1);
-      if(isBH){
-        mergeBlackHoles(a,b,bn.x,bn.y,bn.vx,bn.vy,bn.phi);
-      }else{
-        const pBH=a.type==='pulsar'&&b.type==='pulsar'?.18:(a.type==='pulsar'||b.type==='pulsar')?.12:.08;
-        triggerKilonova(a,b,bn.x,bn.y,bn.vx,bn.vy,R()<pBH);
-      }
-    }
-  }
-  /* 2. Mutual gravity & binary capture roll for free Star/Pulsar pairs and free Black Hole pairs */
+  /* Pure 4-substep symplectic N-body gravity + continuous Peters-Mathews GW radiation reaction.
+     All orbital spinning emerges organically from mutual gravitational pull and impact parameter (no scripted spin!). */
   const groups=[
-    {kind:'star',list:haz.filter(h=>!h.dead&&!h.bin&&(h.type==='star'||h.type==='pulsar')),maxD:112,capD:96,G:10500},
-    {kind:'hole',list:haz.filter(h=>!h.dead&&!h.bin&&h.type==='hole'),maxD:145,capD:122,G:14500}
+    {kind:'star',list:haz.filter(h=>!h.dead&&isStar(h)),maxD:160,G:48000,Rref:44,kr:1.0,kt:.13},
+    {kind:'hole',list:haz.filter(h=>!h.dead&&h.type==='hole'),maxD:190,G:66000,Rref:50,kr:.95,kt:.12}
   ];
   for(const grp of groups){
-    const arr=grp.list;
-    for(const h of arr){if(!h._id)h._id=++hazUid;if(!h.mass)h.mass=h.type==='pulsar'?1.6:1.0}
-    if(arr.length<2)continue;
+    const arr=grp.list,isBH=grp.kind==='hole';
+    for(const h of arr){
+      if(!h._id)h._id=++hazUid;
+      if(!h.mass)h.mass=h.type==='neutron'?1.85:h.type==='pulsar'?1.6:1.0;
+    }
+    const sub=4,hDt=dt/sub;
+    for(let s=0;s<sub;s++){
+      for(let i=0;i<arr.length;i++){
+        const a=arr[i];if(a.dead)continue;
+        for(let j=i+1;j<arr.length;j++){
+          const b=arr[j];if(b.dead)continue;
+          const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy,d=Math.sqrt(d2)||.001;
+          /* Merger on physical contact! */
+          if(d<=a.R+b.R-1){
+            const ma=a.mass,mb=b.mass,M=ma+mb;
+            const xcm=(ma*a.x+mb*b.x)/M,ycm=(ma*a.y+mb*b.y)/M;
+            const vxcm=(ma*a.vx+mb*b.vx)/M,vycm=(ma*a.vy+mb*b.vy)/M;
+            const pk=a._id<b._id?`${a._id}:${b._id}`:`${b._id}:${a._id}`;
+            starPairs.delete(pk);
+            if(isBH)mergeBlackHoles(a,b,xcm,ycm,vxcm,vycm,Math.atan2(dy,dx));
+            else triggerKilonova(a,b,xcm,ycm,vxcm,vycm,R()<kilonovaBHChance(a,b));
+            break;
+          }
+          if(d>grp.maxD)continue;
+          const ma=a.mass,mb=b.mass,M=ma+mb,ux=dx/d,uy=dy/d;
+          /* 1. Pure Newtonian inverse-square mutual gravity (strictly conserves linear momentum!) */
+          const F=grp.G*ma*mb/(d2+16);
+          a.vx+=ux*(F/ma)*hDt;a.vy+=uy*(F/ma)*hDt;
+          b.vx-=ux*(F/mb)*hDt;b.vy-=uy*(F/mb)*hDt;
+          /* 2. Continuous tidal radial circularization (~1/r^3) & bound Peters-Mathews GW energy loss (~1/r^5) */
+          const rvx=b.vx-a.vx,rvy=b.vy-a.vy;
+          const vr=rvx*ux+rvy*uy,vtx=rvx-vr*ux,vty=rvy-vr*uy;
+          const u=grp.Rref/Math.max(14,d),s3=Math.min(3.8,u*u*u),s5=Math.min(5.5,s3*u*u);
+          const E=.5*(rvx*rvx+rvy*rvy)-grp.G*M/Math.sqrt(d2+16);
+          const dampR=Math.min(.35,grp.kr*s3*hDt);
+          const dampT=E<0?Math.min(.18,grp.kt*s5*hDt):0;
+          const dvx=vr*ux*dampR+vtx*dampT,dvy=vr*uy*dampR+vty*dampT;
+          a.vx+=dvx*(mb/M);a.vy+=dvy*(mb/M);
+          b.vx-=dvx*(ma/M);b.vy-=dvy*(ma/M);
+        }
+      }
+      /* Symplectic position update for all live bodies in this gravity group */
+      for(const h of arr){if(!h.dead){h.x+=h.vx*hDt;h.y+=h.vy*hDt}}
+    }
+    /* Track real orbital phase of gravitationally bound pairs to emit quadrupole GW lensing ripples (f_GW = 2*f_orb) & LIGO chirps */
     for(let i=0;i<arr.length;i++){
-      const a=arr[i];if(a.dead||a.bin)continue;
+      const a=arr[i];if(a.dead)continue;
       for(let j=i+1;j<arr.length;j++){
-        const b=arr[j];if(b.dead||b.bin)continue;
+        const b=arr[j];if(b.dead)continue;
         const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy,d=Math.sqrt(d2)||.001;
-        if(d>grp.maxD)continue;
-        const ma=a.mass,mb=b.mass,ux=dx/d,uy=dy/d;
-        /* Mutual inverse-square Newtonian gravity (conserves linear momentum!) */
-        const F=grp.G*ma*mb/(d2+120);
-        a.vx+=ux*(F/ma)*dt;a.vy+=uy*(F/ma)*dt;
-        b.vx-=ux*(F/mb)*dt;b.vy-=uy*(F/mb)*dt;
-        /* Roll binary capture chance once per pair on close encounter */
+        if(d>grp.maxD*.85)continue;
+        const ma=a.mass,mb=b.mass,M=ma+mb;
+        const rvx=b.vx-a.vx,rvy=b.vy-a.vy;
+        const E=.5*(rvx*rvx+rvy*rvy)-grp.G*M/Math.sqrt(d2+16);
+        const omega=Math.abs(dx*rvy-dy*rvx)/Math.max(100,d2);
         const pk=a._id<b._id?`${a._id}:${b._id}`:`${b._id}:${a._id}`;
-        let pair=starPairs.get(pk);
-        if(!pair&&d<grp.capD){
-          const pCap=grp.kind==='hole'?.68:(a.type==='pulsar'&&b.type==='pulsar'?.80:(a.type==='pulsar'||b.type==='pulsar')?.64:.50);
-          pair={cap:R()<pCap?1:-1};
-          starPairs.set(pk,pair);
-        }
-        if(pair&&pair.cap===1&&d<grp.capD){
-          startBinaryDance(a,b,grp.kind);
-          starPairs.delete(pk);
-          break;
-        }
-        /* Direct head-on collision even without capture */
-        if(d<=a.R+b.R-1){
-          const M=ma+mb,xcm=(ma*a.x+mb*b.x)/M,ycm=(ma*a.y+mb*b.y)/M;
-          const vxcm=(ma*a.vx+mb*b.vx)/M,vycm=(ma*a.vy+mb*b.vy)/M;
-          if(grp.kind==='hole')mergeBlackHoles(a,b,xcm,ycm,vxcm,vycm,Math.atan2(dy,dx));
-          else{const pBH=a.type==='pulsar'&&b.type==='pulsar'?.18:(a.type==='pulsar'||b.type==='pulsar')?.12:.08;
-            triggerKilonova(a,b,xcm,ycm,vxcm,vycm,R()<pBH)}
-          starPairs.delete(pk);
-          break;
+        const phi=Math.atan2(dy,dx);
+        let stp=starPairs.get(pk);
+        if(!stp){stp={phi,gwAcc:0,chirp:0};starPairs.set(pk,stp);continue}
+        let dPhi=phi-stp.phi;
+        while(dPhi>Math.PI)dPhi-=TAU;
+        while(dPhi<-Math.PI)dPhi+=TAU;
+        stp.phi=phi;
+        if(E<0&&omega>.55){
+          const xcm=(ma*a.x+mb*b.x)/M,ycm=(ma*a.y+mb*b.y)/M;
+          const prog=cl(1-(d-(a.R+b.R))/Math.max(18,grp.Rref*1.4),0,1);
+          stp.gwAcc+=Math.abs(dPhi);
+          if(stp.gwAcc>=Math.PI){
+            stp.gwAcc-=Math.PI;
+            const amp=isBH?(5.4+prog*6.4):(2.4+prog*3.0);
+            const w=isBH?(15+prog*4):(10+prog*3);
+            emitGW(xcm,ycm,amp,w,phi,isBH);
+          }
+          if((stp.chirp-=dt)<=0){
+            stp.chirp=Math.max(.07,.32-cl(omega/4.5,0,1)*.23);
+            const f=(isBH?90:170)+cl(omega/4,0,1.4)*(isBH?340:560);
+            tone(f,f*1.1,.08,'sine',isBH?.055:.04);
+          }
         }
       }
     }
   }
-  if(starPairs.size>48)starPairs.clear();
+  if(starPairs.size>64)starPairs.clear();
 }
 function updateKilonovas(dt,live){
   for(const w of gwWaves)w.r+=w.v*dt;
   gwWaves=gwWaves.filter(w=>w.r-w.w*2.2<w.maxR);
   for(const kn of knovas){
     kn.t+=dt;kn.x+=kn.vx*.22*dt;kn.y+=kn.vy*.22*dt;
-    /* Direct collapse into a Black Hole right after peak kilonova flash (conserves center-of-mass momentum!) */
-    if(kn.bh&&!kn.bhDone&&kn.t>=.48){
+    /* Compact remnant emerges right after peak kilonova flash (conserves center-of-mass momentum!):
+       rarely collapses into a Black Hole (above TOV limit), otherwise leaves a tiny hyper-dense Neutron Star! */
+    if(!kn.bhDone&&kn.t>=.48){
       kn.bhDone=1;
       const bx=cl(kn.x,22,W-22),by=cl(kn.y,22,H-22);
-      const bvx=cl(kn.vx,-24,16),bvy=cl(kn.vy,-10,10);
-      haz.push({type:'hole',_id:++hazUid,mass:1.0,gMul:1.0,x:bx,y:by,vx:Math.abs(bvx)<6?-14:bvx,vy:bvy,R:10,F:70});
-      emitGW(bx,by,9.0,16,R()*TAU,1);
-      tone(150,28,.65,'sine',.16);noise(.35,.15,320);shake=Math.max(shake,.45);
-      for(let i=0;i<24;i++){const a=i/24*TAU,rd=rr(22,42);parts.push({x:bx+Math.cos(a)*rd,y:by+Math.sin(a)*rd,vx:-Math.cos(a)*75,vy:-Math.sin(a)*75,l:.35,m:.35,c:pick(['#fff1e8','#a35bff','#c45a8a']),s:2})}
-      pops.push({x:cl(bx,54,W-54),y:Math.max(14,by-18),txt:'BLACK HOLE FORMED!',l:1.6,c:'#ff77a8'});
+      if(kn.bh){
+        const bvx=cl(kn.vx,-24,16),bvy=cl(kn.vy,-10,10);
+        haz.push({type:'hole',_id:++hazUid,mass:1.0,gMul:1.0,x:bx,y:by,vx:Math.abs(bvx)<6?-14:bvx,vy:bvy,R:10,F:70});
+        emitGW(bx,by,9.0,16,R()*TAU,1);
+        tone(150,28,.65,'sine',.16);noise(.35,.15,320);shake=Math.max(shake,.45);
+        for(let i=0;i<24;i++){const a=i/24*TAU,rd=rr(22,42);parts.push({x:bx+Math.cos(a)*rd,y:by+Math.sin(a)*rd,vx:-Math.cos(a)*75,vy:-Math.sin(a)*75,l:.35,m:.35,c:pick(['#fff1e8','#a35bff','#c45a8a']),s:2})}
+        pops.push({x:cl(bx,54,W-54),y:Math.max(14,by-18),txt:'BLACK HOLE FORMED!',l:1.6,c:'#ff77a8'});
+      }else{
+        /* Tiny, hyper-dense, millisecond-spinning Neutron Star remnant with realistic natal kick! */
+        const ka=R()*TAU,ks=rr(8,16);
+        let nvx=cl(kn.vx+Math.cos(ka)*ks,-36,22),nvy=cl(kn.vy+Math.sin(ka)*ks,-18,18);
+        if(Math.abs(nvx)<7)nvx=-14;
+        haz.push({type:'neutron',_id:++hazUid,mass:1.85,x:bx,y:by,vx:nvx,vy:nvy,R:4.5,F:44,ang:R()*TAU,spin:(R()<.5?-1:1)*rr(14,22)});
+        parts.push({ring:1,x:bx,y:by,R:18,l:.32,m:.32,c:'#7fd0ff'});
+        for(let i=0;i<16;i++){const a=i/16*TAU,v=rr(20,55);parts.push({x:bx,y:by,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.3,m:.3,c:pick(['#fff1e8','#7fd0ff','#29adff']),s:1})}
+        tone(980,520,.22,'sine',.07);
+        pops.push({x:cl(bx,48,W-48),y:Math.max(14,by-14),txt:'NEUTRON STAR!',l:1.4,c:'#7fd0ff'});
+      }
     }
     /* Early high-energy fireball core damages rocks & players */
     if(kn.t<.42){
@@ -940,7 +948,7 @@ function segDist(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;if(l2
    4. The blazing anti-solar plasma tail is a real damaging obstacle as it sweeps around the star! */
 const SW_R=145,SW_GM=185000;
 function updateSolarComets(dt,live){
-  const suns=haz.filter(h=>!h.dead&&(h.type==='star'||h.type==='pulsar'));
+  const suns=haz.filter(h=>!h.dead&&isStar(h));
   for(const r of rocks){
     if(r.dead||!r.comet||r.ally){r.swTail=null;r.swOrb=0;continue}
     let best=null,bestD=SW_R;
@@ -1003,15 +1011,16 @@ function drawSolarTail(r){const t=r.swTail;if(!t)return;
   g.globalAlpha=.45;g.fillStyle='#7fd0ff';g.beginPath();g.arc(x0,y0,r.R+3.5+t.flux,0,TAU);g.fill();
   g.restore()}
 function spawnHole(){const m=spdM('holes'),x=W+40;let y=rr(34,H-34),vx=-rr(12,20)*m,vy=rr(-3,3)*m;
-  /* natural binary BH encounter chance when another black hole is already drifting on screen */
-  const peer=haz.find(h=>!h.dead&&!h.bin&&h.type==='hole'&&h.x>W*.3&&h.x<W*.96);
-  if(peer&&!vs&&R()<.32){
-    const b=(R()<.5?-1:1)*rr(22,42);y=cl(peer.y+b,30,H-30);
-    const sp=rr(16,24)*m,ang=leftAng(peer.y+b*.3-y,peer.x-x,.3);
+  /* natural binary BH encounter chance: enter on a parallel offset grazing pass so real gravity curves them into orbit */
+  const peer=haz.find(h=>!h.dead&&h.type==='hole'&&h.x>W*.32&&h.x<W*.94);
+  if(peer&&!vs&&R()<.34){
+    const b=(R()<.5?-1:1)*rr(42,58);y=cl(peer.y+b,30,H-30);
+    const pSp=Math.hypot(peer.vx,peer.vy)||16,sp=Math.max(rr(22,30)*m,pSp+rr(28,42));
+    const ang=Math.PI+rr(-.08,.08);
     vx=Math.cos(ang)*sp;vy=Math.sin(ang)*sp;
   }
   haz.push({type:'hole',_id:++hazUid,mass:1.0,gMul:1.0,x,y,vx,vy,R:10,F:70})}
-/* black hole gravity: pulls rocks, stars, pulsars, lasers, magma, drops and Zorp toward it (scales with merged mass gMul!) */
+/* black hole gravity: pulls rocks, stars, pulsars, neutron stars, lasers, magma, drops and Zorp toward it (scales with merged mass gMul!) */
 /* lasers feel black holes with strong inverse-square gravity, so they swing and slingshot around them (negative K pushes, for the white hole) */
 function bend(s,x,y,K,F,dt){const dx=x-s.x,dy=y-s.y,d2=dx*dx+dy*dy;if(d2>F*F)return false;const d=Math.sqrt(d2)||1,a=K*(1-d2/(F*F))/(d2+36);s.vx+=dx/d*a*dt;s.vy+=dy/d*a*dt;s.g=1;return true}
 function gravity(h,dt,live){
@@ -1022,10 +1031,17 @@ function gravity(h,dt,live){
   for(const f of flares)if(!f.dead){const d=pull(f,5200);if(d&&d<h.R+f.R*.5)f.dead=1}
   for(const s of shots)if(!s.dead)bend(s,h.x,h.y,1e6*gm,Math.round(150*Math.sqrt(gm)),dt);
   for(const p of parts){if(p.ring||p.ng)continue;const d=pull(p,3000);if(d&&d<h.R-1)p.dead=1}
-  for(const o of haz){if(o===h||o.dead||o.bin||(o.type!=='star'&&o.type!=='pulsar'))continue;const d=pull(o,4000);if(d&&d<h.R+o.R*.5)eat(h,o)}
+  for(const o of haz){if(o===h||o.dead||!isStar(o))continue;const d=pull(o,4000);if(d&&d<h.R+o.R*.5)eat(h,o)}
   for(const it of items){const dx=h.x-it.x,dy=h.y-it.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=55*gm*(1-d/h.F)**.7;it.x+=dx/d*v*dt;it.y+=dy/d*v*dt;if(d<h.R)it.dead=1}}
   if(live)eachP(()=>{const dx=h.x-P.x,dy=h.y-P.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=75*gm*(1-d/h.F)**.7;P.x=cl(P.x+dx/d*v*dt,12,W-12);P.y=tw('inf')?P.y+dy/d*v*dt:cl(P.y+dy/d*v*dt,9,H-8)}})
   if(R()<.6){const a=R()*TAU,rd=h.F*rr(.45,1),v=rr(25,45);parts.push({x:h.x+Math.cos(a)*rd,y:h.y+Math.sin(a)*rd,vx:-Math.sin(a)*v,vy:Math.cos(a)*v,l:rr(1,2),m:2,c:pick(['#83769c','#c45a8a','#7e2553','#fff1e8']),s:1})}}
+function neutronGravity(h,dt){
+  /* Tiny hyper-dense neutron stars pack huge mass into R=4.5: bend close bullets & pull nearby debris! */
+  const F=h.F||44;
+  for(const s of shots)if(!s.dead)bend(s,h.x,h.y,2.2e5,48,dt);
+  for(const r of rocks){if(r.dead)continue;const dx=h.x-r.x,dy=h.y-r.y,d=Math.hypot(dx,dy);if(d<F&&d>1){const a=2100*(1-d/F)/(d+8);r.vx+=dx/d*a*dt;r.vy+=dy/d*a*dt}}
+  for(const p of parts){if(p.ring||p.ng)continue;const dx=h.x-p.x,dy=h.y-p.y,d=Math.hypot(dx,dy);if(d<F&&d>1){const a=1400*(1-d/F)/(d+6);p.vx+=dx/d*a*dt;p.vy+=dy/d*a*dt;if(d<h.R)p.dead=1}}
+  if(R()<.35){const a=R()*TAU,rd=rr(h.R+2,h.R+12),v=rr(22,42);parts.push({x:h.x+Math.cos(a)*rd,y:h.y+Math.sin(a)*rd,vx:-Math.sin(a)*v,vy:Math.cos(a)*v,l:rr(.25,.55),m:.55,c:pick(['#fff1e8','#7fd0ff','#29adff']),s:1})}}
 function eat(h,o){o.dead=1;for(let i=0;i<14;i++){const a=R()*TAU,v=rr(20,50);parts.push({x:o.x,y:o.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.3,.7),m:.7,c:pick(['#fff1e8','#c45a8a','#83769c']),s:R()<.4?2:1})}
   parts.push({ring:1,x:h.x,y:h.y,R:24,l:.3,m:.3,c:'#c45a8a'});tone(120,35,.4,'sine',.16)}
 function shoot(){if(vs==='tag'||vs==='ctf'||(vs==='guard'&&P.role==='vip'))return;if(P.sup==='nova'||P.sup==='z618'||P.sup==='gamma')return;if(vs==='wall'){wallPush(P);P.cool=.2;return}if(vs==='tennis'){tennisServe(P);P.cool=.3;return}const rk=P.rocket>0,v=rk?140:260,f=faceOf(P);P.cool=rk?.32:.16;
@@ -1074,7 +1090,7 @@ function beamTick(p,dt){if(!(p.beam>0)){p.beamPts=null;p.beamHitPt=null;return}p
   for(const r of rocks)if(!r.dead&&!r.ball&&!r.ally&&polyHit(pts,r.x,r.y,bh+r.R))destroy(r,true,true);
   for(const m of magma)if(!m.dead&&polyHit(pts,m.x,m.y,bh+m.R)){m.dead=1;sparks(m.x,m.y)}
   for(const h of haz){if(h.dead)continue;
-    if((h.type==='star'||h.type==='pulsar')&&polyHit(pts,h.x,h.y,bh+h.R)){destroySun(h,true);continue}
+    if(isStar(h)&&polyHit(pts,h.x,h.y,bh+h.R)){destroySun(h,true);continue}
     if(h.vols&&h.vols.length)for(const v of[...h.vols]){const[vx,vy]=volTip(h,v,2);if(polyHit(pts,vx,vy,bh+6))hitVolcano(h,v,4,true)}}
   if(tr.hit&&tr.hit.type==='dwarf'){
     p.beamChip=(p.beamChip||0)-dt;
@@ -1123,7 +1139,7 @@ function superNovaBoom(p){const prevP=P;P=p;flash=.65;flashCol='255,236,180';sha
   for(let i=0;i<85;i++){const a=R()*TAU,v=rr(40,210);parts.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.5,1.2),m:1.2,c:pick(['#fff1e8','#ffec27','#ffa300','#ff004d']),s:R()<.5?2:1})}
   for(const r of rocks){if(r.dead)continue;r.dead=1;boom(r.x,r.y,r.R,true);const pts=(r.comet?150:SZ[r.size].pts*(r.hot?2:1))*hm();addScore(pts,p,true)}
   for(const h of haz){if(h.dead)continue;
-    if(h.type==='star'||h.type==='pulsar')destroySun(h,true);
+    if(isStar(h))destroySun(h,true);
     else if(h.type==='dwarf')vaporizeDwarf(h,true);
     else{h.dead=1;boom(h.x,h.y,12,false);for(let i=0;i<18;i++){const a=R()*TAU,v=rr(25,80);parts.push({x:h.x,y:h.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.4,.8),m:.8,c:pick(['#c45a8a','#83769c','#fff1e8']),s:1})}
       const pts=600*hm();addScore(pts,p,true);pops.push({x:cl(h.x,24,W-24),y:cl(h.y,16,H-16),txt:'+'+pts,l:1.2,c:'#ff77a8'})}}
@@ -1143,7 +1159,7 @@ function whiteHolePulse(p,wNum){const prevP=P;P=p;
     parts.push({ring:1,x:r.x,y:r.y,R:r.R+8,l:.22,m:.22,c:'#7fd0ff'})}
   for(const h of haz){if(h.dead)continue;
     const dx=h.x-p.x,dy=h.y-p.y,d=Math.hypot(dx,dy)||1;
-    if(h.type==='star'||h.type==='pulsar'){if(d<115&&wNum>=2)destroySun(h,true);else{h.vx=dx/d*160;h.vy=dy/d*120}}
+    if(isStar(h)){if(d<115&&wNum>=2)destroySun(h,true);else{h.vx=dx/d*160;h.vy=dy/d*120}}
     else if(h.vols&&h.vols.length)for(const v of[...h.vols])hitVolcano(h,v,2,true)}
   mines=[];
   if(boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade'&&boss.phase!=='white')bossHurt(8,boss.x,boss.y,true);
@@ -1153,7 +1169,7 @@ function cloneDetonate(p,c){c.alive=0;const prevP=P;P=p;
   boom(c.x,c.y,10,false);tone(660,180,.28,'triangle',.12);pops.push({x:c.x,y:c.y-12,txt:'CLONE BLAST!',l:.9,c:'#8dffb0'});
   for(const r of rocks)if(!r.dead&&!r.ally&&Math.hypot(r.x-c.x,r.y-c.y)<R0+r.R)destroy(r,true,true);
   for(const h of haz){if(h.dead)continue;
-    if((h.type==='star'||h.type==='pulsar')&&Math.hypot(h.x-c.x,h.y-c.y)<R0+h.R)destroySun(h,true);
+    if(isStar(h)&&Math.hypot(h.x-c.x,h.y-c.y)<R0+h.R)destroySun(h,true);
     else if(h.vols&&h.vols.length)for(const v of[...h.vols]){const[vx,vy]=volTip(h,v,2);if(Math.hypot(vx-c.x,vy-c.y)<R0)hitVolcano(h,v,4,true)}}
   for(const m of mines)if(Math.hypot(m.x-c.x,m.y-c.y)<R0+8)m.dead=1;
   if(boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade'&&Math.hypot(boss.x-c.x,boss.y-c.y)<R0+boss.R)bossHurt(10,(c.x+boss.x)/2,(c.y+boss.y)/2,true);
@@ -1186,7 +1202,7 @@ function superTick(p,dt){if(!p.sup)return;p.supT-=dt;
       if(!closing&&(s.cd-=dt)<=0){s.cd=rr(.26,.38);s.n++;
         let tgt2=null,bd=1e9;
         if(boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade'&&boss.phase!=='white'){tgt2=boss;bd=0}
-        if(!tgt2)for(const h of haz)if(!h.dead&&(h.type==='pulsar'||h.type==='star')&&h.x>s.x-10){const dd=Math.hypot(h.x-s.x,h.y-s.y);if(dd<bd){bd=dd;tgt2=h}}
+        if(!tgt2)for(const h of haz)if(!h.dead&&isStar(h)&&h.x>s.x-10){const dd=Math.hypot(h.x-s.x,h.y-s.y);if(dd<bd){bd=dd;tgt2=h}}
         if(!tgt2)for(const r of rocks)if(!r.dead&&!r.ally&&r.x>s.x-8){const dd=Math.hypot(r.x-s.x,r.y-s.y);if(dd<bd){bd=dd;tgt2=r}}
         const a=tgt2?Math.atan2(tgt2.y-s.y,tgt2.x-s.x):0,rk=s.n%3===0,v=rk?155:265;
         shots.push({x:s.x+6,y:s.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,rk,bd:!rk,sup:1,o:p});
@@ -1204,7 +1220,7 @@ function superTick(p,dt){if(!p.sup)return;p.supT-=dt;
       for(let i=0;i<2;i++)parts.push({x:m.x+rr(-2,2),y:m.y+rr(-2,2),vx:-m.vx*.15+rr(-8,8),vy:-m.vy*.15+rr(-8,8),l:rr(.22,.42),m:.42,c:pick(['#fff1e8','#7fd0ff','#29adff','#00e436']),s:R()<.45?2:1,nod:1});
       for(const r of rocks)if(!r.dead&&!r.ally&&Math.hypot(r.x-m.x,r.y-m.y)<r.R+m.R+2){m.dead=1;destroy(r,true,true);blast(m.x,m.y);break}
       if(!m.dead)for(const h of haz){if(h.dead)continue;
-        if((h.type==='star'||h.type==='pulsar')&&Math.hypot(h.x-m.x,h.y-m.y)<h.R+m.R){m.dead=1;destroySun(h,true);blast(m.x,m.y);break}
+        if(isStar(h)&&Math.hypot(h.x-m.x,h.y-m.y)<h.R+m.R){m.dead=1;destroySun(h,true);blast(m.x,m.y);break}
         if(h.vols&&h.vols.length)for(const v of[...h.vols]){const[vx,vy]=volTip(h,v,2);if(Math.hypot(vx-m.x,vy-m.y)<9){m.dead=1;hitVolcano(h,v,4,true);blast(m.x,m.y);break}}
         if(!m.dead&&h.type==='dwarf'&&Math.hypot(h.x-m.x,h.y-m.y)<h.R+m.R){m.dead=1;dChip(h,m.x,m.y,3);blast(m.x,m.y);break}}
       if(!m.dead&&boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade'&&Math.hypot(boss.x-m.x,boss.y-m.y)<boss.R+m.R){m.dead=1;bossHurt(6,m.x,m.y,true);blast(m.x,m.y)}
@@ -1218,7 +1234,7 @@ function superTick(p,dt){if(!p.sup)return;p.supT-=dt;
       const inG=(x,y,rad)=>x+rad>=bx0&&Math.abs(y-by)<=halfH+rad;
       for(const r of rocks)if(!r.dead&&!r.ally&&inG(r.x,r.y,r.R))destroy(r,true,true);
       for(const h of haz){if(h.dead)continue;
-        if((h.type==='star'||h.type==='pulsar')&&inG(h.x,h.y,h.R)){destroySun(h,true);continue}
+        if(isStar(h)&&inG(h.x,h.y,h.R)){destroySun(h,true);continue}
         if(h.vols&&h.vols.length)for(const v of[...h.vols]){const[vx,vy]=volTip(h,v,2);if(inG(vx,vy,6))hitVolcano(h,v,4,true)}
         if(h.type==='dwarf'&&inG(h.x,h.y,h.R)){h.gDmg=(h.gDmg||0)+dt;if(R()<.6)dChip(h,Math.max(bx0,h.x-h.R),cl(by,h.y-h.R,h.y+h.R),3);if(h.gDmg>=.32)vaporizeDwarf(h,true)}}
       for(const m of mines)if(inG(m.x,m.y,6))m.dead=1;
@@ -1232,7 +1248,7 @@ function superTick(p,dt){if(!p.sup)return;p.supT-=dt;
     if(el>=.55&&el<6.55){const F=160,R0=20,prevP=P;P=p;
       const pull=(o,k)=>{const dx=p.x-o.x,dy=p.y-o.y,d=Math.hypot(dx,dy);if(d>F||d<.5)return d;const a=k*(1-d/F)/(d+8);o.vx+=dx/d*a*dt;o.vy+=dy/d*a*dt;return d};
       for(const r of rocks){if(r.dead)continue;const d=pull(r,8500);if(d<R0+r.R*.75){r.dead=1;smashFx(r.x,r.y,r.R,'hole');const pts=(r.comet?150:SZ[r.size].pts*(r.hot?2:1))*hm();addScore(pts,p,true);pops.push({x:r.x,y:r.y-4,txt:'+'+pts,l:.7,c:'#ff77a8'})}}
-      for(const h of haz){if(h.dead)continue;const d=pull(h,h.type==='dwarf'?2600:6500);if(d<R0+h.R*.72){eat({x:p.x,y:p.y},h);const pts=(h.type==='dwarf'?800:h.type==='hole'?600:h.type==='pulsar'?500:300)*hm();addScore(pts,p,true);pops.push({x:cl(h.x,20,W-20),y:cl(h.y,14,H-14),txt:'+'+pts,l:1,c:'#ff77a8'})}}
+      for(const h of haz){if(h.dead)continue;const d=pull(h,h.type==='dwarf'?2600:6500);if(d<R0+h.R*.72){eat({x:p.x,y:p.y},h);const pts=(h.type==='dwarf'?800:h.type==='hole'?600:h.type==='pulsar'?500:h.type==='neutron'?400:300)*hm();addScore(pts,p,true);pops.push({x:cl(h.x,20,W-20),y:cl(h.y,14,H-14),txt:'+'+pts,l:1,c:'#ff77a8'})}}
       for(const m of mines){const d=pull(m,6000);if(d<R0+6)m.dead=1}
       for(const m of magma){if(m.dead)continue;const d=pull(m,7500);if(d<R0+m.R)m.dead=1}
       for(const f of flares){if(f.dead)continue;const d=pull(f,7500);if(d<R0+f.R)f.dead=1}
@@ -1250,7 +1266,7 @@ function calcTimeScale(){if(!(tdT>0)){timeFocus=null;return 1}
     let maxG=0,pFoc=null;
     const chk=(o,mass,rng,pw=.75)=>{const d=Math.hypot(o.x-p.x,o.y-p.y)-(o.R||6);if(d<rng){const eff=mass*Math.pow(cl(1-Math.max(0,d)/rng,0,1),pw);if(eff>maxG){maxG=eff;pFoc=o}}};
     if(boss&&boss.phase!=='die'&&boss.phase!=='fade')chk(boss,.99,185,.45);
-    for(const h of haz)if(!h.dead)chk(h,h.type==='hole'?.985:h.type==='dwarf'?.82:.72,h.type==='hole'?135*Math.sqrt(h.gMul||1):h.type==='dwarf'?95:85,h.type==='hole'?.45:.75);
+    for(const h of haz)if(!h.dead)chk(h,h.type==='hole'?.985:h.type==='neutron'?.88:h.type==='dwarf'?.82:.72,h.type==='hole'?135*Math.sqrt(h.gMul||1):h.type==='dwarf'?95:h.type==='neutron'?76:85,h.type==='hole'?.45:h.type==='neutron'?.6:.75);
     for(const r of rocks)if(!r.dead)chk(r,r.size===2?.48:r.size===1?.32:.18,68,.75);
     if(maxG>bestG){bestG=maxG;foc=pFoc}
     ts=Math.min(ts,cl(velS*(1-maxG),.015,1))}
@@ -1385,13 +1401,13 @@ function dropType(){let pool=[['shield',2],['tri',2],['anti',1.4],['rocket',1.4]
   if(cust())pool=pool.filter(([k])=>cfg.pw[k]);if(!pool.length)return null;
   let t=R()*pool.reduce((a,b)=>a+b[1],0);for(const[k,w]of pool)if((t-=w)<=0)return k;return 'shield'}
 /* stars and pulsars can only be destroyed by laser burst / supers; hitting them with rockets unleashes a Solar Flare! */
-function destroySun(h,noOrb){h.dead=1;const pul=h.type==='pulsar';boom(h.x,h.y,12,true);parts.push({ring:1,x:h.x,y:h.y,R:26,l:.3,m:.3,c:pul?'#7fd0ff':'#ffec27'});
+function destroySun(h,noOrb){h.dead=1;const pul=h.type==='pulsar'||h.type==='neutron';boom(h.x,h.y,h.type==='neutron'?8:12,true);parts.push({ring:1,x:h.x,y:h.y,R:h.type==='neutron'?18:26,l:.3,m:.3,c:pul?'#7fd0ff':'#ffec27'});
   for(let i=0;i<24;i++){const a=R()*TAU,v=rr(30,90);parts.push({x:h.x,y:h.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.3,.8),m:.8,c:pick(pul?['#29adff','#7fd0ff','#fff1e8']:['#ffec27','#ffa300','#fff1e8']),s:R()<.4?2:1})}
-  if(st==='play'){const pts=(pul?500:300)*hm();addScore(pts,P,noOrb);if(vs)P.pts+=pts;pops.push({x:h.x,y:h.y-6,txt:'+'+pts,l:1,c:'#ffec27'})}sfx.boom(2)}
+  if(st==='play'){const pts=(h.type==='pulsar'?500:h.type==='neutron'?400:300)*hm();addScore(pts,P,noOrb);if(vs)P.pts+=pts;pops.push({x:h.x,y:h.y-6,txt:'+'+pts,l:1,c:'#ffec27'})}sfx.boom(2)}
 function solarFlare(h){
   if(h.flareCd>0)return;
   h.flareCd=.45;h.flareT=.65;
-  const pul=h.type==='pulsar',T=tgt(),a0=Math.atan2(T.y-h.y,T.x-h.x),gid=++flareGid;
+  const pul=h.type==='pulsar'||h.type==='neutron',T=tgt(),a0=Math.atan2(T.y-h.y,T.x-h.x),gid=++flareGid;
   const cols=pul?['#fff1e8','#7fd0ff','#29adff','#a35bff']:['#fff1e8','#ffec27','#ffa300','#ff3b1a'];
   shake=Math.max(shake,.28);noise(.38,.22,700);tone(pul?640:460,pul?180:105,.38,'sawtooth',.09);
   parts.push({ring:1,x:h.x,y:h.y,R:h.R+22,l:.32,m:.32,c:pul?'#7fd0ff':'#ffec27'});
@@ -1407,7 +1423,7 @@ function solarFlare(h){
 function rocketBlast(x,y,noOrb){const BR=18;boom(x,y,8,true);parts.push({ring:1,x,y,R:BR,l:.25,m:.25,c:'#ffa300'});noise(.3,.3,1200);shake=Math.max(shake,.15);vsBlast(x,y,BR);
   for(const r of rocks)if(!r.dead&&!r.ally&&Math.hypot(r.x-x,r.y-y)<BR+r.R)destroy(r,true,noOrb);
   for(const m of magma)if(!m.dead&&Math.hypot(m.x-x,m.y-y)<BR+m.R){m.dead=1;sparks(m.x,m.y)}
-  for(const h of haz)if(!h.dead&&(h.type==='star'||h.type==='pulsar')&&Math.hypot(h.x-x,h.y-y)<BR+h.R)solarFlare(h);
+  for(const h of haz)if(!h.dead&&isStar(h)&&Math.hypot(h.x-x,h.y-y)<BR+h.R)solarFlare(h);
   for(const h of haz)if(h.vols)for(const v of[...h.vols]){const[vx,vy]=volTip(h,v,2);if(Math.hypot(vx-x,vy-y)<BR+5)hitVolcano(h,v,4,noOrb)}}
 function supernova(h){h.dead=1;const BR=46;shake=.5;flash=.3;flashCol='255,236,39';noise(.7,.45,900);tone(120,40,.6,'sawtooth',.18);
   parts.push({ring:1,x:h.x,y:h.y,R:BR,l:.4,m:.4,c:'#fff1e8'},{ring:1,x:h.x,y:h.y,R:BR*.65,l:.3,m:.3,c:'#ffa300'});boom(h.x,h.y,13,true);
@@ -1497,17 +1513,17 @@ function bossUpdate(dt,live){const b=boss;b.t+=dt;b.pt+=dt;b.hitT-=dt;
   /* gravitational pull: drags Zorp, rocks, lasers and drops toward the hole */
   if(str){const f=d=>cl(1.25-d/W,.35,1),pull=(o,k)=>{const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy)||1,a=k*str*f(d);o.vx+=dx/d*a*dt;o.vy+=dy/d*a*dt};
     for(const r of rocks)if(!(r.ej>0))pull(r,4);
-    for(const h of haz)if((h.type==='star'||h.type==='pulsar')&&!(h.ej>0))pull(h,2);
+    for(const h of haz)if(isStar(h)&&!(h.ej>0))pull(h,2);
     for(const it of items){const dx=b.x-it.x,dy=b.y-it.y,d=Math.hypot(dx,dy)||1,v=str*.6*f(d);it.x+=dx/d*v*dt;it.y+=dy/d*v*dt}
     if(live)eachP(()=>{const dx=b.x-P.x,dy=b.y-P.y,d=Math.hypot(dx,dy)||1,v=str*f(d);P.x=cl(P.x+dx/d*v*dt,12,W-12);P.y=cl(P.y+dy/d*v*dt,9,H-8)})}
   if(!white)for(const r of rocks)if(!r.dead&&!(r.ej>0)&&Math.hypot(r.x-b.x,r.y-b.y)<b.R+r.R*.5)smash(r,'hole');
-  for(const h of haz){if(h.ej>0)h.ej-=dt;else if(!white&&!h.dead&&(h.type==='star'||h.type==='pulsar')&&Math.hypot(h.x-b.x,h.y-b.y)<b.R+h.R*.5)eat(b,h)}
+  for(const h of haz){if(h.ej>0)h.ej-=dt;else if(!white&&!h.dead&&isStar(h)&&Math.hypot(h.x-b.x,h.y-b.y)<b.R+h.R*.5)eat(b,h)}
   for(const it of items)if(Math.hypot(it.x-b.x,it.y-b.y)<b.R)it.dead=1;
   /* white hole: spits matter out in a sweeping fan toward Zorp */
   if(white&&(b.ej-=dt)<=0){b.ej=Math.max(.09,.22-.015*b.k);const a=Math.PI+Math.sin(b.t*1.7)*1.15+rr(-.2,.2);
     /* rarely it spits out a whole star (about 1 in 3 of those is a pulsar); at most 3 on screen */
     if(R()<.06&&count('star')+count('pulsar')<3){const pul=R()<.35,sp=rr(45,70);
-      haz.push({type:pul?'pulsar':'star',x:b.x+Math.cos(a)*(b.R+12),y:b.y+Math.sin(a)*(b.R+12),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,R:10,ang:R()*TAU,spin:(R()<.5?-1:1)*rr(.7,1.2),ph:0,fired:0,mode:'',ej:1});
+      haz.push({type:pul?'pulsar':'star',_id:++hazUid,mass:pul?1.6:1.0,x:b.x+Math.cos(a)*(b.R+12),y:b.y+Math.sin(a)*(b.R+12),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,R:10,ang:R()*TAU,spin:(R()<.5?-1:1)*rr(.7,1.2),ph:0,fired:0,mode:'',ej:1});
       tone(300,900,.25,'square',.06);parts.push({ring:1,x:b.x+Math.cos(a)*(b.R+12),y:b.y+Math.sin(a)*(b.R+12),R:16,l:.25,m:.25,c:pul?'#7fd0ff':'#ffec27'})}
     else{const q=R(),cm=q<.12,size=cm?1:q<.6?0:q<.92?1:2,
       sp=(rr(70,105)+b.k*6)*(cm?1.7:1),r=newRock(size,b.x+Math.cos(a)*(b.R+4),b.y+Math.sin(a)*(b.R+4),Math.cos(a)*sp,Math.sin(a)*sp,!cm&&R()<.25);
@@ -1516,7 +1532,7 @@ function bossUpdate(dt,live){const b=boss;b.t+=dt;b.pt+=dt;b.hitT-=dt;
 function heatRoll(was){if(cust()){const p=HEATS[cfg.heat][1];return p>=1||(!was&&R()<p)}return forceHeat||(!was&&R()<HEAT_P)}
 const poof=(x,y)=>{for(let i=0;i<6;i++)parts.push({x,y,vx:rr(-30,30),vy:rr(-30,30),l:.4,m:.4,c:pick(['#c2c3c7','#83769c']),s:1})};
 /* events clear the field; Heat Rush is switched off while one runs */
-function startEvent(ev,fromBegin){evt=ev;boss=null;evN[ev]++;for(const h of haz)poof(h.x,h.y);haz=[];cw=[];warn=null;mines=[];magma=[];flares=[];knovas=[];gwWaves=[];bins=[];starPairs.clear();
+function startEvent(ev,fromBegin){evt=ev;boss=null;evN[ev]++;for(const h of haz)poof(h.x,h.y);haz=[];cw=[];warn=null;mines=[];magma=[];flares=[];knovas=[];gwWaves=[];starPairs.clear();
   if(ev==='void'){for(const r of rocks)poof(r.x,r.y);rocks=[]}
   if(!fromBegin){heat=false;scr.classList.remove('hot');setBG(nextPlanet())}
   if(ev==='void'){nebI=R()*NEB.length|0;
@@ -1655,11 +1671,11 @@ function update(dt){
       for(const o of PS)if(o!==P&&o.bal&&Math.hypot(P.x-o.bal.x,P.y-o.bal.y)<o.bal.r+9)revive(o);
       /* anti-gravity: shove rocks, stars and pulsars away from Zorp */
       if(P.anti>0){const F=60,push=o=>{const dx=o.x-P.x,dy=o.y-P.y,d=Math.hypot(dx,dy);if(d>F||d<.5)return;const a=9000*(1-d/F)/(d+8);o.vx+=dx/d*a*wdt;o.vy+=dy/d*a*wdt};
-        for(const r of rocks)push(r);for(const h of haz)if(h.type==='star'||h.type==='pulsar')push(h);
+        for(const r of rocks)push(r);for(const h of haz)if(isStar(h))push(h);
         if(vs==='king')for(const o of PS){if(o===P||o.dead||o.left)continue;const dx=o.x-P.x,dy=o.y-P.y,d=Math.hypot(dx,dy);if(d<F&&d>.5){const a=1400*(1-d/F)*dt;kick(o,dx/d*a,dy/d*a)}}}
       /* twist: Black-hole Zorp pulls rocks, stars, pulsars and drops toward him */
       if(tw('hole')){const F=72,pull=o=>{const dx=P.x-o.x,dy=P.y-o.y,d=Math.hypot(dx,dy);if(d>F||d<1)return;const a=5200*(1-d/F)/(d+8);o.vx+=dx/d*a*wdt;o.vy+=dy/d*a*wdt};
-        for(const r of rocks)pull(r);for(const h of haz)if(h.type==='star'||h.type==='pulsar')pull(h);
+        for(const r of rocks)pull(r);for(const h of haz)if(isStar(h))pull(h);
         for(const it of items){const dx=P.x-it.x,dy=P.y-it.y,d=Math.hypot(dx,dy);if(d<F&&d>1){const v=60*(1-d/F);it.x+=dx/d*v*wdt;it.y+=dy/d*v*wdt}}}
       if(vs==='wall'&&HIW.ev.hole>0){const F=56;
         for(const r of rocks){const dx=P.x-r.x,dy=P.y-r.y,d=Math.hypot(dx,dy);if(d<F&&d>1){const a=1500*(1-d/F)/(d+10);r.vx+=dx/d*a*dt;r.vy+=dy/d*a*dt}}
@@ -1696,7 +1712,7 @@ function update(dt){
       for(const o of rocks)if(o!==r&&!o.dead&&!o.ally&&Math.hypot(o.x-r.x,o.y-r.y)<o.R+r.R+2){destroy(o,true,true);parts.push({ring:1,x:o.x,y:o.y,R:18,l:.2,m:.2,c:'#7fd0ff'})}
       for(const m of magma)if(!m.dead&&Math.hypot(m.x-r.x,m.y-r.y)<m.R+r.R+2){m.dead=1;sparks(m.x,m.y)}
       for(const h of haz){if(h.dead)continue;
-        if((h.type==='star'||h.type==='pulsar')&&Math.hypot(h.x-r.x,h.y-r.y)<h.R+r.R){destroySun(h,true);r.dead=1;break}
+        if(isStar(h)&&Math.hypot(h.x-r.x,h.y-r.y)<h.R+r.R){destroySun(h,true);r.dead=1;break}
         if(h.vols&&h.vols.length)for(const v of[...h.vols]){const[vx,vy]=volTip(h,v,2);if(Math.hypot(vx-r.x,vy-r.y)<r.R+6)hitVolcano(h,v,4,true)}
         if(!r.dead&&h.type==='dwarf'&&Math.hypot(h.x-r.x,h.y-r.y)<h.R+r.R){dChip(h,r.x,r.y,3);boom(r.x,r.y,r.R,false);r.dead=1;break}}
       if(!r.dead&&boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade'&&Math.hypot(boss.x-r.x,boss.y-r.y)<boss.R+r.R){bossHurt(12,r.x,r.y,true);boom(r.x,r.y,r.R,true);r.dead=1}
@@ -1746,24 +1762,26 @@ function update(dt){
     if(!s.dead&&(vs==='duel'||vs==='king'||vs==='guard'))vsShotHit(s);
     if(!s.dead&&vs==='storm'&&s.o){const t=laneTop(s.o.id);if(s.y<t-2||s.y>t+laneH()+2)s.dead=1}}
   P=PS[0];
+  /* 4-substep symplectic N-body mutual gravity & Peters-Mathews GW inspiral for stars, pulsars, neutron stars & black holes */
+  updateStarMergers(wdt,live);updateKilonovas(wdt,live);
   /* hazards: can't be destroyed by regular lasers; rocks smash into them, shots fizzle on them */
-  for(const h of haz){if(h.dead)continue;if(!h.bin){h.x+=h.vx*wdt;h.y+=h.vy*wdt}
+  for(const h of haz){if(h.dead)continue;if(!isStar(h)&&h.type!=='hole'){h.x+=h.vx*wdt;h.y+=h.vy*wdt}
+    if(h.type==='neutron')h.ang=(h.ang||0)+(h.spin||16)*wdt;
     if(h.flareCd>0)h.flareCd-=wdt;if(h.flareT>0)h.flareT-=dt;
-    if(!h.bin&&tw('inf')&&(h.type==='star'||h.type==='pulsar')){if(h.y<-h.R-6&&h.vy<0)h.y+=H+2*h.R+12;else if(h.y>H+h.R+6&&h.vy>0)h.y-=H+2*h.R+12}
-    if(!h.bin&&(h.x<-h.R-(h.type==='hole'?55:12)||h.x>W+h.R+60&&h.vx>0||h.y<-h.R-60||h.y>H+h.R+60)){h.dead=1;continue}
-    for(const r of rocks)if(!wallMode()&&!r.dead&&!r.ally&&Math.hypot(r.x-h.x,r.y-h.y)<(r.swOrb&&(h.type==='star'||h.type==='pulsar')?h.R*.72:h.R+r.R*.7))smash(r,h.type==='pulsar'?'beam':h.type);
+    if(tw('inf')&&isStar(h)){if(h.y<-h.R-6&&h.vy<0)h.y+=H+2*h.R+12;else if(h.y>H+h.R+6&&h.vy>0)h.y-=H+2*h.R+12}
+    if(h.x<-h.R-(h.type==='hole'?55:12)||h.x>W+h.R+60&&h.vx>0||h.y<-h.R-60||h.y>H+h.R+60){h.dead=1;continue}
+    for(const r of rocks)if(!wallMode()&&!r.dead&&!r.ally&&Math.hypot(r.x-h.x,r.y-h.y)<(r.swOrb&&isStar(h)?h.R*.72:h.R+r.R*.7))smash(r,(h.type==='pulsar'||h.type==='neutron')?'beam':h.type);
     if(h.vols&&h.vols.length)for(const s of shots){if(s.dead)continue;for(const v of h.vols){const[vx,vy]=volTip(h,v,3);if(Math.hypot(s.x-vx,s.y-vy)<7.5){s.dead=1;if(s.rk)rocketBlast(s.x,s.y,!!s.sup);else hitVolcano(h,v,1,!!s.sup);break}}}
     for(const s of shots)if(!s.dead&&Math.hypot(s.x-h.x,s.y-h.y)<h.R+1){s.dead=1;if(h.type==='hole')parts.push({x:s.x,y:s.y,vx:0,vy:0,l:.15,m:.15,c:'#c45a8a',s:2});else if(s.rk){rocketBlast(s.x,s.y,!!s.sup);if(h.type==='dwarf')dChip(h,s.x,s.y,3)}else{sparks(s.x,s.y);if(h.type==='dwarf')dChip(h,s.x,s.y,1);else sfx.tink()}}
     if(h.dead)continue;
     /* twist: Supernova — a star you get close to flashes, then blows up */
-    if(tw('nova')&&live&&(h.type==='star'||h.type==='pulsar')){if(h.nova==null&&PS.some(p=>!p.dead&&Math.hypot(p.x-h.x,p.y-h.y)<38)){h.nova=.75;tone(400,1200,.7,'square',.05)}
+    if(tw('nova')&&live&&isStar(h)){if(h.nova==null&&PS.some(p=>!p.dead&&Math.hypot(p.x-h.x,p.y-h.y)<38)){h.nova=.75;tone(400,1200,.7,'square',.05)}
       if(h.nova!=null&&(h.nova-=wdt)<=0){supernova(h);continue}}
-    if(live&&!wallMode())eachP(()=>{if(P.inv<=0&&hitP(h.x,h.y,h.R*(h.type==='dwarf'?.97:.85)))playerHit()})
+    if(live&&!wallMode())eachP(()=>{if(P.inv<=0&&hitP(h.x,h.y,h.R*(h.type==='dwarf'?.97:h.type==='neutron'?.9:.85)))playerHit()})
     if(h.type==='pulsar'&&!h.dead)pulse(h,wdt,live);
     if(h.vols&&!h.dead)for(const v of h.vols)volcano(h,v,wdt,live)}
-  updateStarMergers(wdt,live);updateKilonovas(wdt,live);
   if(boss)bossUpdate(wdt,live);
-  for(const h of haz)if(h.type==='hole'&&!h.dead)gravity(h,wdt,live);
+  for(const h of haz)if(!h.dead){if(h.type==='hole')gravity(h,wdt,live);else if(h.type==='neutron')neutronGravity(h,wdt)}
   if(live)eachP(()=>{for(const r of rocks){if(r.dead||r.ally)continue;
     if(P.buddy>0)for(const y of budY(P))if(!r.dead&&Math.hypot(r.x-bx(P,12+P.id*6),r.y-y)<r.R+5)destroy(r,true);
     if(r.dead)continue;
@@ -1963,6 +1981,20 @@ function drawSun(h){const pul=h.type==='pulsar',S=pul?PULS:STAR;
   if(pul&&h.mode==='charge'){g.fillStyle='#fff1e8';for(let i=0;i<32;i+=2){const a=i/32*TAU;g.fillRect(Math.round(h.x+Math.cos(a)*(h.R+2)),Math.round(h.y+Math.sin(a)*(h.R+2)),1,1)}}
   g.drawImage(S.img,Math.round(h.x-S.img.width/2),Math.round(h.y-S.img.height/2));
   if(pul){const ca=Math.cos(h.ang),sa=Math.sin(h.ang);g.fillStyle='#fff1e8';for(const s of[-1,1])g.fillRect(Math.round(h.x+ca*(h.R-2)*s)-1,Math.round(h.y+sa*(h.R-2)*s)-1,2,2)}}
+function drawNeutron(h){
+  const x=h.x,y=h.y,r=h.R||4.5,a=h.ang||0,ca=Math.cos(a),sa=Math.sin(a);
+  g.save();
+  if(h.flareT>0){const fk=cl(h.flareT/.65,0,1);g.globalAlpha=.5*fk;g.fillStyle='#7fd0ff';g.beginPath();g.arc(x,y,r+4+fk*9,0,TAU);g.fill()}
+  /* Electric-cyan magnetosphere halo */
+  g.globalAlpha=.28+.1*Math.sin(clk*28);g.fillStyle='#29adff';g.beginPath();g.arc(x,y,r+4.2,0,TAU);g.fill();
+  g.globalAlpha=.55;g.fillStyle='#7fd0ff';g.beginPath();g.arc(x,y,r+1.8,0,TAU);g.fill();
+  /* Rapidly spinning millisecond-pulsar magnetic pole hotspots (tiny glowing cones) */
+  g.globalAlpha=.75;g.strokeStyle='#7fd0ff';g.lineWidth=1.5;
+  for(const s of[-1,1]){g.beginPath();g.moveTo(x+ca*r*s,y+sa*r*s);g.lineTo(x+ca*(r+5.2)*s,y+sa*(r+5.2)*s);g.stroke()}
+  /* Blazing hyper-dense white-cyan core */
+  g.globalAlpha=1;g.fillStyle='#7fd0ff';g.beginPath();g.arc(x,y,r,0,TAU);g.fill();
+  g.fillStyle='#fff1e8';g.beginPath();g.arc(x,y,Math.max(2,r*.68),0,TAU);g.fill();
+  g.restore()}
 function drawBeam(h){
   if(h.mode!=='charge'&&h.mode!=='fire')return;
   const rays=tracePulsarBeams(h);
@@ -2035,6 +2067,7 @@ function draw(){
     g.drawImage((r.hit>0?set.w:set.c)[f],Math.round(r.x-set.S/2),Math.round(r.y-set.S/2));
     if(r.ally){for(let i=0;i<12;i+=2){const a=i/12*TAU+clk*8;g.fillStyle=i%4?'#7fd0ff':'#fff1e8';g.fillRect(Math.round(r.x+Math.cos(a)*(r.R+2)),Math.round(r.y+Math.sin(a)*(r.R+2)),1,1)}}}
   for(const h of haz)if(h.type==='star'||h.type==='pulsar')drawSun(h);
+  for(const h of haz)if(h.type==='neutron')drawNeutron(h);
   for(const h of haz)if(h.type==='hole'){const sc=(h.R||10)/10;lens(h.x,h.y,22*sc,Math.min(130,76*sc));drawHole(h)}
   if(boss&&boss.phase!=='star'){const sc=boss.phase==='form'?boss.pt/1.1:boss.phase==='die'||boss.phase==='fade'?Math.max(0,1-boss.pt/1.6):1;if(sc>.05){const q=Math.round(sc*20)/20;lens(boss.x,boss.y,44*q,140*q)}}
   if(boss)drawBoss(boss);
@@ -2325,7 +2358,7 @@ const budY=p=>vs==='storm'?[.25,.5,.75].map(f=>laneTop(p.id)+laneH()*f):[H*.22,H
 function kick(o,vx,vy){o.vx+=vx;o.vy+=vy;o.ksx=(o.ksx||0)+vx;o.ksy=(o.ksy||0)+vy}
 const vsLevel=()=>vs==='tag'||vs==='ctf'||vs==='tennis'||vs==='wall'||vs==='guard'?1:vs==='duel'?[4,8,12,16,22][Math.min(4,vsRound)]:vs==='rush'?3:vs==='storm'?2:6;
 function vsSetup(){vsT=0;vsRound=0;vsWait=0;vsEnd=null;heat=false;scr.classList.remove('hot');evt=null;boss=null;for(const p of PS){p.pts=0;p.wins=0}vsRoundStart(true)}
-function vsRoundStart(first){rocks=[];haz=[];items=[];cw=[];warn=null;shots=[];mines=[];magma=[];flares=[];knovas=[];gwWaves=[];bins=[];starPairs.clear();level=vsLevel();lvlT=0;spawnT=1;dpT=6;stT=3;puT=6;bhT=6;coT=3;
+function vsRoundStart(first){rocks=[];haz=[];items=[];cw=[];warn=null;shots=[];mines=[];magma=[];flares=[];knovas=[];gwWaves=[];starPairs.clear();level=vsLevel();lvlT=0;spawnT=1;dpT=6;stT=3;puT=6;bhT=6;coT=3;
   const n=PS.length;PS.forEach((p,i)=>{if(p.left)return;const L=Math.ceil(n/2),Rn=n-L,side=sided()&&i%2,k2i=Math.floor(i/2);Object.assign(p,{dead:0,bal:null,bot:null,lives:vs==='rush'?Infinity:3,inv:2,x:side?W-48:48,y:vs==='storm'?laneMid(i):sided()?H*(k2i+1)/((side?Rn:L)+1):H*(i+1)/(n+1),vx:0,vy:0,
     combo:0,comboT:0,out:0,crown:0,shield:0,tri:0,anti:0,rocket:0,cash:0,buddy:0,robot:0,tbig:0,tlas:0,slow:0,pushCd:0,role:'',heartT:0});p.ep=(p.ep||0)+1});
   vsPU=3;if(vs==='tag')tagStart();if(vs==='ctf')ctfStart();if(vs==='tennis')tennisStart();if(vs==='wall')wallStart();if(vs==='guard')guardStart();if(vs==='king'){boss=newBoss();Object.assign(boss,{x:W*.6,phase:'idle',pt:0,si:0,hp:1e9,max:1e9})}
@@ -3758,7 +3791,9 @@ function buildSnap(){NETQ=NETQ.filter(e=>clk-e[1]<.4&&clk>=e[1]);
       p.bal?[p.bal.x|0,p.bal.y|0,p.bal.r*10|0,p.bal.t*10|0]:0,p.bot?[p.bot.x|0,p.bot.y|0,p.bot.hp,p.bot.carry?PW.indexOf(p.bot.carry):-1,p.bot.hitT>0?1:0]:0,p.pts|0,p.wins|0,[Math.round(p.ksx||0),Math.round(p.ksy||0)],(p.out||0)*10|0,Math.max(0,SHIPDEF.findIndex(d=>d[0]===p.ship)),(p.pushCd||0)*10|0]),
     r,s:sh,i:it,
     h:haz.filter(h=>!h.dead).map(h=>h.type==='dwarf'?[0,nidOf(h),h.x|0,h.y|0,h.D|0,h.seed|0,DWT.indexOf(h.pal),(h.vols||[]).map(v=>[v.a*100|0,v.off*100|0,v.mode==='fire'?2:v.mode==='charge'?1:0,v.ph*100|0,v.hitT>0?1:0])]
-      :h.type==='hole'?[3,nidOf(h),h.x|0,h.y|0,h.F|0]:[h.type==='pulsar'?2:1,nidOf(h),h.x|0,h.y|0,r2(h.ang||0),h.mode==='fire'?2:h.mode==='charge'?1:0,(h.ph||0)*100|0,h.nova==null?-1:Math.max(0,h.nova*100|0)]),
+      :h.type==='hole'?[3,nidOf(h),h.x|0,h.y|0,h.F|0,h.R|0]
+      :h.type==='neutron'?[4,nidOf(h),h.x|0,h.y|0,r2(h.ang||0)]
+      :[h.type==='pulsar'?2:1,nidOf(h),h.x|0,h.y|0,r2(h.ang||0),h.mode==='fire'?2:h.mode==='charge'?1:0,(h.ph||0)*100|0,h.nova==null?-1:Math.max(0,h.nova*100|0)]),
     B:boss?[boss.x|0,boss.y|0,boss.R,BPH.indexOf(boss.phase),boss.pt*100|0,Math.ceil(boss.hp),boss.max,boss.hitT>0?1:0,boss.k]:0,
     c:cw.map(c=>c.side<0?-(c.y|0)-1:c.y|0),w:warn?[warn.y|0,warn.D|0]:0,
     o:pops.slice(-12).map(p=>[p.x|0,p.y|0,p.txt,p.c,p.l*10|0]),
@@ -3837,7 +3872,8 @@ function applySnap(s){if(!s||typeof s!=='object'||!(s.q>net.lastQ))return;net.la
   const seen=new Set();haz=[];for(const e of Array.isArray(s.h)?s.h:[]){if(!Array.isArray(e))continue;const ty=e[0],id=e[1]|0;let h=net.hz.get(id);
     if(ty===0){if(!h||h.type!=='dwarf'){const D=num(e[4],8,200,40)&~1,pal=DWT[e[6]]||DWT[0];h={type:'dwarf',nid:id,R:D/2,D,pal,img:dwarf(D,e[5]|0,pal),vols:[]};net.hz.set(id,h)}
       h.vols=(Array.isArray(e[7])?e[7]:[]).slice(0,4).map(v=>({a:num(v[0],-1e4,1e4)/100,off:num(v[1],-1e3,1e3)/100,mode:['','charge','fire'][v[2]|0]||'',ph:num(v[3],0,100)/100,hitT:v[4]?1:-1}))}
-    else if(ty===3){if(!h||h.type!=='hole'){h={type:'hole',nid:id,R:10,F:70};net.hz.set(id,h)}h.F=num(e[4],10,200,70)}
+    else if(ty===3){if(!h||h.type!=='hole'){h={type:'hole',nid:id,R:10,F:70};net.hz.set(id,h)}h.F=num(e[4],10,200,70);if(e[5]>0)h.R=num(e[5],8,26,10)}
+    else if(ty===4){if(!h||h.type!=='neutron'){h={type:'neutron',nid:id,R:4.5,F:44};net.hz.set(id,h)}h.ang=+e[4]||0}
     else if(ty===1||ty===2){const tp=ty===2?'pulsar':'star';if(!h||h.type!==tp){h={type:tp,nid:id,R:10};net.hz.set(id,h)}h.ang=+e[4]||0;h.mode=['','charge','fire'][e[5]|0]||'';h.ph=num(e[6],0,100)/100;h.nova=e[7]>=0?e[7]/100:null}
     else continue;h.x=+e[2]||0;h.y=+e[3]||0;h.vx=h.vy=0;seen.add(id);haz.push(h)}
   for(const id of[...net.hz.keys()])if(!seen.has(id))net.hz.delete(id);
