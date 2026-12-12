@@ -716,8 +716,8 @@ function mergeBlackHoles(a,b,xcm,ycm,vxcm,vycm,phi){
      Hawking Area Theorem grows the event horizon (R_new = sqrt(R1^2 + R2^2)) with stronger gravitational pull! */
   const ma=a.mass||1,mb=b.mass||1,newMass=Math.min(3.4,(ma+mb)*.95);
   const newR=Math.min(22,Math.round(Math.hypot(a.R||10,b.R||10)));
-  const newF=Math.min(138,Math.round((a.F||70)+(b.F||70)*.42));
-  const gMul=Math.min(2.6,newMass);
+  const newF=Math.min(130,Math.round((a.F||70)+(b.F||70)*.36));
+  const gMul=Math.min(2.1,1+(newMass-1)*.75);
   const bx=cl(xcm,newR+12,W-newR-12),by=cl(ycm,newR+12,H-newR-12);
   const bvx=cl(vxcm,-22,14),bvy=cl(vycm,-9,9);
   haz.push({type:'hole',_id:++hazUid,mass:newMass,gMul,x:bx,y:by,vx:Math.abs(bvx)<5?-13:bvx,vy:bvy,R:newR,F:newF});
@@ -1043,14 +1043,14 @@ function bend(s,x,y,K,F,dt){const dx=x-s.x,dy=y-s.y,d2=dx*dx+dy*dy;if(d2>F*F)ret
 function gravity(h,dt,live){
   const gm=h.gMul||1;
   const pull=(o,k)=>{const dx=h.x-o.x,dy=h.y-o.y,d=Math.hypot(dx,dy);if(d>h.F||d<.5)return 0;const a=k*gm*(1-d/h.F)/(d+10);o.vx+=dx/d*a*dt;o.vy+=dy/d*a*dt;return d};
-  for(const r of rocks)if(!r.dead)pull(r,5000);
-  for(const m of magma)if(!m.dead){const d=pull(m,5200);if(d&&d<h.R+m.R*.5)m.dead=1}
-  for(const f of flares)if(!f.dead){const d=pull(f,5200);if(d&&d<h.R+f.R*.5)f.dead=1}
-  for(const s of shots)if(!s.dead)bend(s,h.x,h.y,1e6*gm,Math.round(150*Math.sqrt(gm)),dt);
-  for(const p of parts){if(p.ring||p.ng)continue;const d=pull(p,3000);if(d&&d<h.R-1)p.dead=1}
-  for(const o of haz){if(o===h||o.dead||!isStar(o))continue;const d=pull(o,4000);if(d&&d<h.R+o.R*.5)eat(h,o)}
-  for(const it of items){const dx=h.x-it.x,dy=h.y-it.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=55*gm*(1-d/h.F)**.7;it.x+=dx/d*v*dt;it.y+=dy/d*v*dt;if(d<h.R)it.dead=1}}
-  if(live)eachP(()=>{const dx=h.x-P.x,dy=h.y-P.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=75*gm*(1-d/h.F)**.7;P.x=cl(P.x+dx/d*v*dt,12,W-12);P.y=tw('inf')?P.y+dy/d*v*dt:cl(P.y+dy/d*v*dt,9,H-8)}})
+  for(const r of rocks)if(!r.dead)pull(r,3800);
+  for(const m of magma)if(!m.dead){const d=pull(m,4000);if(d&&d<h.R+m.R*.5)m.dead=1}
+  for(const f of flares)if(!f.dead){const d=pull(f,4000);if(d&&d<h.R+f.R*.5)f.dead=1}
+  for(const s of shots)if(!s.dead)bend(s,h.x,h.y,7.8e5*gm,Math.round(140*Math.sqrt(gm)),dt);
+  for(const p of parts){if(p.ring||p.ng)continue;const d=pull(p,2400);if(d&&d<h.R-1)p.dead=1}
+  for(const o of haz){if(o===h||o.dead||!isStar(o))continue;const d=pull(o,3100);if(d&&d<h.R+o.R*.5)eat(h,o)}
+  for(const it of items){const dx=h.x-it.x,dy=h.y-it.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=44*gm*(1-d/h.F)**.7;it.x+=dx/d*v*dt;it.y+=dy/d*v*dt;if(d<h.R)it.dead=1}}
+  if(live)eachP(()=>{const dx=h.x-P.x,dy=h.y-P.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=56*gm*(1-d/h.F)**.7;P.x=cl(P.x+dx/d*v*dt,12,W-12);P.y=tw('inf')?P.y+dy/d*v*dt:cl(P.y+dy/d*v*dt,9,H-8)}})
   if(R()<.6){const a=R()*TAU,rd=h.F*rr(.45,1),v=rr(25,45);parts.push({x:h.x+Math.cos(a)*rd,y:h.y+Math.sin(a)*rd,vx:-Math.sin(a)*v,vy:Math.cos(a)*v,l:rr(1,2),m:2,c:pick(['#83769c','#c45a8a','#7e2553','#fff1e8']),s:1})}}
 function neutronGravity(h,dt){
   /* Tiny hyper-dense neutron stars pack huge mass into R=4.5: bend close bullets & pull nearby debris! */
@@ -1152,6 +1152,8 @@ function superStart(p){const id=SUPKEYS.includes(p.superId)?p.superId:'nova';p.s
 function startTimeDilation(dur=22){tdT=dur;tdM=dur;[880,660,523,660].forEach((f,i)=>tone(f,0,.12,'triangle',.08,i*.06));
   banner={t:2.8,txt:'TIME DILATION!',sub:'Speed & nearby mass bend time!'}}
 function superNovaBoom(p){const prevP=P;P=p;flash=.65;flashCol='255,236,180';shake=.9;explosion(1.4);tone(180,35,.9,'sawtooth',.18);
+  const snMax=Math.hypot(W,H)*1.18,snPhi=R()*TAU;
+  for(const[r,v,amp,w,bh,da]of[[8,190,20,24,0,0],[-16,182,14,20,1,.6],[-42,174,10,17,0,1.2],[-70,166,7,14,1,1.8]])gwWaves.push({x:p.x,y:p.y,r,maxR:snMax,v,amp,w,phi:snPhi+da,bh});
   parts.push({ring:1,x:p.x,y:p.y,R:Math.max(280,W*.65),l:.85,m:.85,c:'#fff1e8'},{ring:1,x:p.x,y:p.y,R:210,l:.7,m:.7,c:'#ffec27'},{ring:1,x:p.x,y:p.y,R:140,l:.55,m:.55,c:'#ffa300'},{ring:1,x:p.x,y:p.y,R:80,l:.4,m:.4,c:'#ff004d'});
   for(let i=0;i<85;i++){const a=R()*TAU,v=rr(40,210);parts.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.5,1.2),m:1.2,c:pick(['#fff1e8','#ffec27','#ffa300','#ff004d']),s:R()<.5?2:1})}
   for(const r of rocks){if(r.dead)continue;r.dead=1;boom(r.x,r.y,r.R,true);const pts=(r.comet?150:SZ[r.size].pts*(r.hot?2:1))*hm();addScore(pts,p,true)}
@@ -1169,6 +1171,7 @@ function superNovaBoom(p){const prevP=P;P=p;flash=.65;flashCol='255,236,180';sha
 function whiteHolePulse(p,wNum){const prevP=P;P=p;
   flash=.22;flashCol='190,238,255';shake=Math.max(shake,.36);
   tone(120+wNum*60,780,.32,'sine',.14);noise(.22,.18,3200);
+  emitGW(p.x,p.y,11+wNum*2.5,17+wNum*2,R()*TAU,0);
   const bigR=Math.max(220,W*.55);
   parts.push({ring:1,x:p.x,y:p.y,R:bigR,l:.55,m:.55,c:'#fff1e8'},{ring:1,x:p.x,y:p.y,R:bigR*.65,l:.42,m:.42,c:'#7fd0ff'},{ring:1,x:p.x,y:p.y,R:bigR*.35,l:.3,m:.3,c:'#29adff'});
   for(let i=0;i<36;i++){const a=i/36*TAU,v=rr(90,200);parts.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.35,.7),m:.7,c:i%2?'#fff1e8':'#7fd0ff',s:R()<.4?2:1})}
@@ -1185,6 +1188,7 @@ function whiteHolePulse(p,wNum){const prevP=P;P=p;
   if(boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade'&&boss.phase!=='white')bossHurt(8,boss.x,boss.y,true);
   P=prevP}
 function cloneDetonate(p,c){c.alive=0;const prevP=P;P=p;
+  emitGW(c.x,c.y,10.5,16,R()*TAU,0);
   const R0=54;parts.push({ring:1,x:c.x,y:c.y,R:R0,l:.36,m:.36,c:'#8dffb0'},{ring:1,x:c.x,y:c.y,R:R0*.6,l:.26,m:.26,c:'#fff1e8'});
   boom(c.x,c.y,10,false);tone(660,180,.28,'triangle',.12);pops.push({x:c.x,y:c.y-12,txt:'CLONE BLAST!',l:.9,c:'#8dffb0'});
   for(const r of rocks)if(!r.dead&&!r.ally&&Math.hypot(r.x-c.x,r.y-c.y)<R0+r.R)destroy(r,true,true);
@@ -1194,15 +1198,22 @@ function cloneDetonate(p,c){c.alive=0;const prevP=P;P=p;
   for(const m of mines)if(Math.hypot(m.x-c.x,m.y-c.y)<R0+8)m.dead=1;
   if(boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade'&&Math.hypot(boss.x-c.x,boss.y-c.y)<R0+boss.R)bossHurt(10,(c.x+boss.x)/2,(c.y+boss.y)/2,true);
   P=prevP}
-function gammaSink(bx0,by,halfH){
-  /* Any black hole in the Gamma Ray Cannon's path — regardless of size — completely consumes the beam! */
+function gammaSink(bx0,by,halfH,srcP){
+  /* Any black hole ahead whose gravity well meets the Gamma Ray Cannon — regardless of size — completely consumes the beam! */
   let best=null,bestX=1e9;
+  const minX=srcP?srcP.x-4:bx0-12;
   for(const h of haz){
     if(h.dead||h.type!=='hole')continue;
-    if(h.x+h.R>=bx0&&Math.abs(h.y-by)<=halfH+h.R+10&&h.x<bestX){bestX=h.x;best=h}
+    const hr=h.R||10,capY=halfH+Math.max(hr+18,(h.F||70)*.85);
+    if(h.x+hr>=minX&&h.x<=W+hr&&Math.abs(h.y-by)<=capY&&h.x<bestX){bestX=h.x;best=h}
   }
-  if(boss&&boss.phase!=='star'&&boss.phase!=='form'&&boss.phase!=='die'&&boss.phase!=='fade'&&boss.phase!=='white'){
-    if(boss.x+boss.R>=bx0&&Math.abs(boss.y-by)<=halfH+boss.R+10&&boss.x<bestX){bestX=boss.x;best=boss}
+  if(boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade'&&boss.phase!=='white'){
+    if(boss.x+boss.R>=minX&&Math.abs(boss.y-by)<=halfH+boss.R+65&&boss.x<bestX){bestX=boss.x;best=boss}
+  }
+  for(const o of PS){
+    if(o===srcP||o.dead||o.left||o.sup!=='z618')continue;
+    const el=o.supM-o.supT;if(el<.55||el>=6.55)continue;
+    if(o.x+20>=minX&&Math.abs(o.y-by)<=halfH+80&&o.x<bestX){bestX=o.x;best={x:o.x,y:o.y,R:20}}
   }
   return best}
 function superTick(p,dt){if(!p.sup)return;p.supT-=dt;
@@ -1239,11 +1250,13 @@ function superTick(p,dt){if(!p.sup)return;p.supT-=dt;
         shots.push({x:s.x+6,y:s.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,rk,bd:!rk,sup:1,o:p});
         if(R()<.35)tone(rk?320:1300,rk?140:500,.05,'square',.025)}}}
     if(p.supT<=0){p.sup='';p.supT=0;p.supData=null}return}
-  if(p.sup==='meteor'){const d=p.supData||(p.supData={meteors:[],cd:0});const prevP=P;P=p;
+  if(p.sup==='meteor'){const d=p.supData||(p.supData={meteors:[],cd:0,gwCd:0});const prevP=P;P=p;
+    if(d.gwCd>0)d.gwCd-=dt;
     if(p.supT>.85&&(d.cd-=dt)<=0){d.cd=Math.max(.07,.13*320/Math.max(320,W));
       d.meteors.push({x:rr(-20,W*.86),y:-10,vx:rr(150,215),vy:rr(110,165),R:5});
       if(R()<.4)tone(900,320,.08,'triangle',.035)}
     const blast=(mx,my)=>{parts.push({ring:1,x:mx,y:my,R:26,l:.24,m:.24,c:'#7fd0ff'});
+      if(!(d.gwCd>0)){d.gwCd=.18;emitGW(mx,my,7.5,13,R()*TAU,0)}
       for(let i=0;i<10;i++){const a=R()*TAU,v=rr(25,70);parts.push({x:mx,y:my,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.3,m:.3,c:pick(['#fff1e8','#7fd0ff','#29adff','#00e436']),s:R()<.4?2:1})}
       for(const r of rocks)if(!r.dead&&!r.ally&&Math.hypot(r.x-mx,r.y-my)<26+r.R)destroy(r,true,true);
       for(const m2 of mines)if(Math.hypot(m2.x-mx,m2.y-my)<28)m2.dead=1};
@@ -1262,21 +1275,22 @@ function superTick(p,dt){if(!p.sup)return;p.supT-=dt;
     if(el<.55){if(R()<.9){const a=R()*TAU,rd=rr(14,30);parts.push({x:p.x+14+Math.cos(a)*rd,y:p.y+Math.sin(a)*rd,vx:-Math.cos(a)*75,vy:-Math.sin(a)*75,l:.22,m:.22,c:pick(['#fff1e8','#ffec27','#ff004d','#ffa300']),s:R()<.45?2:1})}}
     else{if(!d.fired){d.fired=1;flash=.35;flashCol='255,100,140';explosion(1.1);tone(220,65,.7,'sawtooth',.16)}
       shake=Math.max(shake,.12);const halfH=Math.round(H*.24),bx0=p.x+12,by=p.y+1,prevP=P;P=p;
-      const sink=gammaSink(bx0,by,halfH);
+      const sink=gammaSink(bx0,by,halfH,p);
+      if(sink&&d.lastSink!==sink){d.lastSink=sink;emitGW(sink.x,sink.y,11,16,R()*TAU,1);pops.push({x:cl(sink.x,32,W-32),y:Math.max(14,sink.y-(sink.R||10)-8),txt:'CONSUMED!',l:1.0,c:'#ff77a8'})}
       /* If a black hole is in the beam's path, it swallows the entire gamma ray beam: nothing behind it is hit! */
       const inG=(x,y,rad)=>{
         if(x+rad<bx0)return false;
         if(sink){
-          if(x-rad>sink.x)return false;
+          if(sink.x<=bx0||x-rad>sink.x)return false;
           const t=cl((x-bx0)/Math.max(1,sink.x-bx0),0,1),t2=t*t;
-          const cy=by+(sink.y-by)*t2,ch=halfH*(1-t2)+sink.R*.65*t2;
+          const cy=by+(sink.y-by)*t2,ch=halfH*(1-t2)+(sink.R||10)*.5*t2;
           return Math.abs(y-cy)<=ch+rad;
         }
         return Math.abs(y-by)<=halfH+rad;
       };
-      if(sink&&R()<.85){
-        const a=R()*TAU,rd=rr(sink.R+3,sink.R+16);
-        parts.push({x:sink.x+Math.cos(a)*rd,y:sink.y+Math.sin(a)*rd,vx:-Math.cos(a)*75,vy:-Math.sin(a)*75,l:.22,m:.22,c:pick(['#fff1e8','#ffec27','#ff004d','#c45a8a']),s:R()<.4?2:1});
+      if(sink&&R()<.9){
+        const sr=sink.R||10,a=R()*TAU,rd=rr(sr+3,sr+18);
+        parts.push({x:sink.x+Math.cos(a)*rd,y:sink.y+Math.sin(a)*rd,vx:-Math.cos(a)*82,vy:-Math.sin(a)*82,l:.22,m:.22,c:pick(['#fff1e8','#ffec27','#ff004d','#c45a8a']),s:R()<.45?2:1});
       }
       for(const r of rocks)if(!r.dead&&!r.ally&&inG(r.x,r.y,r.R))destroy(r,true,true);
       for(const h of haz){if(h.dead)continue;
@@ -1291,8 +1305,9 @@ function superTick(p,dt){if(!p.sup)return;p.supT-=dt;
         if((d.hitT-=dt)<=0){d.hitT=.08;bossHurt(2,boss.x-boss.R*.7,cl(by,boss.y-boss.R,boss.y+boss.R),true)}}
       P=prevP}
     if(p.supT<=0){p.sup='';p.supT=0;p.supData=null;p.inv=Math.max(p.inv,.9)}return}
-  if(p.sup==='z618'){const el=p.supM-p.supT;p.inv=Math.max(p.inv,.5);
+  if(p.sup==='z618'){const el=p.supM-p.supT,d=p.supData||(p.supData={});p.inv=Math.max(p.inv,.5);
     if(el>=.55&&el<6.55){const F=160,R0=20,prevP=P;P=p;
+      if(!d.bhWave){d.bhWave=1;const ph=R()*TAU;emitGW(p.x,p.y,18,22,ph,1);gwWaves.push({x:p.x,y:p.y,r:-16,maxR:Math.hypot(W,H)*1.16,v:162,amp:11.5,w:17,phi:ph+Math.PI/3,bh:1})}
       const pull=(o,k)=>{const dx=p.x-o.x,dy=p.y-o.y,d=Math.hypot(dx,dy);if(d>F||d<.5)return d;const a=k*(1-d/F)/(d+8);o.vx+=dx/d*a*dt;o.vy+=dy/d*a*dt;return d};
       for(const r of rocks){if(r.dead)continue;const d=pull(r,8500);if(d<R0+r.R*.75){r.dead=1;smashFx(r.x,r.y,r.R,'hole');const pts=(r.comet?150:SZ[r.size].pts*(r.hot?2:1))*hm();addScore(pts,p,true);pops.push({x:r.x,y:r.y-4,txt:'+'+pts,l:.7,c:'#ff77a8'})}}
       for(const h of haz){if(h.dead)continue;const d=pull(h,h.type==='dwarf'?2600:6500);if(d<R0+h.R*.72){eat({x:p.x,y:p.y},h);const pts=(h.type==='dwarf'?800:h.type==='hole'?600:h.type==='pulsar'?500:h.type==='neutron'?400:300)*hm();addScore(pts,p,true);pops.push({x:cl(h.x,20,W-20),y:cl(h.y,14,H-14),txt:'+'+pts,l:1,c:'#ff77a8'})}}
@@ -1305,7 +1320,7 @@ function superTick(p,dt){if(!p.sup)return;p.supT-=dt;
       if(R()<.7){const a=R()*TAU,rd=F*rr(.35,.95),v=rr(35,65);parts.push({x:p.x+Math.cos(a)*rd,y:p.y+Math.sin(a)*rd,vx:-Math.sin(a)*v,vy:Math.cos(a)*v,l:rr(.6,1.2),m:1.2,c:pick(['#83769c','#c45a8a','#7e2553','#fff1e8']),s:1})}
       P=prevP}
     else if(el<.55&&R()<.8){const a=R()*TAU,rd=rr(12,26);parts.push({x:p.x+Math.cos(a)*rd,y:p.y+Math.sin(a)*rd,vx:-Math.cos(a)*60,vy:-Math.sin(a)*60,l:.25,m:.25,c:pick(['#ff77a8','#c45a8a','#fff1e8']),s:1})}
-    if(p.supT<=0){p.sup='';p.supT=0;p.supData=null;p.inv=1.6;parts.push({ring:1,x:p.x,y:p.y,R:36,l:.3,m:.3,c:'#ff77a8'})}}}
+    if(p.supT<=0){emitGW(p.x,p.y,13.5,18,R()*TAU,1);p.sup='';p.supT=0;p.supData=null;p.inv=1.6;parts.push({ring:1,x:p.x,y:p.y,R:36,l:.3,m:.3,c:'#ff77a8'})}}}
 function calcTimeScale(){if(!(tdT>0)){timeFocus=null;return 1}
   const sm=cust()?(TDS[cfg.tdStr]||TDS[1])[1]:1,rm=sm>1?1.18:sm<1?.85:1;
   let ts=1,bestG=0,foc=null;
@@ -1406,7 +1421,7 @@ function drawSuperFX(p){if(p.dead||!p.sup)return;
       g.fillStyle='#29adff';g.fillRect(x-4,y-4,9,9);g.fillStyle='#7fd0ff';g.fillRect(x-3,y-3,7,7);g.fillStyle='#fff1e8';g.fillRect(x-2,y-2,5,5);
       for(let k=1;k<=6;k++){g.fillStyle=k<3?'#fff1e8':k<5?'#7fd0ff':'#00e436';g.fillRect(Math.round(x-k*2.4),Math.round(y-k*1.8),Math.max(1,4-(k>>1)),Math.max(1,4-(k>>1)))}}return}
   if(p.sup==='gamma'){const el=p.supM-p.supT,cx=Math.round(p.x),cy=Math.round(p.y+1),mx=cx+13;
-    const sink=gammaSink(mx,cy,Math.round(H*.24));
+    const sink=gammaSink(mx,cy,Math.round(H*.24),p);
     if(el<.55){const k=cl(el/.55,0,1),r=Math.max(2,Math.round(3+9*k));
       const endX=sink?Math.round(sink.x):W;
       g.fillStyle=(clk*20|0)%2?'#ff004d':'#ffec27';
@@ -1417,27 +1432,34 @@ function drawSuperFX(p){if(p.dead||!p.sup)return;
     g.save();g.globalAlpha=.24*env;g.fillStyle='#ff004d';g.translate(cx,cy);g.scale(1.5,1);g.beginPath();g.arc(0,0,13,0,TAU);g.fill();g.restore();
     for(let i=0;i<36;i+=2){const a=i/36*TAU+clk*7;g.fillStyle=i%4?'#ff004d':'#ffec27';g.fillRect(Math.round(cx+Math.cos(a)*16),Math.round(cy+Math.sin(a)*11),1,1)}
     const pul=Math.round(Math.sin(clk*42)*2);
-    if(sink&&sink.x>mx-4){
-      /* Visually bend and funnel the entire Gamma Ray beam straight into the black hole's event horizon! */
-      const sx=sink.x,sy=sink.y,sr=sink.R||10,span=Math.max(6,sx-mx),cpx=mx+span*.62;
+    if(sink){
+      /* Unconditionally funnel and consume the ENTIRE Gamma Ray beam into the black hole's event horizon (never leaks past!) */
+      const sx=sink.x,sy=sink.y,sr=sink.R||10,span=sx-mx,cpx=mx+span*.46;
       const funnel=(rad,col)=>{
         g.fillStyle=col;g.beginPath();
-        g.moveTo(mx,cy-rad);g.quadraticCurveTo(cpx,cy-rad*.88,sx,sy-Math.min(rad,sr*.35));
-        g.lineTo(sx,sy+Math.min(rad,sr*.35));g.quadraticCurveTo(cpx,cy+rad*.88,mx,cy+rad);
+        if(span>2){
+          g.moveTo(mx,cy-rad);g.quadraticCurveTo(cpx,cy-rad*.52,sx,sy-1.5);
+          g.lineTo(sx,sy+1.5);g.quadraticCurveTo(cpx,cy+rad*.52,mx,cy+rad);
+        }else{
+          g.moveTo(mx,cy-Math.min(rad,12));g.lineTo(sx,sy-2);g.lineTo(sx,sy+2);g.lineTo(mx,cy+Math.min(rad,12));
+        }
         g.closePath();g.fill();
       };
       funnel(hh+3+pul,'#7e2553');funnel(hh+pul,'#ff004d');funnel(Math.round(hh*.68),'#ffa300');
       funnel(Math.round(hh*.38),'#ffec27');funnel(Math.max(2,Math.round(hh*.16)),'#fff1e8');
-      for(let i=0;i<16;i++){
-        const u=((i/16+clk*2.6)%1),om=1-u,px=om*om*mx+2*om*u*cpx+u*u*sx;
-        const lane=((i%7)-3)/3,py0=cy+lane*hh*.85,py=om*om*py0+2*om*u*(cy+lane*hh*.68)+u*u*sy;
-        g.fillStyle=i%2?'#fff1e8':'#ffec27';g.fillRect(px|0,py|0,Math.max(2,Math.round(7*(1-u*.65))),2);
+      if(span>4)for(let i=0;i<16;i++){
+        const u=((i/16+clk*2.8)%1),om=1-u,px=om*om*mx+2*om*u*cpx+u*u*sx;
+        const lane=((i%7)-3)/3,py0=cy+lane*hh*.85,py=om*om*py0+2*om*u*(cy+lane*hh*.42)+u*u*sy;
+        g.fillStyle=i%2?'#fff1e8':'#ffec27';g.fillRect(px|0,py|0,Math.max(2,Math.round(7*(1-u*.7))),2);
       }
-      /* Glowing photon-ring halo + pitch-black event horizon swallowing the beam whole */
-      g.save();g.globalAlpha=.55+.25*Math.sin(clk*32);g.strokeStyle='#ff77a8';g.lineWidth=2.2;
-      g.beginPath();g.arc(sx,sy,sr+2.5,0,TAU);g.stroke();
-      g.globalAlpha=.9;g.strokeStyle='#ffec27';g.lineWidth=1.2;
-      g.beginPath();g.arc(sx,sy,sr+.8,0,TAU);g.stroke();
+      /* Swirling absorption vortex + blazing photon ring + pitch-black event horizon swallowing the beam whole */
+      g.save();
+      for(let i=0;i<4;i++){const a0=clk*10+i*(TAU/4);g.strokeStyle=i%2?'#ffec27':'#ff004d';g.lineWidth=1.4;
+        g.beginPath();g.arc(sx,sy,sr+3.5+(i%2)*2,a0,a0+1.1);g.stroke()}
+      g.globalAlpha=.6+.25*Math.sin(clk*32);g.strokeStyle='#ff77a8';g.lineWidth=2.4;
+      g.beginPath();g.arc(sx,sy,sr+2.2,0,TAU);g.stroke();
+      g.globalAlpha=.95;g.strokeStyle='#ffec27';g.lineWidth=1.2;
+      g.beginPath();g.arc(sx,sy,sr+.7,0,TAU);g.stroke();
       g.globalAlpha=1;g.fillStyle='#000000';g.beginPath();g.arc(sx,sy,Math.max(3,sr-1),0,TAU);g.fill();
       g.restore();
     }else if(bw>0){
@@ -1502,6 +1524,7 @@ function rocketBlast(x,y,noOrb){const BR=18;boom(x,y,8,true);parts.push({ring:1,
   for(const h of haz)if(!h.dead&&isStar(h)&&Math.hypot(h.x-x,h.y-y)<BR+h.R)solarFlare(h);
   for(const h of haz)if(h.vols)for(const v of[...h.vols]){const[vx,vy]=volTip(h,v,2);if(Math.hypot(vx-x,vy-y)<BR+5)hitVolcano(h,v,4,noOrb)}}
 function supernova(h){h.dead=1;const BR=46;shake=.5;flash=.3;flashCol='255,236,39';noise(.7,.45,900);tone(120,40,.6,'sawtooth',.18);
+  emitGW(h.x,h.y,12.5,18,R()*TAU,0);
   parts.push({ring:1,x:h.x,y:h.y,R:BR,l:.4,m:.4,c:'#fff1e8'},{ring:1,x:h.x,y:h.y,R:BR*.65,l:.3,m:.3,c:'#ffa300'});boom(h.x,h.y,13,true);
   for(const r of rocks)if(!r.dead&&Math.hypot(r.x-h.x,r.y-h.y)<BR+r.R)destroy(r,false);
   if(st==='play')eachP(()=>{if(P.inv<=0&&hitP(h.x,h.y,BR*.8))playerHit()})}
@@ -1575,7 +1598,9 @@ function novaBoom(b){flash=.48;flashCol='255,236,200';shake=.75;explosion(1.2);
   for(let i=0;i<70;i++){const a=R()*TAU,v=rr(40,180);parts.push({x:b.x,y:b.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.5,1.2),m:1.2,c:pick(['#fff1e8','#ffec27','#ffa300','#ff004d']),s:R()<.5?2:1})}
   for(const r of rocks){r.dead=1;poof(r.x,r.y)}banner={t:3,txt:'SUPERNOVA!',sub:'A supermassive black hole formed!'}}
 function bossHurt(dmg,x,y,noOrb){const b=boss;b.hp-=dmg;b.hitT=.06;if(!noOrb&&st==='play'&&!vs)addOrb(P,Math.min(.04,dmg*.005));for(let i=0;i<3;i++)parts.push({x,y,vx:rr(-50,10),vy:rr(-40,40),l:.25,m:.25,c:pick(['#ff77a8','#c45a8a','#fff1e8']),s:1});
-  if(b.hp<=0){b.phase='die';b.pt=0;flash=.4;flashCol='255,241,232';noise(1,.4,500);tone(400,40,1.4,'sine',.2)}}
+  if(b.hp<=0){b.phase='die';b.pt=0;flash=.4;flashCol='255,241,232';noise(1,.4,500);tone(400,40,1.4,'sine',.2);
+    const maxR=Math.hypot(W,H)*1.2,p0=R()*TAU;
+    for(const[r,v,amp,w,da]of[[8,185,20,24,0],[-18,175,14,20,.7],[-46,165,9.5,16,1.4]])gwWaves.push({x:b.x,y:b.y,r,maxR,v,amp,w,phi:p0+da,bh:1})}}
 function bossGone(win){const b=boss;boss=null;let pts=0;parts.push({ring:1,x:b.x,y:b.y,R:70,l:.45,m:.45,c:'#fff1e8'});
   if(win&&st==='play'){pts=3000+1000*b.k;addScore(pts,null,false);pops.push({x:b.x,y:b.y,txt:'+'+pts,l:1.6,c:'#ffec27'});for(let i=0;i<3;i++){const t=dropType();if(t)items.push({x:b.x+rr(-14,14),y:b.y+rr(-14,14),t:0,type:t})}}
   if(st!=='play')return;levelUp();if(win&&!evt)banner={t:3,txt:'BLACK HOLE DOWN!',sub:`+${pts} points. On to level ${level}!`}}
@@ -1593,7 +1618,7 @@ function bossUpdate(dt,live){const b=boss;b.t+=dt;b.pt+=dt;b.hitT-=dt;
   if(b.pt>=dur){b.pt=0;b.si=(b.si+1)%BSEQ.length;b.phase=BSEQ[b.si][0];
     if(b.phase==='warn')tone(80,200,.9,'sawtooth',.08);else if(b.phase==='pull')tone(220,60,.8,'sine',.12);else if(b.phase==='white')noise(.6,.25,3000)}
   if(b.fight>55){b.phase='fade';b.pt=0;banner={t:2.6,txt:'IT FADED AWAY',sub:'The black hole evaporated. No bonus.'};return}
-  const white=b.phase==='white',str=b.phase==='pull'?55+7*b.k:white||b.phase==='warn'?0:14,sk=white?-1.2e6:b.phase==='warn'?0:1.6e6;
+  const white=b.phase==='white',str=b.phase==='pull'?44+5.5*b.k:white||b.phase==='warn'?0:11,sk=white?-1.2e6:b.phase==='warn'?0:1.35e6;
   if(sk)for(const s of shots)if(!s.dead)bend(s,b.x,b.y,sk,190,dt);
   /* gravitational pull: drags Zorp, rocks, lasers and drops toward the hole */
   if(str){const f=d=>cl(1.25-d/W,.35,1),pull=(o,k)=>{const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy)||1,a=k*str*f(d);o.vx+=dx/d*a*dt;o.vy+=dy/d*a*dt};
@@ -3998,8 +4023,8 @@ function guestFrame(dt){clk+=dt;const k=(1+Math.min(level,15)*.06)*warpK;for(con
     sh.x=cl(sh.x+sh.vx*dt,12,W-12);sh.y=cl(sh.y+sh.vy*dt,9,H-8);if(vs==='storm'){const t=laneTop(net.mySlot);sh.y=cl(sh.y,t+9,t+laneH()-8)}if(vs==='duel'||vs==='tennis'||vs==='guard'){const f=faceOf(me);sh.x=f>0?Math.min(sh.x,W/2-12):Math.max(sh.x,W/2+12)}if(vs==='tag'||vs==='ctf')tagPush(sh);
     if(vs==='wall'){if(HIW.ev.hole>0)for(const o of PS){if(o===me||o.dead||o.left)continue;const dx=o.x-sh.x,dy=o.y-sh.y,d=Math.hypot(dx,dy);if(d<56&&d>2){const v=26*(1-d/56);sh.x+=dx/d*v*dt;sh.y+=dy/d*v*dt}}
       const[x0,x1,y0,y1]=wallBox();sh.x=cl(sh.x,Math.min(W/2,x0+12),Math.max(W/2,x1-12));sh.y=cl(sh.y,Math.min(H/2,y0+9),Math.max(H/2,y1-8))}
-    for(const h of haz)if(h.type==='hole'){const dx=h.x-sh.x,dy=h.y-sh.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=75*(1-d/h.F)**.7;sh.x=cl(sh.x+dx/d*v*dt,12,W-12);sh.y=cl(sh.y+dy/d*v*dt,9,H-8)}}
-    if(boss&&(boss.phase==='pull'||boss.phase==='idle')){const str=boss.phase==='pull'?55+7*boss.k:14,dx=boss.x-sh.x,dy=boss.y-sh.y,d=Math.hypot(dx,dy)||1,v=str*cl(1.25-d/W,.35,1);
+    for(const h of haz)if(h.type==='hole'){const dx=h.x-sh.x,dy=h.y-sh.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=56*(1-d/h.F)**.7;sh.x=cl(sh.x+dx/d*v*dt,12,W-12);sh.y=cl(sh.y+dy/d*v*dt,9,H-8)}}
+    if(boss&&(boss.phase==='pull'||boss.phase==='idle')){const str=boss.phase==='pull'?44+5.5*boss.k:11,dx=boss.x-sh.x,dy=boss.y-sh.y,d=Math.hypot(dx,dy)||1,v=str*cl(1.25-d/W,.35,1);
       sh.x=cl(sh.x+dx/d*v*dt,12,W-12);sh.y=cl(sh.y+dy/d*v*dt,9,H-8)}
     me.x=sh.x;me.y=sh.y}
   if(vs==='wall'){for(let i=HIW.trails.length-1;i>=0;i--){HIW.trails[i].l-=dt;if(HIW.trails[i].l<=0)HIW.trails.splice(i,1)}
