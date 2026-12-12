@@ -550,7 +550,7 @@ const tgt=()=>{const a=PS.filter(p=>!p.dead);return a.length?pick(a):PS[0]};
 /* revive pressure: the longer a downed partner waits, the harder the game gets (1x up to 3.5x) */
 const gk=()=>Math.max(0,...PS.map(p=>p.bal?cl(p.bal.t/BPOP,0,1):0)),grief=()=>1+2.5*gk();
 function reset(lv=1){P=mkP(0,H/2);P.ship=myShip(0);P.superId=mySuper(0);PS=[P];timeScale=1;timeFocus=null;tdT=0;tdM=22;tdRoll=rr(45,65);supFreeze=0;supBurst=null;cw=[];rocks=[];shots=[];magma=[];parts=[];pops=[];items=[];haz=[];warn=null;
-  dpT=4;stT=2.5;puT=3;bhT=3;coT=2;soT=5;runT=0;evN={belt:0,nova:0,void:0};aimT=2;mines=[];score=0;level=lv;lvlT=0;spawnT=1.2;evt=null;boss=null;shake=0;flash=0;banner={t:0,txt:'',sub:''}}
+  dpT=cust()&&cfg.obs.volcs?1.5:4;stT=2.5;puT=3;bhT=3;coT=2;soT=5;runT=0;evN={belt:0,nova:0,void:0};aimT=2;mines=[];score=0;level=lv;lvlT=0;spawnT=1.2;evt=null;boss=null;shake=0;flash=0;banner={t:0,txt:'',sub:''}}
 const newRock=(size,x,y,vx,vy,hot)=>({size,x,y,vx,vy,hot,hp:SZ[size].hp,R:SZ[size].R,v:R()*3|0,a:R()*TAU,spin:rr(-3,3)*(size?.7:1),hit:0});
 const hitP=(x,y,rad)=>{const dx=x-P.x,dy=y-P.y-2.5;if((dx/(10+rad))**2+(dy/(3.5+rad))**2<1)return true;return Math.hypot(x-P.x,y-P.y+3)<5.5+rad};
 const count=t=>haz.filter(h=>h.type===t).length;
@@ -594,18 +594,23 @@ function dChip(h,x,y,big){rec(['k',nidOf(h),x|0,y|0,big]);const pal=h.pal||DWT[0
     c.fillStyle=pal[0];c.fillRect(lx,ly,big>1?2:1,big>1?2:1);
     recOff++;noise(.07,.06,2600);recOff--
   }}
-function spawnDwarf(D,y){const big=D>100,h={type:'dwarf',x:W+D/2+2,y,vx:-(big?rr(32,40):rr(38,48))*spdM('dwarfs'),vy:0,R:D/2,img:null,vols:[]};h.pal=pick(DWT);h.D=D;h.seed=R()*1e9|0;h.img=dwarf(D,h.seed,h.pal);
+function spawnDwarf(D,y){
+  const big=D>100,onlyVolc=cust()&&!cfg.obs.dwarfs&&!!cfg.obs.volcs;
+  const pSpd=onlyVolc?spdM('volcs'):spdM('dwarfs');
+  const h={type:'dwarf',x:W+D/2+2,y,vx:-(big?rr(32,40):rr(38,48))*pSpd,vy:0,R:D/2,img:null,vols:[]};h.pal=pick(DWT);h.D=D;h.seed=R()*1e9|0;h.img=dwarf(D,h.seed,h.pal);
   /* volcanoes on the side facing Zorp: configurable in Custom Game (chance, spawn multiplier, swarm mode) */
   const allowV=!cust()||!!cfg.obs.volcs;
   if(allowV){
     const vc=cust()?(VOLC[cfg.volcChance]||VOLC[0])[1]:0.2,vm=cust()?spnM('volcs'):1;
-    const onlyVolc=cust()&&!cfg.obs.dwarfs&&!!cfg.obs.volcs;
     const prob=onlyVolc||vc>=1?1:cl(vc*vm,0,1);
     if(R()<prob){
-      let n=vc>=2?3+(R()<.5?1:0):1;
-      const extraP=cl(.35*Math.sqrt(vm),.1,.85);
-      while(n<4&&R()<extraP)n++;
-      for(let i=0;i<n;i++){const hp=1+(R()*4|0);h.vols.push({a:Math.PI+(i-(n-1)/2)*.75+rr(-.12,.12),hp,max:hp,ph:R(),off:0,tgt:0,fired:0,shotCd:0,mode:'',hitT:0})}
+      const maxV=cust()&&(vc>=2||vm>=2)?6:4;
+      let n=vc>=2?Math.min(maxV,Math.max(3,Math.round((3+R())*Math.sqrt(Math.max(1,vm))))):(cust()&&vm>=2?2:1);
+      const extraP=cl(.35*(cust()?vm:1),.1,.88);
+      while(n<maxV&&R()<extraP)n++;
+      const span=Math.min(2.35,(n-1)*.58);
+      for(let i=0;i<n;i++){const hp=1+(R()*4|0),ang=Math.PI+(n>1?(i/(n-1)-.5)*span:0)+rr(-.08,.08);
+        h.vols.push({a:ang,hp,max:hp,ph:R(),off:0,tgt:0,fired:0,shotCd:0,mode:'',hitT:0})}
     }
   }
   haz.push(h)}
@@ -615,7 +620,9 @@ function hitVolcano(h,v,dmg,noOrb){if(v.dead)return;v.hp-=dmg;v.hitT=.08;const[x
   v.dead=1;h.vols=h.vols.filter(o=>o!==v);boom(x,y,7,true);noise(.4,.3,1100);parts.push({ring:1,x,y,R:14,l:.25,m:.25,c:'#ffa300'});
   if(st==='play'){const pts=250*hm();addScore(pts,P,noOrb);if(vs)P.pts+=pts;pops.push({x,y:y-6,txt:'+'+pts,l:1,c:'#ffec27'})}}
 /* volcano: rumbles briefly, then erupts a rapid barrage of molten magma balls at an alarming rate! */
-function volcano(h,v,dt,live){v.ph+=dt/1.55;v.hitT-=dt;if(v.ph>=1){v.ph-=1;v.fired=0;v.shotCd=0;v.tgt=rr(-.38,.38)}
+function volcano(h,v,dt,live){
+  const vSpd=spdM('volcs');
+  v.ph+=dt*cl(vSpd,.55,1.8)/1.55;v.hitT-=dt;if(v.ph>=1){v.ph-=1;v.fired=0;v.shotCd=0;v.tgt=rr(-.38,.38)}
   v.off+=(v.tgt-v.off)*Math.min(1,dt*3.2);
   const[bx,by]=volTip(h,v,6),on=bx>2&&bx<W-2&&by>2&&by<H-2;
   v.mode=!on?'':v.ph>=.24&&v.ph<.92?'fire':v.ph>=.06&&v.ph<.24?'charge':'';
@@ -626,7 +633,6 @@ function volcano(h,v,dt,live){v.ph+=dt/1.55;v.hitT-=dt;if(v.ph>=1){v.ph-=1;v.fir
   if(!v.fired){v.fired=1;noise(.24,.15,850);tone(140,65,.22,'sawtooth',.06)}
   v.shotCd=(v.shotCd||0)-dt;
   if(v.shotCd<=0){
-    const vSpd=spdM('volcs');
     v.shotCd=rr(.058,.082)/Math.max(.5,vSpd);
     const da=v.a+v.off+Math.sin(clk*9+v.a)*.18+rr(-.26,.26),sp=rr(112,175)*vSpd;
     magma.push({x:bx,y:by,vx:Math.cos(da)*sp+h.vx*.3,vy:Math.sin(da)*sp,R:rr(2.3,3.5),life:4.2});
@@ -1401,8 +1407,10 @@ function update(dt){
     Math.max(level>=10?.34:.28,1.15-level*.09)*(1+(.18*haz.length+(warn?.2:0))/(1+deepL()/60))*rr(.6,1.3)/(hm()*ramp()*(cust()?Math.max(.01,rockMix(level>=3?Math.min(.3,.06*(level-2)):0).rate):1))*(evt==='nova'?2.6:1)/grief()/(vs==='storm'?1.3*Math.max(1,PS.filter(p=>!p.dead).length):1)}}
   /* hazard schedule */
   if(live&&!evt&&vs!=='storm'&&vs!=='duel'&&vs!=='wall'&&vs!=='guard'&&!wallMode()){
-    const dpOn=obsOn('dwarfs',10)||(cust()&&!!cfg.obs.volcs),dpSpn=cust()&&!cfg.obs.dwarfs?spnM('volcs'):spnM('dwarfs');
-    if(dpOn&&!warn&&!count('dwarf')&&(dpT-=wdt*hm()*ramp()*grief()*dpSpn)<=0){const D=Math.round((R()<.5?H/2:H*2/3)*rr(.88,1.12)/2)*2;warn={t:1.8,D,y:rr(D/2,H-D/2)};sfx.warn()}
+    const dpOn=obsOn('dwarfs',10)||(cust()&&!!cfg.obs.volcs);
+    const dpSpn=cust()?(cfg.obs.dwarfs&&cfg.obs.volcs?Math.max(spnM('dwarfs'),spnM('volcs')):cfg.obs.volcs?spnM('volcs'):spnM('dwarfs')):1;
+    const dpCap=cust()?Math.max(1,Math.min(4,Math.round(dpSpn))):1;
+    if(dpOn&&!warn&&count('dwarf')<dpCap&&(dpT-=wdt*hm()*ramp()*grief()*dpSpn)<=0){const D=Math.round((R()<.5?H/2:H*2/3)*rr(.88,1.12)/2)*2;warn={t:Math.max(.65,1.8/Math.max(1,Math.sqrt(dpSpn))),D,y:rr(D/2,H-D/2)};sfx.warn()}
     if(warn&&(warn.t-=wdt)<=0){spawnDwarf(warn.D,warn.y);warn=null;dpT=rr(14,24)}
     if(obsOn('stars',5)&&(stT-=wdt*hm()*ramp()*grief()*spnM('stars'))<=0){if(count('star')<capM('stars',(heat?5:3)+Math.min(3,deepL()/60|0)))spawnStar(false);stT=rr(3.5,6.5)-Math.min(2,(level-5)*.12)}
     if(obsOn('pulsars',20)&&(puT-=wdt*hm()*ramp()*grief()*spnM('pulsars'))<=0){if(count('pulsar')<capM('pulsars',(heat?3:2)+Math.min(2,deepL()/90|0)))spawnStar(true);puT=rr(6,10)}
@@ -1892,11 +1900,12 @@ function renderCfg(){$('cform').innerHTML=`
   <fieldset class="wide"><legend>Power-ups</legend><div class="chips">${PWN.map(([k,l])=>chip('pw',k,l,cfg.pw[k],'',ITEM[k].col)).join('')}</div><p class="sub">How often they drop</p>${seg('drop',DROPS,cfg.drop,'Drop rate')}</fieldset>
   <fieldset class="wide"><legend>Twists</legend><div class="chips">${TW.map(([k,l,d])=>chip('tw',k,l,cfg.tw[k],d,'#ff77a8')).join('')}</div></fieldset>`;cfgNote()}
 const cfgNote=()=>{$('cwarn').hidden=OBS.some(([k])=>cfg.obs[k])};
+const enableObs=k=>{if(!cfg.obs[k]){cfg.obs[k]=1;const row=$('cform').querySelector(`[data-row="${k}"]`);if(row){row.classList.remove('off');const cb=row.querySelector('input[type=checkbox]');if(cb)cb.checked=true}}};
 $('cform').addEventListener('input',e=>{const t=e.target;if(t.type!=='range')return;const o=(t.dataset.g==='spn'?SPN:SPD)[+t.value];cfg[t.dataset.g][t.dataset.k]=+t.value;
-  t.setAttribute('aria-valuetext',o[0]);t.nextElementSibling.textContent=o[0];store.set('sp-cfg',cfg)});
+  t.setAttribute('aria-valuetext',o[0]);t.nextElementSibling.textContent=o[0];if(t.dataset.g==='spn'||t.dataset.g==='spd')enableObs(t.dataset.k);store.set('sp-cfg',cfg);cfgNote()});
 $('cform').addEventListener('change',e=>{const t=e.target;if(t.type==='range')return;if(t.type==='checkbox'){const v=t.checked?1:0;if(t.dataset.g==='x')cfg[t.dataset.k]=v;else cfg[t.dataset.g][t.dataset.k]=v;
     if(t.dataset.g==='obs')t.closest('.orow').classList.toggle('off',!v)}
-  else if(t.type==='radio')cfg[t.name]=+t.value;store.set('sp-cfg',cfg);cfgNote()});
+  else if(t.type==='radio'){cfg[t.name]=+t.value;if(t.name==='volcChance')enableObs('volcs')}store.set('sp-cfg',cfg);cfgNote()});
 function openCustom(){if(st!=='title'&&st!=='over')return;prevSt=st;st='setup';renderCfg();show('ovCustom');$('ovCustom').scrollTop=0;$('cgo').focus({preventScroll:true})}
 function closeCustom(){if(st!=='setup')return;st=prevSt;show(prevSt==='over'?'ovOver':'ovStart')}
 function quit(){if(mode==='party'&&net){partyEnd('');return}if(st!=='paused'&&st!=='over')return;vs=null;vsEnd=null;botMode=null;st='title';mode='normal';musicStop();reset();setHeat(false,true);setBtn('pz','Pause','pause','P');show('ovStart');$('go').focus({preventScroll:true})}
@@ -2423,54 +2432,126 @@ return{st:MENU_ST,draw:drawMenu,reset(){menuWas=false;menuPrev='game'},resize(){
 /* ---------- 3D opening cutscene (hold Space for 1s to skip) ---------- */
 const INTRO=(()=>{
   /* Storyboard timestamps (seconds):
-     0.0 -  6.0 : Deep space vista with tiny distant Earth (6 full seconds to take it in!)
-     6.0 -  9.2 : Smooth 3D dolly zoom to nearly full-screen rotating 3D Earth
-     9.2 - 10.6 : Admire full-screen 3D Earth
-    10.6 - 12.6 : Camera pulls back into the alien spaceship cockpit; Zorp peeks in on the right
-    12.6 - 17.6 : Zorp casually sips his cosmic drink watching Earth (5 full seconds before explosion!)
-    17.6 - 18.4 : Tectonic magma cracks spread across Earth -> 18.4s COLOSSAL EXPLOSION!
-    18.4 - 22.0 : Zorp panics, spills drink all over himself, screams & runs wildly around cockpit
-    22.0 - 23.1 : Zorp slams hands onto the control panel -> 23.1s HARD CUT TO BLACK
-    23.1 - 23.8 : Pure black dramatic pause
-    23.8 - 25.8 : Player's chosen ship (or both P1 & P2 ships) flies into starting position! */
-  const DUR=25.8;
-  const T_ZOOM=6.0,T_FULL=9.2,T_PULL=10.6,T_COCKPIT=12.6,T_CRACK=17.6,T_BOOM=18.4,T_PANEL=22.0,T_BLACK=23.1,T_FLYIN=23.8;
+     0.0 -  2.8 : Deep space with recognizable rotating 3D Earth (clear continents!) + lush starfield
+     2.8 -  4.4 : Zorp (in the player's chosen ship skin!) swoops in and plops/sits right on top of Earth
+     4.4 -  6.2 : Zorp sits on Earth, wiggles & strains ("..." -> "HNNNG!") with cartoon sweat drops
+     6.2 -  7.3 : Zorp "poops" out a pixel-art Nuclear Warhead onto Earth! ("OOPS!")
+     7.3 -  9.2 : Zorp slams afterburners & bolts away ("BYE!!") while the nuke counts down (3..2..1) & cracks Earth
+     9.2 - 10.3 : Blinding flash + giant nuclear mushroom cloud erupts off Earth's surface!
+    10.3 - 13.0 : Earth OBLITERATES into blazing 3D chunks & shockwaves while Zorp dodges the debris!
+    13.0 - 13.7 : Dramatic cut to black
+    13.7 - 15.8 : Player's chosen ship(s) fly into Level 1 starting position! */
+  const DUR=15.8;
+  const T_ARRIVE=2.8,T_SIT=4.4,T_STRAIN=5.0,T_POOP=6.2,T_FLEE=7.3,T_CRACK=8.3,T_MUSH=9.2,T_BOOM=10.3,T_BLACK=13.0,T_FLYIN=13.7;
   let t=0,skipHold=0,active=false,onDone=null,ptrHold=false,fired=new Set();
   let earthTex=null,earthCv=null,earthCtx=null,earthImg=null,earth32=null,earthLut=null;
-  let bgStars=[],stars3d=[],chunks=[],splashes=[],cup=null,stained=0;
+  let bgStars=[],stars3d=[],chunks=[],puffs=[],sweats=[];
   const ESIZE=144,ER=68;
+
+  /* Build an unmistakable 256x128 equirectangular pixel-art Earth map with REAL continents! */
+  function buildRealEarthTex(){
+    const TW=256,TH=128,T=new Uint8Array(TW*TH),cld=new Uint8Array(TW*TH);
+    const pal=['#0a2d66','#1558a8','#2ba2e6','#1f7a38','#34bd4e','#d9b66b','#eef8ff'];
+    const land=new Uint8Array(TW*TH),des=new Uint8Array(TW*TH),ice=new Uint8Array(TW*TH);
+    const N=MENU.mkNoise(2026),CN=MENU.mkNoise(7331);
+    const toX=lon=>(lon+180)/360*TW,toY=lat=>(90-lat)/180*TH;
+    const pip=(x,y,poly)=>{let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+      const xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];
+      if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi+1e-9)+xi))inside=!inside;
+    }return inside};
+    const fillPoly=(poly,arr)=>{
+      let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+      for(const[lo,la]of poly){x0=Math.min(x0,lo);x1=Math.max(x1,lo);y0=Math.min(y0,la);y1=Math.max(y1,la)}
+      const ix0=Math.max(0,Math.floor(toX(x0))-3),ix1=Math.min(TW-1,Math.ceil(toX(x1))+3);
+      const iy0=Math.max(0,Math.floor(toY(y1))-3),iy1=Math.min(TH-1,Math.ceil(toY(y0))+3);
+      for(let y=iy0;y<=iy1;y++){
+        const lat=90-(y+.5)/TH*180;
+        for(let x=ix0;x<=ix1;x++){
+          const lon=(x+.5)/TW*360-180;
+          const jLo=(N(x/TW,y/TH,6,2)-.5)*7,jLa=(N(x/TW+.37,y/TH+.19,6,2)-.5)*5;
+          if(pip(lon+jLo,lat+jLa,poly))arr[y*TW+x]=1;
+        }
+      }
+    };
+    /* Real Earth Continents (lon, lat in degrees) */
+    const NA=[[-166,66],[-150,70],[-130,69],[-100,70],[-82,66],[-64,60],[-56,48],[-68,44],[-76,36],[-81,25],[-84,30],[-97,26],[-96,19],[-87,21],[-83,10],[-78,8],[-84,12],[-92,15],[-106,20],[-112,28],[-118,33],[-124,42],[-126,50],[-138,59],[-154,58],[-165,61]];
+    const GREEN=[[-52,60],[-42,60],[-20,70],[-18,81],[-38,83],[-58,78],[-56,68]];
+    const SA=[[-80,10],[-70,12],[-60,8],[-50,2],[-35,-6],[-38,-18],[-48,-26],[-58,-38],[-65,-48],[-68,-55],[-74,-52],[-72,-35],[-71,-18],[-81,-5]];
+    const EU=[[-9,37],[-10,43],[-2,44],[-5,48],[4,53],[9,55],[10,58],[5,61],[12,68],[28,71],[42,67],[42,48],[30,45],[24,38],[16,40],[12,44],[6,43],[-2,36]];
+    const UK=[[-7,50],[-2,50],[2,52],[-1,58],[-6,58],[-8,54]];
+    const AF=[[-17,15],[-14,26],[-6,36],[10,37],[25,32],[33,31],[43,12],[51,11],[41,-3],[40,-15],[34,-26],[28,-33],[18,-35],[14,-22],[11,-5],[8,4],[-8,5],[-16,11]];
+    const MAD=[[44,-25],[48,-25],[50,-13],[46,-14]];
+    const AS=[[27,41],[40,42],[44,36],[36,30],[44,14],[58,22],[66,25],[73,20],[78,8],[88,22],[98,16],[103,2],[109,12],[108,21],[121,24],[122,36],[130,42],[140,48],[144,58],[162,60],[176,66],[168,70],[110,74],[70,72],[42,68],[42,48],[30,45]];
+    const JPN=[[130,31],[136,33],[142,38],[145,44],[141,45],[136,38],[130,34]];
+    const IDN=[[96,5],[106,-6],[120,-8],[136,-6],[140,-2],[122,2],[108,2]];
+    const AUS=[[114,-22],[122,-16],[132,-12],[142,-11],[146,-18],[153,-26],[150,-37],[140,-38],[132,-32],[122,-34],[114,-34]];
+    const NZ=[[167,-46],[172,-43],[178,-37],[174,-35],[170,-40],[166,-45]];
+    const ANT=[[-180,-70],[-120,-72],[-62,-64],[-40,-72],[0,-69],[60,-68],[120,-67],[170,-72],[180,-70],[180,-90],[-180,-90]];
+    const SAH=[[-16,17],[-10,30],[12,32],[33,30],[36,16],[15,14],[-10,14]];
+    const ARB=[[36,30],[48,30],[58,22],[44,14],[36,22]];
+    const OUT=[[118,-20],[140,-20],[142,-31],[120,-31]];
+    const USW=[[-118,38],[-102,38],[-100,26],[-114,27]];
+
+    for(const poly of[NA,SA,EU,UK,AF,MAD,AS,JPN,IDN,AUS,NZ])fillPoly(poly,land);
+    fillPoly(GREEN,ice);fillPoly(ANT,ice);
+    for(const poly of[SAH,ARB,OUT,USW])fillPoly(poly,des);
+
+    for(let y=0;y<TH;y++){
+      const lat=90-(y+.5)/TH*180;
+      for(let x=0;x<TW;x++){
+        const i=y*TW+x,n=N(x/TW,y/TH,8,3);
+        if(ice[i]||lat>78||lat<-72){T[i]=6;continue}
+        if(land[i]){
+          if(des[i]&&n>.28)T[i]=5;
+          else T[i]=n>.46?4:3;
+          continue;
+        }
+        let coast=0;
+        for(let dy=-2;dy<=2&&!coast;dy++)for(let dx=-2;dx<=2&&!coast;dx++){
+          const yy=cl(y+dy,0,TH-1),xx=(x+dx+TW)%TW;
+          if(land[yy*TW+xx]||ice[yy*TW+xx])coast=1;
+        }
+        T[i]=coast?2:n>.54?1:0;
+      }
+    }
+    for(let y=12;y<TH-12;y++)for(let x=0;x<TW;x++){
+      const cn=CN(x/TW*1.4,y/TH*1.4,5,3);
+      if(cn>.785)cld[y*TW+x]=1;
+    }
+    return{T,pal,cl:cld,cli:6};
+  }
 
   function ensureAssets(){
     if(earthTex)return;
-    earthTex=MENU.bodyMap('earth',1337);
+    earthTex=buildRealEarthTex();
     earthCv=document.createElement('canvas');earthCv.width=earthCv.height=ESIZE;
     earthCtx=earthCv.getContext('2d');earthImg=earthCtx.createImageData(ESIZE,ESIZE);
     earth32=new Uint32Array(earthImg.data.buffer);
-    /* precompute 3D sphere normal/UV lookup table for fast 60fps rotating 3D Earth + tectonic cracks */
-    const L=[-.58,-.36,.73],ll=Math.hypot(...L);L[0]/=ll;L[1]/=ll;L[2]/=ll;
-    const tilt=.34,ct=Math.cos(-tilt),st2=Math.sin(-tilt);
+    const L=[-.48,-.34,.81],ll=Math.hypot(...L);L[0]/=ll;L[1]/=ll;L[2]/=ll;
+    const tilt=.24,ct=Math.cos(-tilt),st2=Math.sin(-tilt);
     const P=[],Rw=[],Cl=[],Lv=[],Spec=[],Night=[],Crack=[];
     const crackN=MENU.mkNoise(8088);
     const pal=earthTex.pal.map(MENU.rgbOf);
-    const LV=[1.08,.88,.68,.48,.31,.16];
-    const shade=LV.map(f=>pal.map(([r,gg,b])=>MENU.px32(r*f,gg*f,b*f)));
+    const LV=[1.12,.95,.78,.58,.38,.20];
+    const shade=LV.map(f=>pal.map(([r,gg,b])=>MENU.px32(Math.min(255,r*f),Math.min(255,gg*f),Math.min(255,b*f))));
     for(let y=0;y<ESIZE;y++)for(let x=0;x<ESIZE;x++){
       const nx=(x+.5-ESIZE/2)/ER,ny=(y+.5-ESIZE/2)/ER,q=nx*nx+ny*ny;if(q>=1)continue;
       const nz=Math.sqrt(1-q),xr=nx*ct-ny*st2,yr=nx*st2+ny*ct;
       const lat=Math.asin(cl(yr,-1,1)),lon=Math.atan2(xr,Math.sqrt(Math.max(0,1-xr*xr-yr*yr)));
       const ndl=nx*L[0]+ny*L[1]+nz*L[2];
-      const val=Math.max(0,ndl)**.82;
-      const lv=cl(Math.round((1-val)*5+(MENU.bay(x,y)-.5)*.85),0,5);
+      const val=Math.max(0,ndl)**.76;
+      const lv=cl(Math.round((1-val)*5+(MENU.bay(x,y)-.5)*.75),0,5);
       const hx=L[0],hy=L[1],hz=L[2]+1,hl=Math.hypot(hx,hy,hz);
-      const spec=Math.pow(Math.max(0,(nx*hx+ny*hy+nz*hz)/hl),20)>.55?1:0;
+      const spec=Math.pow(Math.max(0,(nx*hx+ny*hy+nz*hz)/hl),24)>.62?1:0;
       const u=(lon/TAU+.5),v=(lat/Math.PI+.5);
-      const cn=Math.abs(crackN(u,v*2,5,3)-.5)*2;
+      const topDist=Math.hypot(nx,ny+.82);
+      const cn=Math.abs(crackN(u,v*2,5,3)-.5)*2*(.55+topDist*.45);
       P.push(y*ESIZE+x);
       Rw.push(Math.min(127,Math.floor(v*128))*256);
       Cl.push(Math.floor(u*256)&255);
       Lv.push(lv);
       Spec.push(spec);
-      Night.push(ndl<-.08?1:0);
+      Night.push(ndl<-.12?1:0);
       Crack.push(Math.floor(cl(cn*255,0,255)));
     }
     earthLut={P:Int32Array.from(P),Rw:Int32Array.from(Rw),Cl:Int32Array.from(Cl),Lv:Uint8Array.from(Lv),
@@ -2480,9 +2561,9 @@ const INTRO=(()=>{
   function render3DEarth(cx,cy,rad,rotSec,crackAmt,flashAmt){
     ensureAssets();
     const{P,Rw,Cl,Lv,Spec,Night,Crack,shade}=earthLut,T=earthTex.T,cld=earthTex.cl,cli=earthTex.cli;
-    const rot=Math.floor(rotSec*9),rot2=Math.floor(rotSec*14);
-    const cHot=MENU.px32(255,244,210),cMid=MENU.px32(255,155,30),cRed=MENU.px32(255,40,50),cCity=MENU.px32(255,220,120),cSpec=MENU.px32(220,248,255);
-    const thr=crackAmt*48;
+    const rot=(222+Math.floor(rotSec*7))&255,rot2=(222+Math.floor(rotSec*10))&255;
+    const cHot=MENU.px32(255,246,215),cMid=MENU.px32(255,160,30),cRed=MENU.px32(255,40,50),cCity=MENU.px32(255,220,120),cSpec=MENU.px32(220,248,255);
+    const thr=crackAmt*62;
     for(let i=0;i<P.length;i++){
       const c=(Cl[i]+rot)&255;let ci=T[Rw[i]+c];
       const isCloud=cld[Rw[i]+((Cl[i]+rot2)&255)];
@@ -2492,7 +2573,7 @@ const INTRO=(()=>{
       if(!isCloud&&ci>=3&&ci<=5&&Night[i]&&((Rw[i]+c*7)&31)===0)col=cCity;
       if(crackAmt>0&&Crack[i]<thr){
         const k=1-Crack[i]/Math.max(1,thr);
-        col=k>.62?cHot:k>.3?cMid:cRed;
+        col=k>.6?cHot:k>.28?cMid:cRed;
       }
       earth32[P[i]]=col;
     }
@@ -2500,12 +2581,12 @@ const INTRO=(()=>{
     g.save();
     const gr=g.createRadialGradient(cx,cy,rad*.78,cx,cy,rad*1.32);
     if(crackAmt>0){
-      gr.addColorStop(0,`rgba(255,170,60,${(.48*crackAmt).toFixed(3)})`);
-      gr.addColorStop(.5,`rgba(255,70,40,${(.36*crackAmt).toFixed(3)})`);
+      gr.addColorStop(0,`rgba(255,170,60,${(.52*crackAmt).toFixed(3)})`);
+      gr.addColorStop(.5,`rgba(255,60,30,${(.38*crackAmt).toFixed(3)})`);
       gr.addColorStop(1,'rgba(0,0,0,0)');
     }else{
-      gr.addColorStop(0,'rgba(127,208,255,0.44)');
-      gr.addColorStop(.5,'rgba(41,173,255,0.2)');
+      gr.addColorStop(0,'rgba(127,208,255,0.46)');
+      gr.addColorStop(.5,'rgba(41,173,255,0.20)');
       gr.addColorStop(1,'rgba(0,0,0,0)');
     }
     g.fillStyle=gr;g.beginPath();g.arc(cx,cy,rad*1.32,0,TAU);g.fill();
@@ -2519,7 +2600,6 @@ const INTRO=(()=>{
   }
 
   function drawMini3DPlanet(cx,cy,rad,kind){
-    /* 8-bit dithered 3D distant planet matching the game's pixel-art look */
     const r0=Math.max(3,Math.round(rad)),x0=Math.round(cx),y0=Math.round(cy);
     const pal=kind==='saturn'?['#4a3218','#9a7a42','#d8b06a','#f8e6b8']:['#3a1008','#9a370c','#c1440e','#f2b48a'];
     g.save();
@@ -2541,12 +2621,76 @@ const INTRO=(()=>{
     g.restore();
   }
 
+  /* Crisp pixel-art Nuclear Warhead sticking nose-first into Earth! */
+  function drawNuke(nx,ny,sc,blinkOn,ang){
+    const u=Math.max(1,sc);
+    g.save();g.translate(Math.round(nx),Math.round(ny));if(ang)g.rotate(ang);
+    const P=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x*u),Math.round(y*u),Math.ceil(w*u),Math.ceil(h*u))};
+    P(-6,-11,12,5,'#140c22');
+    P(-5,-10,3,3,'#4a425e');P(2,-10,3,3,'#4a425e');P(-2,-10,4,3,'#6b6290');
+    P(-5,-7,10,11,'#140c22');
+    P(-4,-6,8,9,'#5f574f');P(-3,-6,2,9,'#c2c3c7');P(2,-6,2,9,'#3c3638');
+    P(-4,-4,8,4,'#ffec27');
+    P(-3,-3,2,1,'#140c22');P(1,-3,2,1,'#140c22');P(-1,-1,2,1,'#140c22');P(-1,-3,2,1,'#ffa300');
+    P(1,0,2,2,blinkOn?'#fff1e8':'#7e1020');
+    if(blinkOn){g.globalAlpha=.45;P(0,-1,4,4,'#ff004d');g.globalAlpha=1}
+    P(-4,4,8,3,'#140c22');P(-3,4,6,2,'#ff004d');P(-2,4,2,2,'#ff77a8');
+    P(-3,6,6,2,'#140c22');P(-2,6,4,2,'#ff004d');
+    P(-1,8,2,2,'#140c22');P(-1,8,2,1,'#ffec27');
+    g.restore();
+  }
+
+  /* Giant pixel-art 3D Nuclear Mushroom Cloud rising from Earth! */
+  function drawMushroomCloud(mx,my,k,eRad){
+    k=cl(k,0,1);
+    const h=eRad*(.35+1.35*Math.pow(k,.65));
+    const stemW=eRad*(.14+.12*k);
+    const capRX=eRad*(.28+.82*Math.pow(k,.55)),capRY=capRX*.52;
+    const topY=my-h;
+    g.save();
+    const ringR=eRad*(.25+.95*k);
+    g.strokeStyle='rgba(255,244,210,'+(1-k*.55).toFixed(2)+')';g.lineWidth=Math.max(1.5,4*(1-k*.4));
+    g.beginPath();g.ellipse(mx,my+2,ringR,ringR*.28,0,0,TAU);g.stroke();
+    const sg=g.createLinearGradient(mx-stemW,topY,mx+stemW,my);
+    sg.addColorStop(0,'#ff3b1a');sg.addColorStop(.5,'#ffec27');sg.addColorStop(1,'#ff3b1a');
+    g.fillStyle=sg;
+    g.beginPath();
+    g.moveTo(mx-stemW*1.4,my+4);g.lineTo(mx-stemW*.75,topY+capRY*.3);
+    g.lineTo(mx+stemW*.75,topY+capRY*.3);g.lineTo(mx+stemW*1.4,my+4);g.closePath();g.fill();
+    g.fillStyle='rgba(255,241,232,0.85)';
+    g.beginPath();g.ellipse(mx,my-h*.46,stemW*1.9,Math.max(2,stemW*.45),0,0,TAU);g.fill();
+    const capPuffs=[
+      [-.55,.15,.46,'#b82218'],[.55,.15,.46,'#b82218'],
+      [-.32,-.12,.56,'#ff3b1a'],[.32,-.12,.56,'#ff3b1a'],
+      [0,-.22,.64,'#ffa300'],[-.18,-.28,.44,'#ffec27'],[.18,-.24,.40,'#ffec27'],
+      [0,-.32,.30,'#fff8dc']
+    ];
+    for(const[ox,oy,rr2,col]of capPuffs){
+      g.fillStyle=col;
+      g.beginPath();g.arc(mx+ox*capRX,topY+oy*capRY,capRX*rr2,0,TAU);g.fill();
+    }
+    g.restore();
+  }
+
+  /* Render player's EXACT chosen Space Pass ship skin with squash/stretch & tilt! */
+  function drawChosenShip(pl,sx,sy,scX,scY,face,tilt){
+    const prevP=P;P=pl;
+    const img=shipUF(pl.ship)[tint()][clk%3.4<.12?1:0][(clk*8|0)%3];
+    P=prevP;
+    const w=Math.round(img.width*scX),h=Math.round(img.height*scY);
+    g.save();g.translate(Math.round(sx),Math.round(sy));
+    if(face<0)g.scale(-1,1);
+    if(tilt)g.rotate(tilt);
+    g.drawImage(img,-(w>>1),-(h>>1),w,h);
+    g.restore();
+  }
+
   function easeIO(k){k=cl(k,0,1);return k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2}
   function once(id,fn){if(fired.has(id))return;fired.add(id);fn()}
 
   function start(cb){
     ensureAssets();
-    t=0;skipHold=0;active=true;onDone=cb;ptrHold=false;fired=new Set();stained=0;
+    t=0;skipHold=0;active=true;onDone=cb;ptrHold=false;fired=new Set();
     const r=mul(9191),asp=Math.max(1,W/Math.max(1,H));
     const starCols=['#ffffff','#fff1e8','#cad7ff','#9bb0ff','#fff4b0','#ffd27a','#7fd0ff','#c8a8ff'];
     const nBg=Math.max(260,Math.round(360*W*H/(320*180)));
@@ -2559,12 +2703,12 @@ const INTRO=(()=>{
       x:(r()*2-1)*1.55*asp,y:(r()*2-1)*1.45,z:.2+r()*3.0,
       c:starCols[(r()*starCols.length)|0],tw:r()*TAU
     }));
-    chunks=Array.from({length:56},(_,i)=>{
-      const a=i/56*TAU+rr(-.08,.08),sp=rr(.35,1.75);
+    chunks=Array.from({length:62},(_,i)=>{
+      const a=i/62*TAU+rr(-.08,.08),sp=rr(.35,1.85);
       return{x:0,y:0,z:1.0,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*.85,vz:-rr(.28,.85),
-        r:rr(1.5,5.5),rot:R()*TAU,spin:rr(-6,6),hot:i%3!==0,col:pick(['#ffec27','#ffa300','#ff3b1a','#2e8b3a','#1d6fb0','#ab5236'])}
+        r:rr(1.6,5.8),rot:R()*TAU,spin:rr(-6,6),hot:i%3!==0,col:pick(['#ffec27','#ffa300','#ff3b1a','#34bd4e','#1558a8','#d9b66b'])}
     });
-    splashes=[];cup=null;
+    puffs=[];sweats=[];
     st='intro';show(null);musicStop();
   }
 
@@ -2578,69 +2722,66 @@ const INTRO=(()=>{
   function update(dt){
     if(!active)return;
     t+=dt;
-    /* 1-second hold Space (or pointer/touch) to skip */
     if(keys[' ']||ptrHold){
       skipHold+=dt;
       if(skipHold>=1){tone(880,1320,.08,'triangle',.06);finish();return}
     }else skipHold=Math.max(0,skipHold-dt*2.4);
 
-    /* audio & physics cues aligned to the extended storyboard */
-    once('amb1',()=>{[110,165,220].forEach((f,i)=>tone(f,0,3.0,'sine',.032,i*.25))});
-    if(t>=3.0)once('amb2',()=>{[131,196,262].forEach((f,i)=>tone(f,0,2.8,'sine',.028,i*.22))});
-    if(t>=T_ZOOM)once('zoom',()=>{tone(85,205,2.9,'sine',.055)});
-    if(t>=T_PULL)once('cockpit',()=>{tone(210,125,1.4,'triangle',.05);noise(.28,.05,600)});
-    if(t>=13.4)once('sip1',()=>{tone(280,520,.14,'sine',.05);tone(520,340,.14,'sine',.04,.14);noise(.18,.04,2200,.06)});
-    if(t>=15.1)once('sip2',()=>{tone(320,620,.14,'sine',.045);tone(620,420,.14,'sine',.035,.14);noise(.14,.035,2400,.05)});
-    if(t>=16.6)once('sip3',()=>{tone(300,560,.12,'sine',.045);tone(560,380,.12,'sine',.035,.12)});
-    if(t>=T_CRACK)once('crack',()=>{tone(75,185,.78,'sawtooth',.09);noise(.75,.12,420)});
+    const cx=W/2,eRad=H*.31,eY=H*.57,topY=eY-eRad;
+
+    once('amb',()=>{[131,196,262].forEach((f,i)=>tone(f,0,2.4,'sine',.032,i*.2))});
+    if(t>=T_ARRIVE)once('arrive',()=>{tone(180,340,.55,'triangle',.06)});
+    if(t>=T_SIT)once('plop',()=>{
+      tone(160,72,.14,'sine',.10);noise(.09,.06,500);
+      for(let i=0;i<10;i++)puffs.push({x:cx+rr(-14,14),y:topY+2,vx:rr(-28,28),vy:rr(-16,-4),l:.45,m:.45,r:rr(2,3.5),c:'#eef8ff'});
+    });
+    if(t>=T_STRAIN&&t<T_POOP&&R()<dt*6){
+      const side=R()<.5?-1:1;
+      sweats.push({x:cx+side*14,y:topY-12,vx:side*rr(18,34),vy:rr(-32,-14),l:.45,m:.45});
+    }
+    if(t>=T_STRAIN+.2)once('gr1',()=>{tone(145,115,.22,'sawtooth',.045)});
+    if(t>=T_STRAIN+.75)once('gr2',()=>{tone(165,120,.26,'sawtooth',.05)});
+    if(t>=T_POOP)once('poop',()=>{
+      tone(210,75,.28,'sawtooth',.10);tone(130,52,.32,'triangle',.09,.05);noise(.22,.08,380);
+      tone(320,90,.12,'square',.07,.24);
+      for(let i=0;i<20;i++)puffs.push({x:cx+rr(-8,8),y:topY-3,vx:rr(-36,36),vy:rr(-28,8),l:rr(.55,1.0),m:1.0,r:rr(2.5,5),c:pick(['#8dffb0','#00e436','#d9b66b','#ffec27'])});
+    });
+    if(t>=T_FLEE)once('flee',()=>{
+      tone(220,920,.65,'sawtooth',.08);noise(.35,.07,1800);
+    });
+    if(t>=T_POOP+.55)once('b1',()=>{tone(880,0,.09,'square',.07)});
+    if(t>=T_FLEE+.15)once('b2',()=>{tone(988,0,.09,'square',.075)});
+    if(t>=T_CRACK)once('b3',()=>{tone(1175,0,.1,'square',.08);tone(80,190,.85,'sawtooth',.09);noise(.8,.1,450)});
+    if(t>=T_CRACK+.45)once('b4',()=>{tone(1397,0,.09,'square',.085)});
+    if(t>=T_CRACK+.72)once('b5',()=>{tone(1568,0,.12,'square',.095)});
+    if(t>=T_MUSH)once('mush',()=>{
+      explosion(1.3);tone(140,36,1.1,'sawtooth',.15);noise(.9,.22,600);
+    });
     if(t>=T_BOOM)once('boom',()=>{
-      explosion(1.55);tone(110,28,1.2,'sawtooth',.16);
-      /* launch Zorp's pixel drink cup upward & spill cosmic slush all over himself! */
-      cup={x:W*.83,y:H*.70,vx:-26,vy:-125,ang:0,va:-8.5};
-      for(let i=0;i<38;i++){
-        splashes.push({x:W*.83+rr(-4,4),y:H*.66+rr(-3,3),vx:rr(-30,30),vy:rr(-98,-22),l:rr(1.0,2.0),m:2.0,s:R()<.5?2:1,c:pick(['#ff77a8','#8dffb0','#ffec27','#fff1e8'])});
-      }
+      explosion(1.7);tone(100,24,1.3,'sawtooth',.17);
     });
-    if(t>=T_BOOM+.3)once('scream1',()=>{
-      [780,1040,920,1260,840,1180].forEach((f,i)=>tone(f,f*1.12,.14,'sawtooth',.065,i*.11));
-    });
-    if(t>=T_BOOM+1.5)once('scream2',()=>{
-      [960,1320,880,1220,760,1100].forEach((f,i)=>tone(f,f*.92,.13,'square',.05,i*.1));
-      noise(.2,.06,1800);
-    });
-    if(t>=T_BOOM+2.6)once('scream3',()=>{
-      [860,1180,940,1300].forEach((f,i)=>tone(f,f*1.08,.12,'sawtooth',.055,i*.1));
-    });
-    if(t>=T_PANEL)once('panel',()=>{
-      noise(.14,.15,1200);[520,680,860].forEach((f,i)=>tone(f,0,.07,'square',.06,i*.06));
-      tone(120,680,.95,'sawtooth',.11,.12);
-    });
-    if(t>=T_BLACK)once('cut',()=>{tone(90,32,.28,'sine',.14)});
+    if(t>=T_BLACK)once('cut',()=>{tone(90,32,.26,'sine',.13)});
     if(t>=T_FLYIN)once('flyin',()=>{tone(240,860,.45,'triangle',.09);[523,659,784,1047].forEach((f,i)=>tone(f,0,.11,'triangle',.06,.22+i*.07))});
+
+    for(const p of puffs){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-dt*2.2;p.vy*=1-dt*2.2;p.l-=dt}
+    puffs=puffs.filter(p=>p.l>0);
+    for(const s of sweats){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=110*dt;s.l-=dt}
+    sweats=sweats.filter(s=>s.l>0);
 
     if(t>=T_BOOM&&t<T_BLACK){
       for(const c of chunks){
         c.x+=c.vx*dt;c.y+=c.vy*dt;c.z=Math.max(.08,c.z+c.vz*dt);c.rot+=c.spin*dt;
       }
     }
-    if(cup){
-      cup.x+=cup.vx*dt;cup.y+=cup.vy*dt;cup.vy+=240*dt;cup.ang+=cup.va*dt;
-      if(t>=T_BOOM+.4)stained=1;
-    }
-    for(const sp of splashes){sp.x+=sp.vx*dt;sp.y+=sp.vy*dt;sp.vy+=195*dt;sp.l-=dt}
-    splashes=splashes.filter(s=>s.l>0);
-
     if(t>=T_FLYIN){
       const fk=cl((t-T_FLYIN)/(DUR-T_FLYIN),0,1);
       warpK=1+5.5*Math.pow(1-fk,2);
       bg(dt);
     }
-
     if(t>=DUR)finish();
   }
 
   function draw3DStars(camZ,cx,cy,streak){
-    /* Layer 1: lush celestial background starfield covering 100% of W x H with crisp 4-point sparkles! */
     const zScale=1+camZ*.06;
     for(const s of bgStars){
       const tw=.6+.4*Math.sin(t*s.f+s.tw);
@@ -2654,7 +2795,6 @@ const INTRO=(()=>{
         g.fillRect(ix-2,iy,5,1);g.fillRect(ix,iy-2,1,5);
       }
     }
-    /* Layer 2: bright foreground 3D parallax stars that rush past during the 3D dolly zoom & warp! */
     for(const s of stars3d){
       let zz=((s.z-camZ)%3.0+3.0)%3.0+.18;
       const sc=1.05/zz,px=cx+s.x*sc*(H*.5),py=cy+s.y*sc*(H*.5);
@@ -2673,201 +2813,10 @@ const INTRO=(()=>{
     g.globalAlpha=1;
   }
 
-  function drawAlien(ax,ay,sc,opts){
-    /* Crisp 8-bit pixel-art Zorp matching UFO & drawBalloon!
-       Uses integer pixel grid (u = pixel block size), #140c22 outlines, #00e436/#008751/#8dffb0 palette! */
-    const{sip,panic,scream,stained:wet,handsOn,runPhase,rimGlow}=opts;
-    const u=Math.max(1.5,sc*1.55);
-    const bob=panic?Math.round(Math.abs(Math.sin(runPhase*18))*-3):Math.round(Math.sin(t*2.4)*.6);
-    const ox=Math.round(ax),oy=Math.round(ay+bob*u);
-    const P=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(ox+x*u),Math.round(oy+y*u),Math.ceil(w*u),Math.ceil(h*u))};
-    /* outlined pixel rect helper */
-    const B=(x,y,w,h,c)=>{P(x-1,y,w+2,h,'#140c22');P(x,y-1,w,h+2,'#140c22');P(x,y,w,h,c)};
-
-    g.save();
-
-    /* chunky pixel running legs when panicking */
-    if(panic){
-      const stp=(runPhase*14|0)%4;
-      const lx1=stp===0?-5:stp===2?-1:-3,lx2=stp===0?3:stp===2?-1:1;
-      const ly1=stp===1?11:12,ly2=stp===3?11:12;
-      B(lx1,ly1,2,4,'#008751');P(lx1,ly1,2,2,'#00e436');
-      B(lx2,ly2,2,4,'#008751');P(lx2,ly2,2,2,'#00e436');
-    }
-
-    /* chunky pixel body / dark space suit matching Saucer Panic UI colors */
-    B(-6,5,12,7,'#2e2850');
-    P(-5,5,10,2,'#4f4888');
-    P(-6,10,12,2,'#1d1838');
-    P(-3,5,6,1,'#7fd0ff'); /* glowing cyan collar */
-    P(-1,7,2,2,'#ffec27'); /* little chest badge */
-
-    /* spilled pink/green cosmic drink blotches on suit */
-    if(wet){
-      P(-4,6,5,3,'#ff77a8');P(-3,7,2,2,'#ffccaa');
-      P(0,8,4,3,'#8dffb0');P(-5,9,2,2,'#ff77a8');
-    }
-
-    /* iconic round pixel-art Zorp head (NO smooth gradients — pure crisp 8-bit shading + #140c22 outline!) */
-    /* silhouette outline */
-    P(-8,-7,16,10,'#140c22');P(-7,-9,14,14,'#140c22');P(-5,-10,10,16,'#140c22');
-    /* main Zorp green fill (#00e436) */
-    P(-7,-7,14,10,'#00e436');P(-6,-8,12,12,'#00e436');P(-4,-9,8,14,'#00e436');
-    /* pixel highlight top-left (#8dffb0) & bottom chin shadow (#008751) */
-    P(-4,-8,5,1,'#8dffb0');P(-6,-7,3,2,'#8dffb0');P(-5,-6,1,1,'#fff1e8');
-    P(-6,2,12,2,'#008751');P(-4,4,8,1,'#008751');P(5,-6,2,8,'#008751');
-
-    /* warm orange explosion rim-light pixels on the left side facing Earth! */
-    if(rimGlow>.15){
-      P(-7,-6,1,8,'#ffa300');P(-6,-8,2,1,'#ffec27');
-      if(rimGlow>.55)P(-7,-4,1,4,'#fff1e8');
-    }
-
-    /* spilled drink dripping down Zorp's face in chunky pixels! */
-    if(wet){
-      P(-5,-9,8,2,'#ff77a8');P(-6,-8,4,2,'#ff77a8');
-      P(-5,-7,2,4+((t*8|0)%2),'#ff77a8');P(-4,-8,2,2,'#ffccaa');
-      P(1,-7,2,3,'#8dffb0');P(2,-5,1,2,'#ff77a8');
-    }
-
-    /* authentic Zorp pixel eyes (facing slightly left toward Earth!) */
-    const blink=!panic&&(t%3.3)<.14;
-    for(const ex of[-5,1]){
-      if(panic){
-        /* huge panicked pixel eyes with jittering pupils! */
-        B(ex-1,-6,4,5,'#fff1e8');
-        const jx=((t*24|0)%2)?0:1,jy=((t*19|0)%2)?0:1;
-        P(ex+jx,-4+jy,2,2,'#0b0b14');
-        P(ex,-5,1,1,'#fff1e8');
-      }else if(blink){
-        P(ex,-3,3,1,'#008751');
-      }else{
-        /* exact glossy square black Zorp eyes with top-left white pixel shine! */
-        P(ex,-5,3,4,'#0b0b14');
-        P(ex,-5,1,1,'#fff1e8');
-        if(sip){P(ex,-5,3,1,'#00e436');P(ex,-4,3,1,'#008751')} /* chill half-closed sip lids */
-      }
-    }
-
-    /* pixel mouth: sipping 'o', chill smile, or HUGE trembling pixel scream! */
-    if(scream){
-      const open=(t*16|0)%2;
-      B(-4,0,6,3+open,'#2a0818');
-      P(-3,2+open,4,1,'#ff77a8'); /* tongue */
-      P(-3,0,4,1,'#fff1e8'); /* top teeth */
-    }else if(sip){
-      P(-3,1,2,2,'#140c22');
-      P(-2,1,1,1,'#008751');
-    }else{
-      P(-3,1,4,1,'#008751');
-    }
-
-    /* chunky pixel arms + pixel cosmic slush cup with bendy straw */
-    if(handsOn){
-      /* slamming both green pixel hands onto the control panel! */
-      B(-10,7,4,3,'#00e436');P(-10,9,4,1,'#008751');
-      B(6,7,4,3,'#00e436');P(6,9,4,1,'#008751');
-    }else if(panic){
-      /* flailing pixel arms up in sheer terror! */
-      const f1=((t*18|0)%2)?-5:-2,f2=-f1-5;
-      B(-10,f1,3,5,'#00e436');P(-10,f1+3,3,2,'#008751');
-      B(7,f2,3,5,'#00e436');P(7,f2+3,3,2,'#008751');
-    }else{
-      /* casually holding his glowing pixel cup up to sip! */
-      const sipWave=sip?(Math.sin(t*2.4)>-.2?1:0):0;
-      const lift=sip?2+sipWave:0;
-      B(-9,6-lift,4,2,'#00e436');P(-9,7-lift,4,1,'#008751');
-      const cx2=-12,cy2=4-lift;
-      /* bendy yellow pixel straw going into Zorp's mouth */
-      P(cx2+2,cy2-3,1,4,'#ffec27');
-      P(cx2+2,cy2-3,7,1,'#ffec27');
-      P(-4,cy2-3,1,4-(4-lift)+1,'#ffec27');
-      /* pixel cup (#140c22 outline, #fff1e8 cup, #ff77a8 cosmic slush, #8dffb0 lid) */
-      B(cx2,cy2,5,6,'#fff1e8');
-      P(cx2,cy2+1,5,4,'#ff77a8');
-      P(cx2+1,cy2+2,2,2,'#ffccaa');
-      B(cx2-1,cy2-1,7,1,'#8dffb0');
-      /* tiny rising sip bubbles in straw when sipping */
-      if(sip&&sipWave&&(t*10|0)%2){P(cx2+3+((t*8|0)%4),cy2-4,1,1,'#fff1e8')}
-    }
-
-    /* pixel-art comic scream text */
-    if(scream&&!handsOn){
-      g.font='8px "Press Start 2P",monospace';g.textAlign='center';
-      const sy=Math.round(oy-15*u+Math.sin(t*28)*2);
-      g.fillStyle='#140c22';g.fillText('AAAAH!!',ox+1,sy+1);
-      g.fillStyle=(t*16|0)%2?'#ffec27':'#ff004d';g.fillText('AAAAH!!',ox,sy);
-    }
-    g.restore();
-  }
-
-  function drawCockpit(enterK,alarmOn,grabOn){
-    /* 3D perspective pixel-art alien spaceship cockpit framing the viewport! */
-    const s=1+(1-enterK)*1.65;
-    g.save();g.translate(W/2,H/2);g.scale(s,s);g.translate(-W/2,-H/2);
-    const padX=Math.round(W*.09),padTop=Math.round(H*.11),consY=Math.round(H*.73);
-
-    /* subtle cockpit windshield glass glare */
-    g.fillStyle='rgba(127,208,255,0.05)';
-    g.beginPath();g.moveTo(padX+18,padTop);g.lineTo(padX+48,padTop);g.lineTo(padX+20,consY);g.lineTo(padX-6,consY);g.closePath();g.fill();
-
-    const alPulse=alarmOn?(.5+.5*Math.sin(t*18)):0;
-
-    /* top visor & angled 3D perspective side bulkheads */
-    g.fillStyle='#19132e';
-    g.fillRect(0,0,W,padTop);
-    g.beginPath();g.moveTo(0,0);g.lineTo(padX+16,0);g.lineTo(padX,padTop);g.lineTo(padX-8,consY);g.lineTo(0,H);g.closePath();g.fill();
-    g.beginPath();g.moveTo(W,0);g.lineTo(W-padX-16,0);g.lineTo(W-padX,padTop);g.lineTo(W-padX+8,consY);g.lineTo(W,H);g.closePath();g.fill();
-    /* inner 3D bevel struts */
-    g.strokeStyle=alarmOn&&alPulse>.5?'#ff004d':'#4d4278';g.lineWidth=2;
-    g.beginPath();g.moveTo(padX,padTop);g.lineTo(W-padX,padTop);g.lineTo(W-padX+8,consY);g.lineTo(padX-8,consY);g.closePath();g.stroke();
-
-    if(alarmOn){
-      g.fillStyle=`rgba(255,0,77,${(.18*alPulse).toFixed(3)})`;
-      g.fillRect(0,0,W,H);
-      g.fillStyle=alPulse>.5?'#ff004d':'#7e1020';
-      g.fillRect(W/2-18,3,36,6);
-      g.font='6px "Press Start 2P",monospace';g.textAlign='center';g.fillStyle='#fff1e8';
-      if(alPulse>.4)g.fillText('ALERT!',W/2,8);
-    }
-
-    /* bottom 3D sloped control panel / instrument console */
-    g.fillStyle='#241c42';
-    g.beginPath();g.moveTo(0,H);g.lineTo(padX-12,consY);g.lineTo(W-padX+12,consY);g.lineTo(W,H);g.closePath();g.fill();
-    g.fillStyle='#140c22';g.fillRect(0,consY+12,W,H-consY-12);
-    g.strokeStyle='#6b6290';g.lineWidth=2;
-    g.beginPath();g.moveTo(padX-12,consY);g.lineTo(W-padX+12,consY);g.stroke();
-
-    /* console left: pixel radar scope */
-    const rx=Math.round(W*.22),ry=Math.round(consY+(H-consY)*.52),rr2=Math.max(9,Math.round((H-consY)*.34));
-    g.fillStyle='#081818';g.beginPath();g.arc(rx,ry,rr2,0,TAU);g.fill();
-    g.strokeStyle=alarmOn?'#ff004d':'#00e436';g.lineWidth=1;g.beginPath();g.arc(rx,ry,rr2,0,TAU);g.stroke();
-    const swA=t*(alarmOn?9:2.5);
-    g.beginPath();g.moveTo(rx,ry);g.lineTo(rx+Math.cos(swA)*rr2,ry+Math.sin(swA)*rr2);g.stroke();
-
-    /* console center: flight control panel, glowing buttons & joystick */
-    const bx0=Math.round(W*.38),bw=Math.round(W*.24),by=consY+5;
-    g.fillStyle='#120d26';g.fillRect(bx0,by,bw,H-by-4);
-    g.strokeStyle=grabOn?'#ffec27':'#3d3470';g.strokeRect(bx0,by,bw,H-by-4);
-    const cols=['#00e436','#29adff','#ffec27','#ff004d','#ff77a8'];
-    for(let i=0;i<10;i++){
-      const lx=bx0+5+(i%5)*Math.max(8,(bw-10)/5),ly=by+5+((i/5)|0)*10;
-      const lit=alarmOn?((t*16+i|0)%2===0):((t*3+i|0)%4===0);
-      g.fillStyle=lit?cols[i%cols.length]:'#2e2850';
-      g.fillRect(lx|0,ly|0,5,4);
-    }
-    const jx=Math.round(W*.5),jy=Math.round(consY+14),jTilt=grabOn?Math.sin(t*30)*6:0;
-    g.strokeStyle='#c2c3c7';g.lineWidth=2.5;g.beginPath();g.moveTo(jx,jy+14);g.lineTo(jx+jTilt,jy);g.stroke();
-    g.fillStyle=grabOn?'#ffec27':'#ff004d';g.beginPath();g.arc(jx+jTilt,jy,3.5,0,TAU);g.fill();
-
-    g.restore();
-  }
-
   function draw(){
     const cx=W/2,cy=H/2;
     g.save();
 
-    /* Phase 9 (23.8s - 25.8s): Chosen player ship(s) fly into starting position! */
     if(t>=T_FLYIN){
       const fk=cl((t-T_FLYIN)/(DUR-T_FLYIN),0,1);
       g.fillStyle=heat?'#16060c':'#0b0718';g.fillRect(0,0,W,H);
@@ -2903,63 +2852,59 @@ const INTRO=(()=>{
       drawSkipUI();g.restore();return;
     }
 
-    /* Phase 8b (23.1s - 23.8s): Dramatic hard cut to black! */
     if(t>=T_BLACK){
       g.fillStyle='#000000';g.fillRect(0,0,W,H);
       drawSkipUI();g.restore();return;
     }
 
-    /* Camera shake during Earth detonation & alien panic */
     let sx=0,sy=0;
-    if(t>=T_CRACK&&t<T_BOOM){const s2=(t-T_CRACK)/(T_BOOM-T_CRACK)*1.6;sx=rr(-s2,s2);sy=rr(-s2,s2)}
-    else if(t>=T_BOOM&&t<T_BOOM+1.4){const s2=(1-(t-T_BOOM)/1.4)*5.5;sx=rr(-s2,s2);sy=rr(-s2,s2)}
-    else if(t>=T_BOOM+1.4&&t<T_BLACK){sx=rr(-1.4,1.4);sy=rr(-1.4,1.4)}
+    if(t>=T_CRACK&&t<T_MUSH){const s2=(t-T_CRACK)/(T_MUSH-T_CRACK)*1.8;sx=rr(-s2,s2);sy=rr(-s2,s2)}
+    else if(t>=T_MUSH&&t<T_BOOM){sx=rr(-2.8,2.8);sy=rr(-2.8,2.8)}
+    else if(t>=T_BOOM&&t<T_BOOM+1.5){const s2=(1-(t-T_BOOM)/1.5)*6.0;sx=rr(-s2,s2);sy=rr(-s2,s2)}
+    else if(t>=T_BOOM+1.5){sx=rr(-1.2,1.2);sy=rr(-1.2,1.2)}
     g.translate(Math.round(sx),Math.round(sy));
 
-    /* Deep space backdrop */
     g.fillStyle='#05030c';g.fillRect(-8,-8,W+16,H+16);
     const nb=g.createRadialGradient(cx,cy,10,cx,cy,W*.65);
     nb.addColorStop(0,'rgba(40,26,82,0.34)');nb.addColorStop(1,'rgba(5,3,12,0)');
     g.fillStyle=nb;g.fillRect(0,0,W,H);
 
-    /* Compute 3D camera zoom & Earth radius across Phases 1–8
-       Starts with a TINY distant Earth (H*0.032) for 6 full seconds, then zooms dramatically to nearly full screen! */
-    let camZ=0,eRad=H*.032,eY=cy,streak=0,cockpitK=0;
-    if(t<T_ZOOM){
-      camZ=t*.055;eRad=H*(.032+(t/T_ZOOM)*.006);
-    }else if(t<T_FULL){
-      const k=easeIO((t-T_ZOOM)/(T_FULL-T_ZOOM));
-      camZ=.33+k*2.4;eRad=H*(.038+.425*k);streak=Math.sin(k*Math.PI)*1.35;
-    }else if(t<T_PULL){
-      camZ=2.73+(t-T_FULL)*.05;eRad=H*.463;
-    }else if(t<T_COCKPIT){
-      const k=easeIO((t-T_PULL)/(T_COCKPIT-T_PULL));
-      camZ=2.80-k*.85;eRad=H*(.463-.165*k);eY=cy-k*H*.09;cockpitK=k;
-    }else{
-      camZ=1.95+(t>=T_PANEL?(t-T_PANEL)*2.9:0);eRad=H*.298;eY=cy-H*.09;cockpitK=1;
-      if(t>=T_PANEL)streak=(t-T_PANEL)*3.2;
-    }
-
+    const camZ=t*.08+(t>=T_BOOM?(t-T_BOOM)*1.1:0);
+    const streak=t>=T_BOOM&&t<T_BOOM+1.2?(1-(t-T_BOOM)/1.2)*1.6:0;
     draw3DStars(camZ,cx,cy,streak);
 
-    /* Distant 3D pixel-art planets visible during the 6s space opening (slide outward in parallax on zoom!) */
-    if(t<T_FULL-.2){
-      const pOut=t<T_ZOOM?0:easeIO((t-T_ZOOM)/(T_FULL-T_ZOOM-.2));
-      const sx1=W*.19-pOut*W*.58,sy1=H*.27-pOut*H*.4;
-      const sx2=W*.82+pOut*W*.54,sy2=H*.29-pOut*H*.34;
-      drawMini3DPlanet(sx1,sy1,H*.062*(1+pOut*.6),'saturn');
-      drawMini3DPlanet(sx2,sy2,H*.042*(1+pOut*.5),'mars');
-    }
+    drawMini3DPlanet(W*.14,H*.24,H*.055,'saturn');
+    drawMini3DPlanet(W*.86,H*.22,H*.038,'mars');
 
-    /* 3D Rotating Earth -> Tectonic Cracks -> COLOSSAL EXPLOSION! */
-    if(t<T_BOOM+.08){
+    const eRad=H*.31,eY=H*.57,topY=eY-eRad;
+
+    if(t<T_BOOM+.06){
       const crackAmt=t>=T_CRACK?cl((t-T_CRACK)/(T_BOOM-T_CRACK),0,1):0;
-      const flashAmt=t>=T_BOOM-.12?cl((t-(T_BOOM-.12))/.2,0,1):0;
+      const flashAmt=t>=T_BOOM-.18?cl((t-(T_BOOM-.18))/.22,0,1):t>=T_MUSH&&t<T_MUSH+.22?cl(1-(t-T_MUSH)/.22,0,1)*.65:0;
       render3DEarth(cx,eY,eRad,t,crackAmt,flashAmt);
+
+      if(t>=T_POOP&&t<T_MUSH+.1){
+        const pk=cl((t-T_POOP)/.24,0,1);
+        const ny=topY-10+pk*11;
+        const rate=t>=T_CRACK?24:t>=T_FLEE?12:6;
+        const blink=((t*rate|0)%2)===0;
+        drawNuke(cx,ny,Math.max(1.1,H/140),blink,0);
+        if(t>=T_FLEE+.15&&t<T_MUSH){
+          const cd=t<T_CRACK?'3...':t<T_CRACK+.45?'2...':'1...';
+          g.font='7px "Press Start 2P",monospace';g.textAlign='center';
+          g.fillStyle='#140c22';g.fillText(cd,cx+1,ny-16);
+          g.fillStyle=blink?'#ff004d':'#ffec27';g.fillText(cd,cx,ny-17);
+        }
+      }
+
+      if(t>=T_MUSH){
+        const mk=cl((t-T_MUSH)/(T_BOOM-T_MUSH),0,1);
+        drawMushroomCloud(cx,topY+4,mk,eRad);
+      }
     }else{
       const et=t-T_BOOM;
       if(et<2.6){
-        const k=cl(et/2.6,0,1),fireR=eRad*(.5+1.85*Math.pow(k,.55));
+        const k=cl(et/2.6,0,1),fireR=eRad*(.6+2.0*Math.pow(k,.55));
         const fg=g.createRadialGradient(cx,eY,0,cx,eY,fireR);
         fg.addColorStop(0,`rgba(255,250,220,${(1-k).toFixed(3)})`);
         fg.addColorStop(.35,`rgba(255,163,0,${((1-k)*.85).toFixed(3)})`);
@@ -2987,50 +2932,105 @@ const INTRO=(()=>{
       }
     }
 
-    /* Phases 4–8: Alien Spaceship Cockpit + Pixel-Art Zorp on the Right -> 5s Sipping -> Panic -> Control Panel! */
-    if(cockpitK>0){
-      const alarmOn=t>=T_BOOM+.1,grabOn=t>=T_PANEL;
-      drawCockpit(cockpitK,alarmOn,grabOn);
-
-      const alienSc=Math.max(.85,H/170);
-      let ax=W*.92+(1-cockpitK)*W*.22,ay=H*.70,sip=false,panic=false,scream=false,handsOn=false;
-      const rimGlow=t>=T_CRACK+.2&&t<T_BOOM+1.4?cl(1-Math.abs(t-(T_BOOM+.15))/1.2,0,1):0;
-
-      if(t>=T_COCKPIT&&t<T_BOOM+.05){
-        /* barely peeking in on the right, calmly sipping while watching Earth for 5 full seconds! */
-        ax=W*.87;ay=H*.69;sip=t>=T_COCKPIT+.35;
-      }else if(t>=T_BOOM+.05&&t<T_BOOM+.6){
-        /* shock recoil! jumps up spilling drink! */
-        const rk=(t-(T_BOOM+.05))/.55;
-        ax=W*.87-rk*W*.06;ay=H*.69-Math.sin(rk*Math.PI)*18;panic=true;scream=true;
-      }else if(t>=T_BOOM+.6&&t<T_PANEL){
-        /* PANIC! runs wildly back and forth across the cockpit screaming & drenched in drink! */
-        const rt=t-(T_BOOM+.6);
-        ax=W*.5+Math.sin(rt*5.2+1.1)*W*.32;ay=H*.70;
-        panic=true;scream=true;
-      }else if(t>=T_PANEL){
-        /* lunges to the control panel & grabs the controls! */
-        const gk2=easeIO((t-T_PANEL)/.35);
-        const sx0=W*.5+Math.sin((T_PANEL-(T_BOOM+.6))*5.2+1.1)*W*.32;
-        ax=sx0+(W*.53-sx0)*gk2;ay=H*.70-gk2*4;
-        panic=true;scream=true;handsOn=true;
-      }
-      if(cockpitK>.25)drawAlien(ax,ay,alienSc,{sip,panic,scream,stained,handsOn,runPhase:t,rimGlow});
-
-      /* flying spilled pixel drink cup + splashes */
-      if(cup&&t<T_BOOM+2.2){
-        g.save();g.translate(Math.round(cup.x),Math.round(cup.y));g.rotate(cup.ang);
-        g.fillStyle='#140c22';g.fillRect(-5,-5,10,11);
-        g.fillStyle='#fff1e8';g.fillRect(-4,-4,8,9);g.fillStyle='#ff77a8';g.fillRect(-3,-2,6,5);
-        g.restore();
-      }
-      for(const sp of splashes){
-        g.globalAlpha=cl(sp.l/sp.m,0,1);g.fillStyle=sp.c;g.fillRect(sp.x|0,sp.y|0,sp.s,sp.s);
-      }
-      g.globalAlpha=1;
+    for(const p of puffs){
+      g.globalAlpha=cl(p.l/p.m,0,1);g.fillStyle=p.c;
+      g.beginPath();g.arc(p.x,p.y,p.r,0,TAU);g.fill();
+    }
+    g.globalAlpha=1;
+    for(const s of sweats){
+      g.fillStyle='#7fd0ff';g.fillRect(s.x|0,s.y|0,2,3);
+      g.fillStyle='#fff1e8';g.fillRect(s.x|0,s.y|0,1,1);
     }
 
-    /* blinding detonation flash right when Earth blows up */
+    /* ZORP IN PLAYER'S CHOSEN SHIP SKIN! */
+    const p1=PS[0],shipSc=Math.max(1.35,H/120);
+    if(p1&&t>=T_ARRIVE&&t<T_BLACK){
+      let zx=cx,zy=topY-8,scX=shipSc,scY=shipSc,face=1,tilt=0,thruster=0,bubble='';
+      if(t<T_SIT){
+        const k=easeIO((t-T_ARRIVE)/(T_SIT-T_ARRIVE));
+        zx=-30+(cx+30)*k;
+        zy=H*.12+(topY-8-H*.12)*k-Math.sin(k*Math.PI)*14;
+        tilt=(1-k)*.24;thruster=.7;
+      }else if(t<T_POOP){
+        const st2=t-T_SIT;
+        const bounce=st2<.28?Math.sin(st2/.28*Math.PI)*.24:0;
+        scX=shipSc*(1+bounce);scY=shipSc*(1-bounce*.85);
+        zx=cx;zy=topY-8+bounce*4;
+        if(t>=T_STRAIN){
+          const sk=cl((t-T_STRAIN)/(T_POOP-T_STRAIN),0,1);
+          zx+=Math.sin(t*46)*(1.2+sk*2.2);
+          zy+=Math.cos(t*34)*.8;
+          scX=shipSc*(1+.1*sk);scY=shipSc*(1-.12*sk);
+          tilt=Math.sin(t*28)*.08;
+          bubble=sk<.45?'...':'HNNNG!';
+        }
+      }else if(t<T_FLEE){
+        const pk=cl((t-T_POOP)/(T_FLEE-T_POOP),0,1);
+        const hop=Math.sin(Math.min(1,pk*2.4)*Math.PI)*18;
+        zx=cx-pk*14;zy=topY-14-hop-pk*10;
+        tilt=-.15*pk;thruster=.5;
+        if(pk>.25)bubble='OOPS!';
+      }else if(t<T_BOOM){
+        const fk=easeIO(cl((t-T_FLEE)/1.35,0,1));
+        zx=cx-14-fk*(cx+70);
+        zy=topY-24-fk*(H*.38);
+        face=-1;tilt=-.22;thruster=1.5;
+        if(t<T_FLEE+.85)bubble='BYE!!';
+      }else{
+        const et=t-T_BOOM;
+        zx=-24+(W+58)*cl(et/2.4,0,1);
+        zy=H*.24+Math.sin(et*7.5)*14;
+        face=1;tilt=Math.cos(et*7.5)*.22;thruster=1.2;
+      }
+
+      if(zx>-44&&zx<W+44&&zy>-30&&zy<H+30){
+        if(thruster>0){
+          for(let k=1;k<=5;k++){
+            g.globalAlpha=(1-k/6)*.85;
+            g.fillStyle=k<2?'#fff1e8':k<4?'#ffec27':'#29adff';
+            const fx2=zx-face*(12*shipSc+k*3.5*thruster);
+            g.fillRect(Math.round(fx2),Math.round(zy+1+rr(-1.5,1.5)),Math.max(2,6-k),2);
+          }
+          g.globalAlpha=1;
+        }
+        drawChosenShip(p1,zx,zy,scX,scY,face,tilt);
+        if(bubble){
+          g.font='7px "Press Start 2P",monospace';g.textAlign='center';
+          g.fillStyle='#140c22';g.fillText(bubble,Math.round(zx)+1,Math.round(zy-14*shipSc)+1);
+          g.fillStyle=bubble==='HNNNG!'?'#ff77a8':bubble==='BYE!!'?'#ffec27':'#fff1e8';
+          g.fillText(bubble,Math.round(zx),Math.round(zy-14*shipSc));
+        }
+      }
+
+      if(PS.length>1){
+        const p2=PS[1];
+        let x2=-36,y2=H*.34,f2=1,t2=0;
+        if(t<T_SIT){
+          const k=easeIO((t-T_ARRIVE)/(T_SIT-T_ARRIVE));
+          x2=-36+(W*.24+36)*k;y2=H*.34+Math.sin(t*3)*4;
+        }else if(t<T_FLEE){
+          x2=W*.24;y2=H*.34+Math.sin(t*3)*3;
+          if(t>=T_POOP+.2){
+            g.font='7px "Press Start 2P",monospace';g.textAlign='center';
+            g.fillStyle='#140c22';g.fillText('?!',Math.round(x2)+1,Math.round(y2-13*shipSc)+1);
+            g.fillStyle='#ffa300';g.fillText('?!',Math.round(x2),Math.round(y2-13*shipSc));
+          }
+        }else if(t<T_BOOM){
+          const fk=easeIO(cl((t-T_FLEE)/1.0,0,1));
+          x2=W*.24-fk*(W*.42);y2=H*.34-fk*H*.22;f2=-1;t2=-.2;
+        }else{
+          const et=t-T_BOOM;
+          x2=-38+(W+70)*cl((et-.18)/2.4,0,1);y2=H*.72+Math.cos(et*6.5)*12;f2=1;t2=-Math.sin(et*6.5)*.2;
+        }
+        if(x2>-44&&x2<W+44)drawChosenShip(p2,x2,y2,shipSc*.92,shipSc*.92,f2,t2);
+      }
+    }
+
+    if(t>=T_MUSH-.02&&t<T_MUSH+.48){
+      const fl=1-cl((t-(T_MUSH-.02))/.5,0,1);
+      g.fillStyle=`rgba(255,248,220,${(fl*fl*.75).toFixed(3)})`;
+      g.fillRect(-8,-8,W+16,H+16);
+    }
     if(t>=T_BOOM-.03&&t<T_BOOM+.75){
       const fl=1-cl((t-(T_BOOM-.03))/.78,0,1);
       g.fillStyle=`rgba(255,246,220,${(fl*fl*.92).toFixed(3)})`;
