@@ -526,7 +526,7 @@ const SUPDEF=[
 const SUPKEYS=SUPDEF.map(d=>d[0]);
 const supOK=id=>{const d=SUPDEF.find(x=>x[0]===id);return!!d&&store.get('sp-xp',0)>=d[3]};
 const mySuper=i=>{const id=store.get(i?'sp-sup2':'sp-sup','nova');return supOK(id)?id:'nova'};
-const ORB_PTS=1800,SUP_HOLD=1.4;
+const ORB_PTS=4500,SUP_HOLD=1.4;
 function addOrb(p,gain){if(!p||p.dead||p.left||vs||!(gain>0)||st!=='play')return;
   const prev=p.orbs||0;if(prev>=5)return;
   p.orbs=cl(prev+gain,0,5);
@@ -536,7 +536,7 @@ function addOrb(p,gain){if(!p||p.dead||p.left||vs||!(gain>0)||st!=='play')return
     else tone(460+w1*110,0,.07,'triangle',.05)}}
 function addScore(pts,pl,noOrb){if(!(pts>0))return;score+=pts;
   if(st!=='play'||vs||noOrb)return;
-  const g0=Math.min(1.25,pts/ORB_PTS);
+  const g0=Math.min(.6,pts/ORB_PTS);
   if(pl&&!pl.dead)addOrb(pl,g0);
   else{const al=PS.filter(o=>!o.dead&&!o.left);if(al.length)for(const o of al)addOrb(o,g0/al.length)}}
 let timeScale=1,timeFocus=null,tdT=0,tdM=22,tdRoll=55,supFreeze=0,supBurst=null;
@@ -1004,7 +1004,7 @@ function novaBoom(b){flash=.4;flashCol='255,236,200';shake=.45;explosion(1);
   parts.push({ring:1,x:b.x,y:b.y,R:230,l:.9,m:.9,c:'#fff1e8'},{ring:1,x:b.x,y:b.y,R:150,l:.7,m:.7,c:'#ffa300'},{ring:1,x:b.x,y:b.y,R:90,l:.5,m:.5,c:'#ff004d'});
   for(let i=0;i<70;i++){const a=R()*TAU,v=rr(40,180);parts.push({x:b.x,y:b.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.5,1.2),m:1.2,c:pick(['#fff1e8','#ffec27','#ffa300','#ff004d']),s:R()<.5?2:1})}
   for(const r of rocks){r.dead=1;poof(r.x,r.y)}banner={t:3,txt:'SUPERNOVA!',sub:'A supermassive black hole formed!'}}
-function bossHurt(dmg,x,y,noOrb){const b=boss;b.hp-=dmg;b.hitT=.06;if(!noOrb&&st==='play'&&!vs)addOrb(P,Math.min(.1,dmg*.012));for(let i=0;i<3;i++)parts.push({x,y,vx:rr(-50,10),vy:rr(-40,40),l:.25,m:.25,c:pick(['#ff77a8','#c45a8a','#fff1e8']),s:1});
+function bossHurt(dmg,x,y,noOrb){const b=boss;b.hp-=dmg;b.hitT=.06;if(!noOrb&&st==='play'&&!vs)addOrb(P,Math.min(.04,dmg*.005));for(let i=0;i<3;i++)parts.push({x,y,vx:rr(-50,10),vy:rr(-40,40),l:.25,m:.25,c:pick(['#ff77a8','#c45a8a','#fff1e8']),s:1});
   if(b.hp<=0){b.phase='die';b.pt=0;flash=.4;flashCol='255,241,232';noise(1,.4,500);tone(400,40,1.4,'sine',.2)}}
 function bossGone(win){const b=boss;boss=null;let pts=0;parts.push({ring:1,x:b.x,y:b.y,R:70,l:.45,m:.45,c:'#fff1e8'});
   if(win&&st==='play'){pts=3000+1000*b.k;addScore(pts,null,false);pops.push({x:b.x,y:b.y,txt:'+'+pts,l:1.6,c:'#ffec27'});for(let i=0;i<3;i++){const t=dropType();if(t)items.push({x:b.x+rr(-14,14),y:b.y+rr(-14,14),t:0,type:t})}}
