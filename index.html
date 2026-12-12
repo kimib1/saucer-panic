@@ -1798,8 +1798,6 @@ function drawStars(near){for(const s of stars){if((s.l===2)!==near)continue;if(n
   g.fillStyle=(heat?['#3a1418','#8a3a2a','#ffccaa']:['#2e2850','#6b6290','#fff1e8'])[s.l];
   g.fillRect(s.x|0,yy|0,warpK>2?Math.round(warpK*(s.l+1)):(s.l===2&&!RM?1:1),1)}}
 const HOLE=paint(26,26,(i,j)=>{const dx=i+.5-13,dy=j+.5-13,d=Math.hypot(dx,dy);if(d<9)return '#000000';if(d<10.2)return dith(i,j)>0?'#ffccaa':'#ffa300';if(d<11.6&&dith(i,j)>.1)return '#7e2553';return 0});
-function drawField(h){for(const[rd,n,sp,col]of[[h.F,96,-.35,'#6a4f8c'],[h.F*.62,66,.6,'#8f6fb0'],[h.F*.36,42,1.4,'#c45a8a']]){g.fillStyle=col;
-  for(let i=0;i<n;i+=2){const a=i/n*TAU+clk*sp;g.fillRect(Math.round(h.x+Math.cos(a)*rd),Math.round(h.y+Math.sin(a)*rd),1,1)}}}
 /* gravitational lensing: light passing a black hole is bent around it, so each pixel near the hole is re-drawn from
    where its light really started (beta = r - E^2/r, fading out by Rmax; inside the ring the view flips).
    The bending squeezes the background radially and stretches it around the hole, so a small strip of the source is
@@ -1830,9 +1828,6 @@ function drawDisk(h,front){drawDiskR(h.x,h.y,13*((h.R||10)/10),front,false)}
 const holeImg=(Rin,core,ring,glow)=>{const S=2*Rin+8,c=S/2;return paint(S,S,(i,j)=>{const d=Math.hypot(i+.5-c,j+.5-c);if(d<Rin-1)return core;if(d<Rin+.2)return dith(i,j)>0?ring[0]:ring[1];if(d<Rin+1.8&&dith(i,j)>.1)return glow;return 0})};
 const BHOLE=holeImg(20,'#000000',['#ffccaa','#ffa300'],'#7e2553'),BWHITE=holeImg(20,'#fff1e8',['#7fd0ff','#c2c3c7'],'#29adff');
 const GIANT=starImg(24,['#7e1020','#c8301a','#ff7a1a','#ffc070']),GIANTW=starImg(24,['#ffccaa','#fff1e8','#fff1e8','#fff1e8']);
-function drawBossField(b){if(b.phase!=='pull'&&b.phase!=='idle')return;const big=b.phase==='pull';
-  for(const o of big?[0,.33,.66]:[0]){const rad=b.R+(big?(1-((clk*.8+o)%1))*300:70+4*Math.sin(clk*2)),n=Math.max(20,rad*1.2|0);g.fillStyle=big?(rad<90?'#c45a8a':'#5a3f7a'):'#3d2a5c';
-    for(let i=0;i<n;i+=2){const a=i/n*TAU+clk*.5,x=Math.round(b.x+Math.cos(a)*rad),y=Math.round(b.y+Math.sin(a)*rad);if(x>=0&&x<W&&y>=0&&y<H)g.fillRect(x,y,1,1)}}}
 function drawBoss(b){
   if(b.phase==='star'){const k=b.pt/1.6,img=k>.65&&(clk*14|0)%2?GIANTW:GIANT;
     for(let i=0;i<40;i++){const a=R()*TAU,rd=24+rr(0,4+k*10);g.fillStyle=pick(['#ff7a1a','#c8301a','#ffc070']);g.fillRect(Math.round(b.x+Math.cos(a)*rd),Math.round(b.y+Math.sin(a)*rd),1,1)}
@@ -2032,8 +2027,6 @@ function draw(){
   drawVoid();if(voidK<1){g.globalAlpha=1-voidK;drawStars(false);drawBG();drawStars(true);g.globalAlpha=1}
   for(const h of haz)if(h.type==='dwarf'){g.drawImage(h.img,Math.round(h.x-h.img.width/2),Math.round(h.y-h.img.height/2));
     if(h.vols)for(const v of h.vols)drawVolcano(h,v)}
-  for(const h of haz)if(h.type==='hole')drawField(h);
-  if(boss)drawBossField(boss);
   for(const it of items){const I=ITEM[it.type],x=Math.round(it.x),y=Math.round(it.y+Math.sin(it.t*5)*2);
     g.fillStyle=(it.t*6|0)%2?'#fff1e8':I.col;g.fillRect(x-6,y-6,13,13);g.fillStyle='#140c22';g.fillRect(x-5,y-5,11,11);
     g.drawImage(I.img,x-(I.img.width>>1),y-(I.img.height>>1))}
