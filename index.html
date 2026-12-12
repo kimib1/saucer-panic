@@ -517,14 +517,14 @@ const SUPDEF=[['nova','Supernova','#ffec27','Swell up and explode, vaporizing ev
   ['z618','Zorp 618','#ff77a8','Shrink and turn into an invincible, all-consuming supermassive black hole for 6s (moves much slower).']];
 const SUPKEYS=SUPDEF.map(d=>d[0]);
 const mySuper=i=>{const id=store.get(i?'sp-sup2':'sp-sup','nova');return SUPKEYS.includes(id)?id:'nova'};
-let timeScale=1,timeFocus=null,tdT=0,tdM=22,tdRoll=22;
+let timeScale=1,timeFocus=null,tdT=0,tdM=22,tdRoll=55;
 const mkP=(id,y)=>({id,x:48,y,vx:0,vy:0,inv:2,cool:0,shield:0,tri:0,anti:0,rocket:0,cash:0,buddy:0,robot:0,tbig:0,tlas:0,slow:0,pushCd:0,role:'',bot:null,bT:0,bi:0,heartT:0,lives:3,dead:0,bal:null,ep:1,nick:'',left:0,stun:0,it:0,frz:0,ship:'saucer',superId:'nova',chg:0,chgLock:0,beam:0,beamM:0,beamHit:0,beamB:0,sup:'',supT:0,supM:0,supCd:0,supHit:0,pts:0,wins:0,combo:0,comboT:0,out:0,crown:0,ksx:0,ksy:0});
 const duo=()=>PS.length>1,pTag=p=>p&&p.ai?(vs==='guard'?(p.role==='vip'?'VIP':'BOT'):'BOT'):`P${p.id+1}`;
 function eachP(fn){for(const p of PS){if(p.dead)continue;P=p;fn(p)}P=PS[0]}
 const tgt=()=>{const a=PS.filter(p=>!p.dead);return a.length?pick(a):PS[0]};
 /* revive pressure: the longer a downed partner waits, the harder the game gets (1x up to 3.5x) */
 const gk=()=>Math.max(0,...PS.map(p=>p.bal?cl(p.bal.t/BPOP,0,1):0)),grief=()=>1+2.5*gk();
-function reset(lv=1){P=mkP(0,H/2);P.ship=myShip(0);P.superId=mySuper(0);PS=[P];timeScale=1;timeFocus=null;tdT=0;tdM=22;tdRoll=rr(18,28);cw=[];rocks=[];shots=[];parts=[];pops=[];items=[];haz=[];warn=null;
+function reset(lv=1){P=mkP(0,H/2);P.ship=myShip(0);P.superId=mySuper(0);PS=[P];timeScale=1;timeFocus=null;tdT=0;tdM=22;tdRoll=rr(45,65);cw=[];rocks=[];shots=[];parts=[];pops=[];items=[];haz=[];warn=null;
   dpT=4;stT=2.5;puT=3;bhT=3;coT=2;runT=0;evN={belt:0,nova:0,void:0};aimT=2;mines=[];score=0;level=lv;lvlT=0;spawnT=1.2;evt=null;boss=null;shake=0;flash=0;banner={t:0,txt:'',sub:''}}
 const newRock=(size,x,y,vx,vy,hot)=>({size,x,y,vx,vy,hot,hp:SZ[size].hp,R:SZ[size].R,v:R()*3|0,a:R()*TAU,spin:rr(-3,3)*(size?.7:1),hit:0});
 const hitP=(x,y,rad)=>{const dx=x-P.x,dy=y-P.y-2.5;if((dx/(10+rad))**2+(dy/(3.5+rad))**2<1)return true;return Math.hypot(x-P.x,y-P.y+3)<5.5+rad};
@@ -863,8 +863,8 @@ function pulse(h,dt,live){
 function update(dt){
   const live=st==='play';
   if(live&&!vs){
-    if(tdT>0){tdT=Math.max(0,tdT-dt);if(tdT<=0){timeScale=1;timeFocus=null}}
-    else if(evt!=='void'&&(tdRoll-=dt)<=0){tdRoll=rr(18,28);if(R()<.11)startTimeDilation(22)}
+    if(tdT>0){tdT=Math.max(0,tdT-dt);if(tdT<=0){timeScale=1;timeFocus=null;tdRoll=rr(55,80)}}
+    else if(evt!=='void'&&(tdRoll-=dt)<=0){tdRoll=rr(35,50);if(R()<.04)startTimeDilation(22)}
   }
   timeScale=live&&!vs?calcTimeScale():1;
   const wdt=dt*timeScale;
