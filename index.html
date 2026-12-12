@@ -968,7 +968,7 @@ function superTick(p,dt){if(!p.sup)return;p.supT-=dt;
       for(const m of mines){const d=pull(m,6000);if(d<R0+6)m.dead=1}
       for(const m of magma){if(m.dead)continue;const d=pull(m,7500);if(d<R0+m.R)m.dead=1}
       for(const it of items){const dx=p.x-it.x,dy=p.y-it.y,d=Math.hypot(dx,dy);if(d<F&&d>1){const v=95*(1-d/F);it.x+=dx/d*v*dt;it.y+=dy/d*v*dt}}
-      for(const s of shots)if(!s.dead)bend(s,p.x,p.y,1.4e6,150,dt);
+      for(const s of shots)if(!s.dead)bend(s,p.x,p.y,1.4e6,150,dt*timeScale);
       if(boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade'&&Math.hypot(boss.x-p.x,boss.y-p.y)<R0+boss.R+8){if((p.supHit-=dt)<=0){p.supHit=.15;bossHurt(3,(boss.x+p.x)/2,(boss.y+p.y)/2,true)}}
       if(R()<.7){const a=R()*TAU,rd=F*rr(.35,.95),v=rr(35,65);parts.push({x:p.x+Math.cos(a)*rd,y:p.y+Math.sin(a)*rd,vx:-Math.sin(a)*v,vy:Math.cos(a)*v,l:rr(.6,1.2),m:1.2,c:pick(['#83769c','#c45a8a','#7e2553','#fff1e8']),s:1})}
       P=prevP}
@@ -1393,10 +1393,10 @@ function update(dt){
     if(R()<.65*timeScale)parts.push({x:m.x+rr(-1,1),y:m.y+rr(-1,1),vx:-m.vx*.12+rr(-8,8),vy:-m.vy*.12+rr(-8,8),l:rr(.14,.28),m:.28,c:pick(['#ffec27','#ffa300','#ff3b1a','#7e1020']),s:R()<.35?2:1});
     if(m.life<=0||m.x<-20||m.x>W+20||m.y<-20||m.y>H+20){m.dead=1;continue}
     if(live&&!wallMode())eachP(()=>{if(!m.dead&&P.inv<=0&&hitP(m.x,m.y,m.R*.95)){m.dead=1;sparks(m.x,m.y);playerHit()}})}
-  for(const s of shots){P=s.o||PS[0];s.x+=s.vx*dt;s.y+=s.vy*dt;if(tw('inf')){if(s.y<-4)s.y+=H+8;else if(s.y>H+4)s.y-=H+8}if(s.x>W+8||s.x<-8||s.y<-8||s.y>H+8)s.dead=1;
-    if((s.life=(s.life||0)+dt)>3.5)s.dead=1;
-    if(s.g){s.g=0;parts.push({x:s.x,y:s.y,vx:0,vy:0,l:.35,m:.35,c:s.rk?'#ffa300':s.bd?'#ff77a8':s.t?'#ffec27':PCOL[s.o?s.o.id:0],s:1,nod:1,ng:1})}
-    if(s.rk&&R()<.8)parts.push({x:s.x-3,y:s.y+rr(-1,1),vx:-rr(10,30),vy:rr(-6,6),l:rr(.12,.25),m:.25,c:pick(['#ffa300','#ffec27','#ff004d']),s:1});
+  for(const s of shots){P=s.o||PS[0];s.x+=s.vx*wdt;s.y+=s.vy*wdt;if(tw('inf')){if(s.y<-4)s.y+=H+8;else if(s.y>H+4)s.y-=H+8}if(s.x>W+8||s.x<-8||s.y<-8||s.y>H+8)s.dead=1;
+    if((s.life=(s.life||0)+wdt)>3.5)s.dead=1;
+    if(s.g){s.g=0;if(R()<timeScale)parts.push({x:s.x,y:s.y,vx:0,vy:0,l:.35,m:.35,c:s.rk?'#ffa300':s.bd?'#ff77a8':s.t?'#ffec27':PCOL[s.o?s.o.id:0],s:1,nod:1,ng:1})}
+    if(s.rk&&R()<.8*timeScale)parts.push({x:s.x-3,y:s.y+rr(-1,1),vx:-rr(10,30),vy:rr(-6,6),l:rr(.12,.25),m:.25,c:pick(['#ffa300','#ffec27','#ff004d']),s:1});
     for(const r of rocks){if(r.dead||s.dead||r.ball||r.ally)continue;
       if(Math.hypot(s.x-r.x,s.y-r.y)<r.R+(s.rk?2.5:1.5)){s.dead=1;if(s.rk){rocketBlast(s.x,s.y,!!s.sup);break}r.hp--;r.hit=.07;sparks(s.x,s.y);if(r.hp<=0)destroy(r,true,!!s.sup);else sfx.tink()}}
     for(const m of magma){if(m.dead||s.dead)continue;
