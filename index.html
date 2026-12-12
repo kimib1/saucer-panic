@@ -145,6 +145,8 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
 .heatchip{color:#ff7a1a}
 .screen.hot{box-shadow:0 0 0 3px #ff7a1a,0 0 28px #ff4d1a66}
 .hb[aria-pressed=true]{border-color:#ff7a1a;color:#ff7a1a}
+.cb[aria-pressed=true]{border-color:#7fd0ff;color:#7fd0ff}
+.cb[aria-pressed=false]{opacity:.72}
 .ib .lb{display:none}
 @media (min-width:1500px){.ib .lb{display:inline}}
 .only-touch{display:none}
@@ -181,7 +183,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
         <h2>READY, ZORP?</h2>
         <p class="intro">An asteroid storm is heading straight for your saucer. Dodge it, blast it, survive.</p>
         <div class="brow"><button class="btn blink" id="go">PRESS START</button><button class="btn alt" id="botBtn">VS BOT</button><button class="btn alt" id="duoBtn">2 PLAYERS</button><button class="btn alt" id="partyBtn">PARTY</button><button class="btn alt" id="custom">CUSTOM GAME</button><button class="btn alt" id="lb1">LEADERBOARD</button><button class="btn alt" id="passBtn">SPACE PASS</button></div>
-        <div class="warp">Warp to level <button class="wb" data-lv="5">5</button><button class="wb" data-lv="10">10</button><button class="wb" data-lv="15">15</button><button class="wb" data-lv="20">20</button><button class="wb" data-lv="25">25</button><button class="wb" data-lv="30">30</button><button class="wb" data-lv="35">35</button><button class="wb" data-lv="50">50</button><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button></div>
+        <div class="warp">Warp to level <button class="wb" data-lv="5">5</button><button class="wb" data-lv="10">10</button><button class="wb" data-lv="15">15</button><button class="wb" data-lv="20">20</button><button class="wb" data-lv="25">25</button><button class="wb" data-lv="30">30</button><button class="wb" data-lv="35">35</button><button class="wb" data-lv="50">50</button><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
         <p class="keys"><span class="only-kb">Arrows/WASD fly · Space fire · Laser button (E / Shift / Right-Click): tap for Laser Burst (1 orb), hold 1.4s at 5 orbs for SUPER! · P pause · N skip · M sound · F full screen. 2P: P1 arrows + / (Laser: Shift or .), P2 WASD + T (Laser: E)</span><span class="only-touch">Drag one finger to fly · second finger fires · third finger: tap for Laser Burst (1 orb), hold 1.4s at 5 orbs for SUPER!</span></p>
       </div>
       <div class="ov hide" id="ovPause">
@@ -237,7 +239,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
         <p class="pnote" id="pnote" hidden></p>
         <p class="pnote" id="passNote" hidden></p>
         <div class="brow"><button class="btn" id="again">PLAY AGAIN</button><button class="btn alt" id="lb2">LEADERBOARD</button><button class="btn alt" id="custom2">CUSTOM GAME</button><button class="btn alt" id="normal" hidden>NORMAL GAME</button><button class="btn alt" id="modes2" hidden>2P MODES</button><button class="btn alt" id="toTitle">TITLE SCREEN</button></div>
-        <div class="warp" id="overWarp">Warp to level <button class="wb" data-lv="5">5</button><button class="wb" data-lv="10">10</button><button class="wb" data-lv="15">15</button><button class="wb" data-lv="20">20</button><button class="wb" data-lv="25">25</button><button class="wb" data-lv="30">30</button><button class="wb" data-lv="35">35</button><button class="wb" data-lv="50">50</button><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button></div>
+        <div class="warp" id="overWarp">Warp to level <button class="wb" data-lv="5">5</button><button class="wb" data-lv="10">10</button><button class="wb" data-lv="15">15</button><button class="wb" data-lv="20">20</button><button class="wb" data-lv="25">25</button><button class="wb" data-lv="30">30</button><button class="wb" data-lv="35">35</button><button class="wb" data-lv="50">50</button><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
       </div>
     </div>
     <div class="cpanel hide" id="ovCustom" role="dialog" aria-labelledby="ctitle">
@@ -509,7 +511,7 @@ let st='title',P,PS=[],rocks=[],shots=[],magma=[],parts=[],pops=[],items=[],haz=
 let hi=store.get('sp-hi',0),hi2=store.get('sp-hi2',0);
 const stars=Array.from({length:90},(_,i)=>({x:R()*W,y:R()*H,l:i%3,tw:R()*6}));
 const HEAT_P=.03,BGD=1.6;
-let bgA={kind:'saturn',x:250,y:46},bgB=null,bgT=0,warpK=1,heat=false,forceHeat=false;const hm=()=>heat?2:1;
+let bgA={kind:'saturn',x:250,y:46},bgB=null,bgT=0,warpK=1,heat=false,forceHeat=false,cutsceneOn=store.get('sp-cutscene',true);const hm=()=>heat?2:1;
 const keys={};let ptr=null;
 const k2=(a,b)=>keys[a]||keys[b]?1:0;
 
@@ -1747,7 +1749,7 @@ function begin(m,lv=1,v=null){passNote({txt:''});if(st!=='title'&&st!=='over'&&s
     rollBG(!ev&&!vs,false);st='play';
     banner=heat?{t:3,txt:'HEAT RUSH!',sub:'Double danger, double points'}:c?{t:2.6,txt:'CUSTOM GAME',sub:PS.length>1?'P1 arrows+/ · P2 WASD+T':ntw?`${ntw} twist${ntw>1?'s':''} on. Have fun!`:'Just fun. Have at it!'}:{t:2.6,txt:'LEVEL '+lv,sub:NEWS[lv]||(hasBot?`Arrows/WASD + Space · Teammate: BOT (${BOT_NM[botMode]})`:two?'P1 arrows+/ · P2 WASD+T':m==='party'?`${PS.length} players · party ${net.code}`:'')};
     if(vs)vsSetup();else if(ev)startEvent(ev,true);show(null);musicStart();if(heat)tone(200,900,.6,'sawtooth',.08);else if(!ev)sfx.level()};
-  if(!vs&&m!=='party'&&lv===1){rollBG(!ev&&!vs,true);INTRO.start(launchPlay)}else launchPlay()}
+  if(cutsceneOn&&!c&&!vs&&m!=='party'&&lv===1){rollBG(!ev&&!vs,true);INTRO.start(launchPlay)}else launchPlay()}
 function skip(){if(st==='play'&&mode!=='party'&&!vs&&PS.some(p=>!p.dead)&&!cust()){ranked=false;levelUp()}}
 function gameOver(){if(mode==='party'&&net){partyOver();return}if(vs){passNote(addXP(2000));vsOverScreen();return}passNote(addXP(score));st='over';const sc=Math.floor(score),c=cust(),two=duo(),best=two?hi2:hi,nh=!c&&sc>best;if(nh){if(two){hi2=sc;store.set('sp-hi2',hi2)}else{hi=sc;store.set('sp-hi',hi)}}
   $('final').textContent=c?`Score ${pad(sc)} · Survived ${fmtT(runT)}`:`${two?'Team score':'Score'} ${pad(sc)} · Best ${pad(Math.max(best,sc))} · Reached level ${level}`;$('newhi').hidden=!nh;
@@ -1813,6 +1815,9 @@ $('go').addEventListener('click',()=>begin('normal',1));$('botBtn').addEventList
 for(const b of document.querySelectorAll('.wb[data-lv]'))b.addEventListener('click',()=>begin(mode==='duo'&&st==='over'?'duo':'normal',+b.dataset.lv));
 for(const b of document.querySelectorAll('.hb'))b.addEventListener('click',()=>{forceHeat=!forceHeat;
   for(const x of document.querySelectorAll('.hb')){x.textContent='HEAT RUSH: '+(forceHeat?'ALWAYS':'RANDOM');x.setAttribute('aria-pressed',String(forceHeat))}});
+const syncCutsceneUI=()=>{for(const x of document.querySelectorAll('.cb')){x.textContent='CUTSCENE: '+(cutsceneOn?'ON':'OFF');x.setAttribute('aria-pressed',String(cutsceneOn))}};
+syncCutsceneUI();
+for(const b of document.querySelectorAll('.cb'))b.addEventListener('click',()=>{cutsceneOn=!cutsceneOn;store.set('sp-cutscene',cutsceneOn);syncCutsceneUI()});
 const chip=(g2,k,label,on,desc,col)=>`<label class="chip${desc?' big':''}"${col?` style="--c:${col}"`:''}><input type="checkbox" data-g="${g2}" data-k="${k}"${on?' checked':''}><span>${label}${desc?`<small>${desc}</small>`:''}</span></label>`;
 const seg=(name,opts,val,label)=>`<div class="seg" role="radiogroup" aria-label="${label}">${opts.map(([l],i)=>`<label><input type="radio" name="${name}" value="${i}"${i===val?' checked':''}><span>${l}</span></label>`).join('')}</div>`;
 const slider=(g2,k,label,opts)=>{const v=cfg[g2][k]??2,o=opts[v]||opts[2];return `<label class="sl"><span>${label}</span><input type="range" min="0" max="${opts.length-1}" step="1" value="${v}" data-g="${g2}" data-k="${k}" aria-valuetext="${o[0]}"><output>${o[0]}</output></label>`};
