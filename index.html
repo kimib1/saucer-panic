@@ -668,7 +668,7 @@ function initDwarfMask(h){
   let tot=0;
   for(let my=0;my<mh;my++)for(let mx=0;mx<mw;mx++){
     const dx=mx*2+1-S/2,dy=my*2+1-S/2;
-    if(Math.hypot(dx,dy)<=h.R){mask[my*mw+mx]=1;tot++}
+    if(Math.hypot(dx,dy)<=h.R+1.2){mask[my*mw+mx]=1;tot++}
   }
   h.mask=mask;h.mw=mw;h.mh=mh;h.tot=tot;h.rem=tot;h.spots=[];
 }
@@ -741,23 +741,19 @@ function dwarfCarveGamma(h,bx0,by,halfH,sink,dt){
   const sliceCols=Math.max(2,Math.ceil(195*dt/2)),endMx=Math.min(h.mw-1,minMx+sliceCols);
   let carved=0,spX=0,spY=0;
   c.save();
+  c.globalCompositeOperation='destination-out';
   for(let mx=minMx;mx<=endMx;mx++){
     const wx=h.x-S/2+mx*2+1;
     if(wx<bx0-2||wx>maxX+2)continue;
     const[cy,ch]=beamSpan(wx);
+    /* Cleanly erase the entire vertical beam span in this column (including any outer rim pixels — zero ghost outline!) */
+    const yTop=Math.max(0,Math.floor(cy-ch-3-(h.y-S/2)));
+    const yBot=Math.min(S,Math.ceil(cy+ch+3-(h.y-S/2)));
+    if(yBot>yTop)c.fillRect(mx*2-1,yTop,4,yBot-yTop);
     for(let my=0;my<h.mh;my++){
       const idx=my*h.mw+mx;if(!h.mask[idx])continue;
       const wy=h.y-S/2+my*2+1;
-      if(Math.abs(wy-cy)<=ch+2){
-        h.mask[idx]=0;h.rem--;carved++;spX=wx;spY=wy;
-        const px=mx*2,py=my*2;
-        /* Vaporize ONLY the touched cell + scorch molten rim around the newly exposed cut edge */
-        c.globalCompositeOperation='source-atop';
-        c.fillStyle='#ff004d';c.fillRect(px-2,py-2,6,6);
-        c.fillStyle='#ffec27';c.fillRect(px-1,py-1,4,4);
-        c.globalCompositeOperation='destination-out';
-        c.fillRect(px,py,2,2);
-      }
+      if(Math.abs(wy-cy)<=ch+3){h.mask[idx]=0;h.rem--;carved++;spX=wx;spY=wy}
     }
   }
   c.restore();
