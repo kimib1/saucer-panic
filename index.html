@@ -1940,7 +1940,7 @@ function updateNebulas(dt,live){
       if(pl.dead||pl.left||(pl.orbs||0)>=5)continue;
       let inside=null;
       for(const nb of nebulas)if(!nb.dead&&nebulaContains(nb,pl.x,pl.y,8)){inside=nb;break}
-      addOrb(pl,(inside?.36:.13)*dt);
+      addOrb(pl,(inside?.14:.045)*dt);
       if(inside&&R()<.45&&inside.lobes.length){
         const lb=pick(inside.lobes),wx=inside.x+lb.ox,wy=inside.y+lb.oy,dx=pl.x-wx,dy=pl.y-wy,d=Math.hypot(dx,dy)||1;
         parts.push({x:wx,y:wy,vx:dx/d*65,vy:dy/d*65,l:cl(d/65,.12,.38),m:.38,c:pick(['#d66bff','#7fd0ff','#ffec27','#fff1e8']),s:1,nod:1});
