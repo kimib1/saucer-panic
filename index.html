@@ -1341,7 +1341,8 @@ function drawKilonovas(){
   }
 }
 /* Real spacetime gravitational-wave lensing effect propagating in waves across the entire screen!
-   Applies spin-2 quadrupole strain distortion h(r,theta) ~ A/sqrt(r) * sin(pi*u)*exp(-u^2) * (0.68 + 0.32*cos(2*(theta-phi))) */
+   General Relativity is strictly achromatic (all wavelengths bend identically — no rainbow/colored glow!):
+   applies pure spin-2 quadrupole strain distortion h(r,theta) ~ A/sqrt(r) * sin(pi*u)*exp(-u^2) * (0.72 + 0.28*cos(2*(theta-phi))) */
 function drawGWWaves(){
   const active=gwWaves.filter(w=>w.r>0&&w.r-w.w*1.9<w.maxR);
   if(!active.length)return;
@@ -1352,14 +1353,14 @@ function drawGWWaves(){
     const w=active[wi];
     const cx=w.x+shX,cy=w.y+shY,R0=w.r,hw=w.w,rIn=Math.max(2,R0-hw*1.9),rOut=R0+hw*1.9;
     const rIn2=rIn*rIn,rOut2=rOut*rOut;
-    /* 1/sqrt(r) 2D wave amplitude decay — stays bold and unmistakable all the way across the screen! */
+    /* 1/sqrt(r) 2D wave amplitude decay — stays unmistakable across the screen via pure spacetime warping */
     const distFade=cl(Math.sqrt(72/(R0+36)),.42,1)*cl(1-(R0/w.maxR)*.52,.38,1);
     const amp=w.amp*distFade;
     if(amp<.45)continue;
     const c2p=Math.cos(2*w.phi),s2p=Math.sin(2*w.phi);
     const x0=Math.max(0,Math.floor(cx-rOut)),x1=Math.min(W-1,Math.ceil(cx+rOut));
     const y0=Math.max(0,Math.floor(cy-rOut)),y1=Math.min(H-1,Math.ceil(cy+rOut));
-    const shimmer=w.bh?68:42,caust=w.bh?42:22;
+    const magK=w.bh?.30:.20,glintK=w.bh?9:5;
     for(let y=y0;y<=y1;y++){
       const dy=y-cy,dy2=dy*dy;
       for(let x=x0;x<=x1;x++){
@@ -1377,16 +1378,13 @@ function drawGWWaves(){
         const dispT=amp*.28*env*Math.cos(u*Math.PI)*q2;
         const ddx=ux*dispR-uy*dispT,ddy=uy*dispR+ux*dispT;
         const sx=cl(Math.round(x-ddx),0,W-1),sy=cl(Math.round(y-ddy),0,H-1);
-        /* Chromatic gravitational redshift/blueshift along the wavefront */
-        const sxR=cl(Math.round(x-ddx*1.22),0,W-1),syR=cl(Math.round(y-ddy*1.22),0,H-1);
-        const sxB=cl(Math.round(x-ddx*.78),0,W-1),syB=cl(Math.round(y-ddy*.78),0,H-1);
-        const si=(sy*W+sx)*4,siR=(syR*W+sxR)*4,siB=(syB*W+sxB)*4,oi=(y*W+x)*4;
-        /* Refractive spacetime crest & bright Einstein caustic ripple */
-        const absW=Math.abs(wave),crest=env*absW*quad*distFade*shimmer;
-        const rim=Math.pow(env*absW,2.6)*quad*distFade*caust;
-        od[oi]=Math.min(255,sd[siR]+(w.bh?crest*.95+rim:crest*.45+rim*.65));
-        od[oi+1]=Math.min(255,sd[si+1]+(w.bh?crest*.55+rim*.75:crest*.88+rim*.95));
-        od[oi+2]=Math.min(255,sd[siB+2]+crest*1.45+rim*1.25);
+        const si=(sy*W+sx)*4,oi=(y*W+x)*4;
+        /* Purely achromatic lensing magnification (equal R=G=B, zero color tint or rainbow split!) */
+        const mg=cl(1+env*wave*quad*distFade*magK,.78,1.38);
+        const sheen=Math.pow(env*Math.abs(wave),3)*quad*distFade*glintK;
+        od[oi]=Math.min(255,sd[si]*mg+sheen);
+        od[oi+1]=Math.min(255,sd[si+1]*mg+sheen);
+        od[oi+2]=Math.min(255,sd[si+2]*mg+sheen);
         od[oi+3]=255;
       }
     }
