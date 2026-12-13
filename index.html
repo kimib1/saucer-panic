@@ -696,7 +696,173 @@ function dwarfPruneVolcs(h){
     if(!dwarfSolid(h,bx,by))hitVolcano(h,v,99,true);
   }
 }
-function dwarfCarveCircle(h,lx,ly,rad){
+function dwarfComps(grid,mw,mh){
+  const N=mw*mh,vis=new Uint8Array(N),q=new Int32Array(N),comps=[];
+  for(let i=0;i<N;i++){
+    if(!grid[i]||vis[i])continue;
+    let hd=0,tl=0,sx=0,sy=0,minX=mw,maxX=0,minY=mh,maxY=0;
+    const cells=[];
+    vis[i]=1;q[tl++]=i;
+    while(hd<tl){
+      const u=q[hd++],ux=u%mw,uy=(u/mw)|0;
+      cells.push(u);sx+=ux;sy+=uy;
+      if(ux<minX)minX=ux;if(ux>maxX)maxX=ux;
+      if(uy<minY)minY=uy;if(uy>maxY)maxY=uy;
+      if(ux>0&&grid[u-1]&&!vis[u-1]){vis[u-1]=1;q[tl++]=u-1}
+      if(ux+1<mw&&grid[u+1]&&!vis[u+1]){vis[u+1]=1;q[tl++]=u+1}
+      if(uy>0&&grid[u-mw]&&!vis[u-mw]){vis[u-mw]=1;q[tl++]=u-mw}
+      if(uy+1<mh&&grid[u+mw]&&!vis[u+mw]){vis[u+mw]=1;q[tl++]=u+mw}
+    }
+    const n=cells.length;
+    comps.push({cells,n,cx:(sx/n)*2+1,cy:(sy/n)*2+1,minX,maxX,minY,maxY,bw:maxX-minX+1,bh:maxY-minY+1});
+  }
+  return comps;
+}
+/* Tiny-bit detector for carved dwarf planets: finds leftover 1-cell specks/needles, disconnected tiny fragments,
+   thin rim slivers, and fragile 2-cell dangling nubs, erases them cleanly (zero outline), and converts them into
+   planet-colored chipped-off asteroids! */
+function dwarfCheckBits(h,allowSpawn=true){
+  if(!h.mask||h.dead||h.rem<=0)return 0;
+  const mw=h.mw,mh=h.mh,N=mw*mh,mask=h.mask,pal=h.pal||DWT[0],S=h.img.width;
+  const sq2=new Uint8Array(N),thinMask=new Uint8Array(N);
+  const removed=[],pending=[],dust=[];
+  /* Phase 1: fast O(N) 2x2 morphological opening (2 passes) — strips 1-cell-thin specks, jagged cusps & 2px bridges */
+  for(let pass=0;pass<2;pass++){
+    sq2.fill(0);
+    for(let my=0;my<mh-1;my++){
+      const row=my*mw,nxt=row+mw;
+      for(let mx=0;mx<mw-1;mx++)if(mask[row+mx]&&mask[row+mx+1]&&mask[nxt+mx]&&mask[nxt+mx+1])sq2[row+mx]=1;
+    }
+    let any=0;
+    for(let my=0;my<mh;my++){
+      const row=my*mw;
+      for(let mx=0;mx<mw;mx++){
+        const idx=row+mx;if(!mask[idx])continue;
+        if(sq2[idx]||(mx>0&&sq2[idx-1])||(my>0&&sq2[idx-mw])||(mx>0&&my>0&&sq2[idx-mw-1]))continue;
+        mask[idx]=0;h.rem--;thinMask[idx]=1;removed.push(idx);any=1;
+      }
+    }
+    if(!any)break;
+  }
+  const thinComps=dwarfComps(thinMask,mw,mh);
+  for(const tc of thinComps){
+    if(tc.n>=4)pending.push({lx:tc.cx,ly:tc.cy,n:tc.n});
+    else dust.push({lx:tc.cx,ly:tc.cy});
+  }
+  /* Phase 2: 4-connected components — detect floating tiny bits, thin leftover slivers & small broken-off pieces */
+  const queueComp=cp=>{
+    if(cp.n<2){dust.push({lx:cp.cx,ly:cp.cy});return}
+    if(cp.n>=48&&Math.max(cp.bw,cp.bh)>=12){
+      /* Long thin sliver: split cleanly into 2 chipped asteroids along its longer axis */
+      const horiz=cp.bw>=cp.bh,mid=horiz?(cp.minX+cp.maxX)*.5:(cp.minY+cp.maxY)*.5;
+      let sx1=0,sy1=0,c1=0,sx2=0,sy2=0,c2=0;
+      for(const u of cp.cells){
+        const ux=u%mw,uy=(u/mw)|0;
+        if((horiz?ux:uy)<=mid){sx1+=ux;sy1+=uy;c1++}else{sx2+=ux;sy2+=uy;c2++}
+      }
+      if(c1)pending.push({lx:(sx1/c1)*2+1,ly:(sy1/c1)*2+1,n:c1});
+      if(c2)pending.push({lx:(sx2/c2)*2+1,ly:(sy2/c2)*2+1,n:c2});
+    }else pending.push({lx:cp.cx,ly:cp.cy,n:cp.n});
+  };
+  const stripTiny=()=>{
+    const comps=dwarfComps(mask,mw,mh);
+    if(!comps.length)return 0;
+    let maxN=0;for(const cp of comps)if(cp.n>maxN)maxN=cp.n;
+    let dropped=0;
+    for(const cp of comps){
+      const tinyArea=cp.n<=80;
+      const thinSliver=Math.min(cp.bw,cp.bh)<=5&&cp.n<=150;
+      const smallPiece=comps.length>1&&cp.n<maxN&&cp.n<=Math.min(130,h.tot*.08);
+      if(tinyArea||thinSliver||smallPiece){
+        for(const idx of cp.cells){mask[idx]=0;h.rem--;removed.push(idx)}
+        dropped+=cp.n;queueComp(cp);
+      }
+    }
+    return dropped;
+  };
+  stripTiny();
+  /* Phase 3: fast O(N) 3x3 bridge-snap check — catches small dangling chunks hanging by a fragile 2-cell (4px) neck */
+  if(h.rem>0){
+    sq2.fill(0);
+    for(let my=0;my<mh-1;my++){
+      const row=my*mw,nxt=row+mw;
+      for(let mx=0;mx<mw-1;mx++)if(mask[row+mx]&&mask[row+mx+1]&&mask[nxt+mx]&&mask[nxt+mx+1])sq2[row+mx]=1;
+    }
+    const core=new Uint8Array(N);
+    for(let my=0;my<mh-2;my++){
+      const row=my*mw,nxt=row+mw;
+      for(let mx=0;mx<mw-2;mx++){
+        if(sq2[row+mx]&&sq2[row+mx+1]&&sq2[nxt+mx]&&sq2[nxt+mx+1]){
+          for(let dy=0;dy<3;dy++){const r2=(my+dy)*mw+mx;core[r2]=core[r2+1]=core[r2+2]=1}
+        }
+      }
+    }
+    const cComps=dwarfComps(core,mw,mh);
+    if(cComps.length>1){
+      let maxC=0;for(const cp of cComps)if(cp.n>maxC)maxC=cp.n;
+      let snapped=false;
+      for(const cp of cComps){
+        if(cp.n<maxC&&cp.n<=65){
+          const kill=new Uint8Array(N),q=[];
+          for(const idx of cp.cells){kill[idx]=1;q.push(idx)}
+          while(q.length){
+            const u=q.pop(),ux=u%mw,uy=(u/mw)|0;
+            if(ux>0&&mask[u-1]&&!core[u-1]&&!kill[u-1]){kill[u-1]=1;q.push(u-1)}
+            if(ux+1<mw&&mask[u+1]&&!core[u+1]&&!kill[u+1]){kill[u+1]=1;q.push(u+1)}
+            if(uy>0&&mask[u-mw]&&!core[u-mw]&&!kill[u-mw]){kill[u-mw]=1;q.push(u-mw)}
+            if(uy+1<mh&&mask[u+mw]&&!core[u+mw]&&!kill[u+mw]){kill[u+mw]=1;q.push(u+mw)}
+          }
+          let cnt=0;
+          for(let i=0;i<N;i++)if(kill[i]){mask[i]=0;h.rem--;removed.push(i);cnt++}
+          if(cnt>=2)pending.push({lx:cp.cx,ly:cp.cy,n:cnt});
+          snapped=true;
+        }
+      }
+      if(snapped)stripTiny();
+    }
+  }
+  if(!removed.length)return 0;
+  /* Cleanly erase every removed bit from h.img (padding 1px into empty neighbors so zero ghost outline remains!) */
+  const c=h.img.getContext('2d');
+  c.save();c.globalCompositeOperation='destination-out';
+  for(const idx of removed){
+    const mx=idx%mw,my=(idx/mw)|0;
+    const x0=mx*2-(mx>0&&mask[idx-1]?0:1),x1=mx*2+2+(mx+1<mw&&mask[idx+1]?0:1);
+    const y0=my*2-(my>0&&mask[idx-mw]?0:1),y1=my*2+2+(my+1<mh&&mask[idx+mw]?0:1);
+    c.fillRect(x0,y0,x1-x0,y1-y0);
+  }
+  c.restore();
+  /* Merge tightly clustered spawn points (<9px apart) so jagged breaks don't stack overlapping asteroids */
+  const merged=[];
+  for(const s of pending){
+    let hit=null;
+    for(const m of merged)if(Math.hypot(m.lx-s.lx,m.ly-s.ly)<9){hit=m;break}
+    if(hit){const tot=hit.n+s.n;hit.lx=(hit.lx*hit.n+s.lx*s.n)/tot;hit.ly=(hit.ly*hit.n+s.ly*s.n)/tot;hit.n=tot}
+    else merged.push({lx:s.lx,ly:s.ly,n:s.n});
+  }
+  merged.sort((a,b)=>b.n-a.n);
+  const canSpawn=allowSpawn&&(!net||net.role!=='guest')&&!h.dead;
+  let spawned=0;
+  for(const s of merged.slice(0,4)){
+    const wx=h.x-S/2+s.lx,wy=h.y-S/2+s.ly;
+    const dx=wx-h.x,dy=wy-h.y,d=Math.hypot(dx,dy)||1,nx=dx/d,ny=dy/d;
+    if(canSpawn&&rocks.length<95){
+      const side=Math.abs(ny)>.22?Math.sign(ny):(R()<.5?-1:1);
+      const nr=newRock(0,wx,wy,h.vx+nx*rr(14,32)+rr(-8,8),side*rr(26,50)+rr(-8,8),false);
+      nr.dwPal=Math.max(0,DWT.indexOf(pal));nr.calveSrc=h;nr.calveT=.85;nr.calveShotInv=.35;
+      rocks.push(nr);spawned++;
+    }
+    parts.push({ring:1,x:wx,y:wy,R:9,l:.16,m:.16,c:pal[3]});
+    for(let i=0;i<6;i++){const v=rr(16,48);parts.push({x:wx,y:wy,vx:h.vx+nx*v+rr(-16,16),vy:ny*v+rr(-16,16),l:rr(.28,.75),m:.75,c:pick([pal[1],pal[2],pal[3],pal[4]]),s:R()<.45?2:1})}
+  }
+  for(const d0 of dust.slice(0,6)){
+    const wx=h.x-S/2+d0.lx,wy=h.y-S/2+d0.ly;
+    for(let i=0;i<2;i++)parts.push({x:wx,y:wy,vx:h.vx+rr(-24,24),vy:rr(-24,24),l:rr(.2,.5),m:.5,c:pick([pal[1],pal[2],pal[3]]),s:1});
+  }
+  if(spawned){recOff++;noise(.1,.08,1500);recOff--}
+  return spawned;
+}
+function dwarfCarveCircle(h,lx,ly,rad,allowSpawn=true){
   if(!h.mask||h.dead)return;
   const x0=Math.max(0,Math.floor((lx-rad)/2)),x1=Math.min(h.mw-1,Math.ceil((lx+rad)/2));
   const y0=Math.max(0,Math.floor((ly-rad)/2)),y1=Math.min(h.mh-1,Math.ceil((ly+rad)/2));
@@ -708,6 +874,7 @@ function dwarfCarveCircle(h,lx,ly,rad){
     if(dx*dx+dy*dy<=r2){h.mask[idx]=0;h.rem--;cut++}
   }
   if(cut){
+    dwarfCheckBits(h,allowSpawn);
     dwarfPruneVolcs(h);
     if(h.rem<=h.tot*.14&&!h.dead)vaporizeDwarf(h,true);
   }
@@ -763,6 +930,7 @@ function dwarfCarveGamma(h,bx0,by,halfH,sink,dt){
       const a=R()*TAU,v=rr(35,115);
       parts.push({x:spX+rr(-4,4),y:spY+rr(-8,8),vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.22,.58),m:.58,c:i%2?pick(['#ff004d','#ffa300','#ffec27','#fff1e8']):pick([pal[1],pal[2],pal[3]]),s:R()<.5?2:1});
     }
+    dwarfCheckBits(h,true);
     dwarfPruneVolcs(h);
     if(h.rem<=h.tot*.14&&!h.dead)vaporizeDwarf(h,true);
   }
@@ -777,7 +945,7 @@ function dChip(h,x,y,big,mode){rec(['k',nidOf(h),x|0,y|0,big]);const pal=h.pal||
   if(isLaser){
     const cr=Math.min(11,Math.max(6,big+1));
     c.save();
-    /* Vaporized scorched crater pit (no asteroid chunk spawned!) */
+    /* Vaporized scorched crater pit (no asteroid chunk spawned directly; detached tiny bits still break into asteroids!) */
     c.globalCompositeOperation='source-atop';
     c.fillStyle=pal[1];c.beginPath();c.arc(lx,ly,cr+2,0,TAU);c.fill();
     c.fillStyle=pal[0];c.beginPath();c.arc(lx,ly,cr,0,TAU);c.fill();
@@ -786,7 +954,7 @@ function dChip(h,x,y,big,mode){rec(['k',nidOf(h),x|0,y|0,big]);const pal=h.pal||
     const bx=lx+nx*(cr*.58),by=ly+ny*(cr*.58),br=Math.max(3.5,cr*.64);
     c.beginPath();c.arc(bx,by,br,0,TAU);c.fill();
     c.restore();
-    dwarfCarveCircle(h,bx,by,br);
+    dwarfCarveCircle(h,bx,by,br,mode!=='noCalve');
     parts.push({ring:1,x,y,R:cr*2.2,l:.22,m:.22,c:'#ffa300'});
     recOff++;noise(.14,.12,1800);recOff--
   }else{
@@ -814,7 +982,7 @@ function dChip(h,x,y,big,mode){rec(['k',nidOf(h),x|0,y|0,big]);const pal=h.pal||
       c.globalCompositeOperation='destination-out';
       c.beginPath();c.arc(lx+nx*2,ly+ny*2,cr,0,TAU);c.fill();
       c.restore();
-      dwarfCarveCircle(h,lx+nx*2,ly+ny*2,cr);
+      dwarfCarveCircle(h,lx+nx*2,ly+ny*2,cr,true);
       if(!h.dead&&rocks.length<95){
         /* Launch the broken-off piece diagonally clear of the player's bullet stream so it visibly tumbles out into space! */
         const side=Math.abs(ny)>.25?Math.sign(ny):(R()<.5?-1:1);
@@ -826,7 +994,12 @@ function dChip(h,x,y,big,mode){rec(['k',nidOf(h),x|0,y|0,big]);const pal=h.pal||
       for(let i=0;i<10;i++){const v=rr(18,56);parts.push({x,y,vx:h.vx+nx*v+rr(-18,18),vy:h.vy+ny*v+rr(-18,18),l:rr(.35,.9),m:.9,c:pick([pal[1],pal[2],pal[3],pal[4]]),s:R()<.45?2:1})}
       recOff++;noise(.12,.1,1300);recOff--
     }else{
-      if(big>=3)dwarfCarveCircle(h,lx+nx*1.5,ly+ny*1.5,3.2);
+      if(big>=3){
+        c.save();c.globalCompositeOperation='destination-out';
+        c.beginPath();c.arc(lx+nx*1.5,ly+ny*1.5,3.2,0,TAU);c.fill();
+        c.restore();
+        dwarfCarveCircle(h,lx+nx*1.5,ly+ny*1.5,3.2,mode!=='noCalve');
+      }
       recOff++;noise(.07,.06,2600);recOff--
     }
   }}
@@ -1446,7 +1619,7 @@ function beamTick(p,dt){if(!(p.beam>0)){p.beamPts=null;p.beamHitPt=null;return}p
   if(vs==='tennis'){if(!p.beamHit)for(const o of PS){if(o===p||o.dead||o.left||teamOf(o)===teamOf(p))continue;
     if(polyHit(pts,o.x,o.y,bh+7)){p.beamHit=1;o.slow=.5;sparks(o.x,o.y);pops.push({x:o.x,y:o.y-14,txt:'SLOWED!',l:.7,c:bulletPal(p)[1]});tone(280,120,.09,'sawtooth',.06);break}}return}
   const prevP=P;P=p;
-  for(const r of rocks)if(!r.dead&&!r.ball&&!r.ally&&polyHit(pts,r.x,r.y,bh+r.R))destroy(r,true,true);
+  for(const r of rocks)if(!r.dead&&!r.ball&&!r.ally&&!(r.calveShotInv>0)&&polyHit(pts,r.x,r.y,bh+r.R))destroy(r,true,true);
   for(const m of magma)if(!m.dead&&polyHit(pts,m.x,m.y,bh+m.R)){m.dead=1;sparks(m.x,m.y)}
   for(const h of haz){if(h.dead)continue;
     if(isStar(h)&&polyHit(pts,h.x,h.y,bh+h.R)){destroySun(h,true);continue}
@@ -1638,7 +1811,7 @@ function superTick(p,dt){if(!p.sup)return;p.supT-=dt;
         const sr=sink.R||10,a=R()*TAU,rd=rr(sr+3,sr+18);
         parts.push({x:sink.x+Math.cos(a)*rd,y:sink.y+Math.sin(a)*rd,vx:-Math.cos(a)*82,vy:-Math.sin(a)*82,l:.22,m:.22,c:pick(['#fff1e8','#ffec27','#ff004d','#c45a8a']),s:R()<.45?2:1});
       }
-      for(const r of rocks)if(!r.dead&&!r.ally&&inG(r.x,r.y,r.R))destroy(r,true,true);
+      for(const r of rocks)if(!r.dead&&!r.ally&&!(r.calveShotInv>0)&&inG(r.x,r.y,r.R))destroy(r,true,true);
       for(const h of haz){if(h.dead)continue;
         if(isStar(h)&&inG(h.x,h.y,h.R)){destroySun(h,true);continue}
         if(h.vols&&h.vols.length)for(const v of[...h.vols]){const[vx,vy]=volTip(h,v,2);if(inG(vx,vy,6))hitVolcano(h,v,4,true)}
