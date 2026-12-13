@@ -2326,6 +2326,66 @@ function boom(x,y,Rd,hot){rec(['b',x|0,y|0,Rd|0,hot?1:0]);const cols=hot?['#ffe1
   for(let i=0;i<6+Rd*2.5;i++){const a=R()*TAU,v=rr(15,55)*(.6+Rd/10);parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.25,.7),m:.7,c:pick(cols),s:R()<.35?2:1})}
   parts.push({ring:1,x,y,R:Rd*1.7,l:.22,m:.22,c:'#fff1e8'});if(Rd>6)shake=Math.max(shake,.12)}
 function sparks(x,y){rec(['s',x|0,y|0]);for(let i=0;i<4;i++)parts.push({x,y,vx:-rr(10,60),vy:rr(-40,40),l:rr(.1,.25),m:.25,c:pick(['#fff1e8','#ffec27']),s:1})}
+let ricoPopT=0,ricoSfxT=0;
+function ricochetFx(x,y,vx,vy,nx,ny,col){
+  const sp=Math.hypot(vx,vy)||1,ux=vx/sp,uy=vy/sp;
+  for(let i=0;i<7;i++){
+    const a=Math.atan2(uy+ny*.45,ux+nx*.45)+rr(-.65,.65),v=rr(45,125);
+    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.14,.32),m:.32,c:i%3===0?'#fff1e8':(col||pick(['#ffec27','#ffa300','#7fd0ff'])),s:i<2?2:1});
+  }
+  parts.push({ring:1,x,y,R:7,l:.13,m:.13,c:col||'#fff1e8'});
+  if(ricoSfxT<=0){ricoSfxT=.04;tone(1320,2600,.042,'triangle',.05);tone(2600,960,.085,'sine',.042,.022)}
+}
+/* Specular rim ricochet for circular objects (asteroids, stars, pulsars, neutron stars, white hole boss):
+   uses exact ray-circle impact parameter b = |(p0-c) x u| so fast bullets accurately detect grazing rim hits! */
+function circleRicochet(s,obj,cx,cy,Reff,minRim,wdt,col,forceBounce){
+  if(s.rk||(s.rico||0)>=3||(s.ricoSrc===obj&&s.ricoCd>0))return false;
+  const sp=Math.hypot(s.vx,s.vy);if(sp<20)return false;
+  const ux=s.vx/sp,uy=s.vy/sp,x0=s.x-s.vx*wdt,y0=s.y-s.vy*wdt;
+  const rx=x0-cx,ry=y0-cy,b=Math.abs(rx*uy-ry*ux);
+  if(!forceBounce&&b<Reff*minRim)return false;
+  const proj=-(rx*ux+ry*uy),disc=Reff*Reff-b*b;
+  let hx=s.x,hy=s.y;
+  if(disc>=0){const tHit=Math.max(0,proj-Math.sqrt(disc));hx=x0+ux*tHit;hy=y0+uy*tHit}
+  let nx=hx-cx,ny=hy-cy,nl=Math.hypot(nx,ny)||1;nx/=nl;ny/=nl;
+  const dot=ux*nx+uy*ny;
+  if(dot>=-.02)return false;
+  if(!forceBounce&&-dot>.74)return false;
+  const vn=s.vx*nx+s.vy*ny;
+  s.vx=(s.vx-2*vn*nx)*.94;s.vy=(s.vy-2*vn*ny)*.94;
+  s.x=cx+nx*(Reff+1.5);s.y=cy+ny*(Reff+1.5);
+  s.rico=(s.rico||0)+1;s.ricoSrc=obj;s.ricoCd=.05;s.life=Math.min(s.life||0,2.2);
+  ricochetFx(hx,hy,s.vx,s.vy,nx,ny,col);
+  return true;
+}
+/* Specular rim/wall ricochet for dwarf planets (computes local outward surface normal directly from h.mask
+   so bullets glance off both the curved outer rim AND sloped walls of carved craters/tunnels!) */
+function dwarfRicochet(s,h,wdt){
+  if(s.rk||(s.rico||0)>=3||(s.ricoSrc===h&&s.ricoCd>0)||!h.mask)return false;
+  const sp=Math.hypot(s.vx,s.vy);if(sp<20)return false;
+  const ux=s.vx/sp,uy=s.vy/sp,S=h.img.width;
+  const mx0=Math.floor((s.x-h.x+S/2)/2),my0=Math.floor((s.y-h.y+S/2)/2);
+  let gx=0,gy=0;
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+    if(!dx&&!dy)continue;
+    const mx=mx0+dx,my=my0+dy;
+    if(mx>=0&&my>=0&&mx<h.mw&&my<h.mh&&h.mask[my*h.mw+mx]){const w=1/(dx*dx+dy*dy);gx-=dx*w;gy-=dy*w}
+  }
+  let nl=Math.hypot(gx,gy),nx,ny;
+  if(nl>.08){nx=gx/nl;ny=gy/nl}
+  else{const dx=s.x-h.x,dy=s.y-h.y,d=Math.hypot(dx,dy)||1;nx=dx/d;ny=dy/d}
+  const dot=ux*nx+uy*ny;
+  if(dot>=-.02||-dot>.68)return false;
+  const vn=s.vx*nx+s.vy*ny;
+  s.vx=(s.vx-2*vn*nx)*.94;s.vy=(s.vy-2*vn*ny)*.94;
+  const hx=s.x,hy=s.y;
+  for(let k=0;k<4;k++){s.x+=nx*1.5;s.y+=ny*1.5;if(!dwarfSolid(h,s.x,s.y))break}
+  s.rico=(s.rico||0)+1;s.ricoSrc=h;s.ricoCd=.06;s.life=Math.min(s.life||0,2.2);
+  const pal=h.pal||DWT[0];
+  ricochetFx(hx,hy,s.vx,s.vy,nx,ny,pal[3]);
+  for(let i=0;i<3;i++)parts.push({x:hx,y:hy,vx:h.vx+nx*rr(15,45)+rr(-15,15),vy:ny*rr(15,45)+rr(-15,15),l:rr(.2,.5),m:.5,c:pick([pal[1],pal[2],pal[3]]),s:1});
+  return true;
+}
 function smash(r,type){r.dead=1;smashFx(r.x,r.y,r.R,type)}
 function smashFx(x,y,Rr,type){rec(['m',x|0,y|0,Rr|0,type]);recOff++;const cols=type==='hole'?['#83769c','#c45a8a','#fff1e8','#7e2553']:type==='beam'?['#fff1e8','#7fd0ff','#29adff']:type==='star'?['#ffec27','#ffa300','#ff7a1a']:['#e8c09a','#ab7a5c','#5f574f','#fff1e8'];
   for(let i=0;i<5+Rr*1.5;i++){const a=R()*TAU,v=rr(15,50);parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.2,.5),m:.5,c:pick(cols),s:R()<.3?2:1})}
@@ -2709,22 +2769,36 @@ function update(dt){
       for(let j=i+1;j<flares.length;j++){const b=flares[j];if(b.dead||b.gid!==a.gid||Math.abs(b.idx-a.idx)!==1)continue;
         if(Math.hypot(b.x-a.x,b.y-a.y)>38)continue;
         eachP(()=>{if(P.inv<=0&&segDist(P.x,P.y,a.x,a.y,b.x,b.y)<7.5){sparks(P.x,P.y);playerHit()}})}}}
-  for(const s of shots){P=s.o||PS[0];s.x+=s.vx*wdt;s.y+=s.vy*wdt;if(tw('inf')){if(s.y<-4)s.y+=H+8;else if(s.y>H+4)s.y-=H+8}if(s.x>W+8||s.x<-8||s.y<-8||s.y>H+8)s.dead=1;
+  if(ricoPopT>0)ricoPopT-=dt;if(ricoSfxT>0)ricoSfxT-=dt;
+  for(const s of shots){P=s.o||PS[0];s.x+=s.vx*wdt;s.y+=s.vy*wdt;if(s.ricoCd>0)s.ricoCd-=wdt;if(tw('inf')){if(s.y<-4)s.y+=H+8;else if(s.y>H+4)s.y-=H+8}if(s.x>W+8||s.x<-8||s.y<-8||s.y>H+8)s.dead=1;
     if((s.life=(s.life||0)+wdt)>3.5)s.dead=1;
     if(s.g){s.g=0;if(R()<timeScale)parts.push({x:s.x,y:s.y,vx:0,vy:0,l:.35,m:.35,c:s.rk?'#ffa300':s.bd?'#ff77a8':s.t?'#ffec27':PCOL[s.o?s.o.id:0],s:1,nod:1,ng:1})}
+    if(s.rico&&R()<.85*timeScale)parts.push({x:s.x,y:s.y,vx:0,vy:0,l:.18,m:.18,c:R()<.5?'#fff1e8':'#ffec27',s:1,nod:1,ng:1});
     if(s.rk&&R()<.8*timeScale)parts.push({x:s.x-3,y:s.y+rr(-1,1),vx:-rr(10,30),vy:rr(-6,6),l:rr(.12,.25),m:.25,c:pick(['#ffa300','#ffec27','#ff004d']),s:1});
-    for(const r of rocks){if(r.dead||s.dead||r.ball||r.ally||r.calveShotInv>0)continue;
-      if(Math.hypot(s.x-r.x,s.y-r.y)<r.R+(s.rk?2.5:1.5)){s.dead=1;if(s.rk){rocketBlast(s.x,s.y,!!s.sup,!!s.swm);break}r.hp--;r.hit=.07;sparks(s.x,s.y);if(r.hp<=0)destroy(r,true,!!s.sup);else sfx.tink()}}
+    for(const r of rocks){if(r.dead||s.dead||r.ball||r.ally||r.calveShotInv>0||(s.ricoSrc===r&&s.ricoCd>0))continue;
+      const rrH=r.R+(s.rk?2.5:1.5);
+      if(Math.hypot(s.x-r.x,s.y-r.y)<rrH){
+        if(!s.rk&&r.hp>1&&circleRicochet(s,r,r.x,r.y,rrH,.72,wdt)){
+          r.hit=.06;r.spin+=cl(((s.x-r.x)*s.vy-(s.y-r.y)*s.vx)*.002,-4,4);break}
+        if(!s.rk&&r.hp===1&&circleRicochet(s,r,r.x,r.y,rrH,.78,wdt)){
+          destroy(r,true,!!s.sup);break}
+        s.dead=1;if(s.rk){rocketBlast(s.x,s.y,!!s.sup,!!s.swm);break}
+        r.hp--;r.hit=.07;sparks(s.x,s.y);
+        if(r.hp<=0){
+          const wasRico=s.rico>0;destroy(r,true,!!s.sup);
+          if(wasRico&&live&&!vs){addScore(50*hm(),P,!!s.sup);if(ricoPopT<=0){ricoPopT=1.2;pops.push({x:cl(r.x,28,W-28),y:Math.max(12,r.y-10),txt:'RICOCHET! +'+50*hm(),l:.9,c:'#ffec27'})}}
+        }else sfx.tink()}}
     for(const m of magma){if(m.dead||s.dead)continue;
       if(Math.hypot(s.x-m.x,s.y-m.y)<m.R+(s.rk?3:2)){s.dead=1;m.dead=1;if(s.rk)rocketBlast(s.x,s.y,!!s.sup,!!s.swm);else{sparks(m.x,m.y);sfx.tink()}}}
-    if(boss&&!s.dead&&boss.phase!=='star'&&Math.hypot(s.x-boss.x,s.y-boss.y)<boss.R+2){s.dead=1;
-      if(boss.phase==='white'||boss.phase==='form'||boss.phase==='die'||boss.phase==='fade'){sparks(s.x,s.y);sfx.tink()}else bossHurt(s.rk?4:1,s.x,s.y,!!s.sup)}
+    if(boss&&!s.dead&&boss.phase!=='star'&&!(s.ricoSrc===boss&&s.ricoCd>0)&&Math.hypot(s.x-boss.x,s.y-boss.y)<boss.R+2){
+      if(boss.phase==='white'&&!s.rk&&circleRicochet(s,boss,boss.x,boss.y,boss.R+2,0,wdt,'#7fd0ff',true)){}
+      else{s.dead=1;if(boss.phase==='white'||boss.phase==='form'||boss.phase==='die'||boss.phase==='fade'){sparks(s.x,s.y);sfx.tink()}else bossHurt(s.rk?4:1,s.x,s.y,!!s.sup)}}
     if(!s.dead&&(vs==='duel'||vs==='king'||vs==='guard'))vsShotHit(s);
     if(!s.dead&&vs==='storm'&&s.o){const t=laneTop(s.o.id);if(s.y<t-2||s.y>t+laneH()+2)s.dead=1}}
   P=PS[0];
   /* 4-substep symplectic N-body mutual gravity & Peters-Mathews GW inspiral for stars, pulsars, neutron stars & black holes */
   updateStarMergers(wdt,live);updateKilonovas(wdt,live);
-  /* hazards: can't be destroyed by regular lasers; rocks smash into them, shots fizzle on them */
+  /* hazards: can't be destroyed by regular lasers; rocks smash into them, grazing shots ricochet off rims */
   for(const h of haz){if(h.dead)continue;if(!isStar(h)&&h.type!=='hole'){h.x+=h.vx*wdt;h.y+=h.vy*wdt}
     if(h.type==='neutron')h.ang=(h.ang||0)+(h.spin||16)*wdt;
     if(h.flareCd>0)h.flareCd-=wdt;if(h.flareT>0)h.flareT-=dt;
@@ -2734,9 +2808,12 @@ function update(dt){
       const hitR=h.type==='dwarf'?dwarfHitCircle(h,r.x,r.y,r.R*.7):Math.hypot(r.x-h.x,r.y-h.y)<(r.swOrb&&isStar(h)?h.R*.72:h.R+r.R*.7);
       if(hitR)smash(r,(h.type==='pulsar'||h.type==='neutron')?'beam':h.type)}
     if(h.vols&&h.vols.length)for(const s of shots){if(s.dead)continue;for(const v of h.vols){const[vx,vy]=volTip(h,v,3);if(Math.hypot(s.x-vx,s.y-vy)<7.5){s.dead=1;P=s.o||PS[0];if(s.rk)rocketBlast(s.x,s.y,!!s.sup,!!s.swm);else hitVolcano(h,v,1,!!s.sup);P=PS[0];break}}}
-    for(const s of shots){if(h.dead)break;if(s.dead)continue;
+    for(const s of shots){if(h.dead)break;if(s.dead||(s.ricoSrc===h&&s.ricoCd>0))continue;
       const hitS=h.type==='dwarf'?dwarfHitCircle(h,s.x,s.y,s.rk?2.5:1.5):Math.hypot(s.x-h.x,s.y-h.y)<h.R+1;
-      if(!hitS)continue;s.dead=1;P=s.o||PS[0];
+      if(!hitS)continue;P=s.o||PS[0];
+      if(h.type==='dwarf'&&!s.rk&&dwarfRicochet(s,h,wdt)){P=PS[0];continue}
+      if(isStar(h)&&!s.rk&&!s.swm&&circleRicochet(s,h,h.x,h.y,h.R+1,.66,wdt,h.type==='star'?'#ffec27':'#7fd0ff')){P=PS[0];continue}
+      s.dead=1;
       if(h.type==='hole')parts.push({x:s.x,y:s.y,vx:0,vy:0,l:.15,m:.15,c:'#c45a8a',s:2});
       else if(s.swm&&isStar(h)){if(s.rk)rocketBlast(s.x,s.y,true,true);if(!h.dead)destroySun(h,true)}
       else if(s.rk){rocketBlast(s.x,s.y,!!s.sup,!!s.swm);if(h.type==='dwarf')dChip(h,s.x,s.y,3)}
@@ -3063,7 +3140,7 @@ function draw(){
   for(const m of magma)drawMagma(m);
   drawFlares();drawKilonovas();
   for(const s of shots){const v=Math.hypot(s.vx,s.vy)||1,ux=s.vx/v,uy=s.vy/v;
-    const C3=s.tlas===2?['#fff1e8','#fff1e8','#ff004d','#ff004d','#ff004d','#7e2553','#7e2553']:s.tlas===1?['#fff1e8','#fff1e8','#29adff','#29adff','#29adff','#1d6fb0','#1d6fb0']:s.rk?['#ff004d','#fff1e8','#fff1e8','#fff1e8','#ffa300','#ffa300']:s.bd?['#fff1e8','#fff1e8','#ff77a8','#ff77a8','#ff77a8','#a3366a','#a3366a']:s.t?['#fff1e8','#fff1e8','#ffec27','#ffec27','#ffec27','#c28e0e','#c28e0e']:LCOL[s.o?s.o.id:0];
+    const C3=s.tlas===2?['#fff1e8','#fff1e8','#ff004d','#ff004d','#ff004d','#7e2553','#7e2553']:s.tlas===1?['#fff1e8','#fff1e8','#29adff','#29adff','#29adff','#1d6fb0','#1d6fb0']:s.rk?['#ff004d','#fff1e8','#fff1e8','#fff1e8','#ffa300','#ffa300']:s.rico?['#ffffff','#ffffff','#ffec27','#ffec27','#ffa300','#ff7a1a','#ff004d']:s.bd?['#fff1e8','#fff1e8','#ff77a8','#ff77a8','#ff77a8','#a3366a','#a3366a']:s.t?['#fff1e8','#fff1e8','#ffec27','#ffec27','#ffec27','#c28e0e','#c28e0e']:LCOL[s.o?s.o.id:0];
     for(let k=C3.length-1;k>=0;k--){g.fillStyle=C3[k];g.fillRect(Math.round(s.x-ux*k),Math.round(s.y-uy*k),s.tlas?2:1,s.tlas?2:1)}
     if(s.rk){g.fillStyle='#ffa300';for(const q of[-1,1])g.fillRect(Math.round(s.x-ux*5-uy*q),Math.round(s.y-uy*5+ux*q),1,1)}}
   if(vs)drawVsField();
