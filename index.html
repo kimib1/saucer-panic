@@ -347,7 +347,7 @@ function dwarf(D,seed,T){const r=mul(seed),Rd=D/2,S=D+2,cr=Array.from({length:8}
 const DWT=[['#2a1a22','#5a3a3a','#9a6a52','#d4a37a','#f3dcc0'],['#1d2340','#3b4f7a','#7f9cc0','#c2d6ea','#fff1e8'],['#1e1c26','#3e3a48','#6e6878','#a8a2b0','#dcd6e0'],
   ['#2a0e12','#5a1a1e','#9a3a2a','#d06a3e','#f0b08a'],['#0e1e16','#1e3a2a','#3f6a46','#7fa66a','#c8e0a0'],['#1a1030','#33205a','#5a3a8a','#9070c0','#d8c8f0'],
   ['#2a2010','#5a4420','#9a7a3a','#d0b060','#f8e8b0']];
-const DWROCK=DWT.map((t,di)=>[0,1,2].map(v=>rockFrames(SZ[0].R,19+di*53+v*977,[t[0],t[1],t[2],t[3]])));
+const DWROCK=DWT.map((t,di)=>[0,1,2].map(v=>rockFrames(SZ[0].R,19+di*53+v*977,[t[1],t[2],t[3],t[4]])));
 
 /* stars and pulsars: round, about the size of a large asteroid, indestructible */
 const starImg=(Rd,T)=>paint(2*Rd+2,2*Rd+2,(i,j)=>{const dx=i+.5-(Rd+1),dy=j+.5-(Rd+1),d=Math.hypot(dx,dy);if(d>=Rd)return 0;return T[cl(Math.floor((1-d/Rd)*4.2+dith(i,j)*.9),0,3)]});
@@ -800,10 +800,15 @@ function dChip(h,x,y,big,mode){rec(['k',nidOf(h),x|0,y|0,big]);const pal=h.pal||
     c.restore();
     /* Accumulate localized wear at this spot on the dwarf planet; sustained fire calves a planet-colored small asteroid! */
     if(!h.spots)h.spots=[];
-    let sp=h.spots.find(q=>Math.hypot(q.lx-lx,q.ly-ly)<10);
+    let sp=h.spots.find(q=>Math.hypot(q.lx-lx,q.ly-ly)<16);
     if(!sp){sp={lx,ly,dmg:0};h.spots.push(sp)}
-    sp.dmg+=big>=3?2.6:1;
-    if(sp.dmg>=5&&mode!=='noCalve'){
+    sp.dmg+=big>=3?2.2:1;
+    if(sp.dmg>=2&&sp.dmg<4){
+      /* Visible surface crack lines as the spot fractures */
+      c.save();c.globalCompositeOperation='source-atop';c.strokeStyle=pal[0];c.lineWidth=1;
+      const ca=R()*TAU;c.beginPath();c.moveTo(lx,ly);c.lineTo(lx+Math.cos(ca)*4,ly+Math.sin(ca)*4);c.stroke();c.restore();
+    }
+    if(sp.dmg>=4&&mode!=='noCalve'){
       sp.dmg=0;
       const cr=5.5;
       c.save();
@@ -815,10 +820,13 @@ function dChip(h,x,y,big,mode){rec(['k',nidOf(h),x|0,y|0,big]);const pal=h.pal||
       c.restore();
       dwarfCarveCircle(h,lx+nx*2,ly+ny*2,cr);
       if(!h.dead&&rocks.length<95){
-        const spd=rr(24,46),nr=newRock(0,x+nx*3,y+ny*3,h.vx+nx*spd+rr(-10,10),h.vy+ny*spd+rr(-10,10),false);
-        nr.dwPal=Math.max(0,DWT.indexOf(pal));nr.calveSrc=h;nr.calveT=.34;
+        /* Launch the broken-off piece diagonally clear of the player's bullet stream so it visibly tumbles out into space! */
+        const side=Math.abs(ny)>.25?Math.sign(ny):(R()<.5?-1:1);
+        const nr=newRock(0,x+nx*6,y+side*5,h.vx+nx*rr(20,38),side*rr(34,58),false);
+        nr.dwPal=Math.max(0,DWT.indexOf(pal));nr.calveSrc=h;nr.calveT=.75;nr.calveShotInv=.35;
         rocks.push(nr);
       }
+      parts.push({ring:1,x,y,R:12,l:.2,m:.2,c:pal[3]});
       for(let i=0;i<10;i++){const v=rr(18,56);parts.push({x,y,vx:h.vx+nx*v+rr(-18,18),vy:h.vy+ny*v+rr(-18,18),l:rr(.35,.9),m:.9,c:pick([pal[1],pal[2],pal[3],pal[4]]),s:R()<.45?2:1})}
       recOff++;noise(.12,.1,1300);recOff--
     }else{
@@ -2174,7 +2182,7 @@ function solarFlare(h){
   }
 }
 function rocketBlast(x,y,noOrb,killStars){const BR=18;boom(x,y,8,true);parts.push({ring:1,x,y,R:BR,l:.25,m:.25,c:'#ffa300'});noise(.3,.3,1200);shake=Math.max(shake,.15);vsBlast(x,y,BR);
-  for(const r of rocks)if(!r.dead&&!r.ally&&Math.hypot(r.x-x,r.y-y)<BR+r.R)destroy(r,true,noOrb);
+  for(const r of rocks)if(!r.dead&&!r.ally&&!(r.calveShotInv>0)&&Math.hypot(r.x-x,r.y-y)<BR+r.R)destroy(r,true,noOrb);
   for(const m of magma)if(!m.dead&&Math.hypot(m.x-x,m.y-y)<BR+m.R){m.dead=1;sparks(m.x,m.y)}
   for(const h of haz)if(!h.dead&&isStar(h)&&Math.hypot(h.x-x,h.y-y)<BR+h.R){if(killStars)destroySun(h,noOrb);else solarFlare(h)}
   for(const h of haz)if(h.vols)for(const v of[...h.vols]){const[vx,vy]=volTip(h,v,2);if(Math.hypot(vx-x,vy-y)<BR+5)hitVolcano(h,v,4,noOrb)}}
@@ -2486,7 +2494,7 @@ function update(dt){
   /* comets: a short warning arrow, then a fast icy rock with a long tail */
   for(const c of cw)if((c.t-=wdt)<=0){c.dead=1;const sp=(34+Math.min(level,12)*5)*2.2*rr(.9,1.1)*spdM('comets')*Math.min(1.5,1+deepL()/400),a0=(T=>leftAng(T.y-c.y,(c.side<0?W-T.x:T.x)-W,.2))(tgt())+rr(-.1,.1),ang=c.side<0?Math.PI-a0:a0,r=newRock(1,c.side<0?-8:W+8,c.y,Math.cos(ang)*sp,Math.sin(ang)*sp,false);r.comet=1;r.hp=2;rocks.push(r)}
   cw=cw.filter(c=>!c.dead);
-  for(const r of rocks){const rdt=r.ally?dt:wdt;r.x+=r.vx*rdt;r.y+=r.vy*rdt;if(r.lane!=null&&vs==='storm'){const t=laneTop(r.lane),b2=t+laneH();if(r.y<t+r.R&&r.vy<0||r.y>b2-r.R&&r.vy>0)r.vy*=-1}r.a+=r.spin*rdt;r.hit-=dt;if(r.ej>0)r.ej-=wdt;if(r.calveT>0)r.calveT-=rdt;
+  for(const r of rocks){const rdt=r.ally?dt:wdt;r.x+=r.vx*rdt;r.y+=r.vy*rdt;if(r.lane!=null&&vs==='storm'){const t=laneTop(r.lane),b2=t+laneH();if(r.y<t+r.R&&r.vy<0||r.y>b2-r.R&&r.vy>0)r.vy*=-1}r.a+=r.spin*rdt;r.hit-=dt;if(r.ej>0)r.ej-=wdt;if(r.calveT>0)r.calveT-=rdt;if(r.calveShotInv>0)r.calveShotInv-=rdt;
     if(r.ally){for(let i=0;i<2;i++)parts.push({x:r.x+rr(-2,2),y:r.y+rr(-2,2),vx:-r.vx*.15+rr(-8,8),vy:-r.vy*.15+rr(-8,8),l:.28,m:.28,c:pick(['#fff1e8','#7fd0ff','#29adff']),s:R()<.4?2:1,nod:1});
       P=r.owner||PS[0];
       for(const o of rocks)if(o!==r&&!o.dead&&!o.ally&&Math.hypot(o.x-r.x,o.y-r.y)<o.R+r.R+2){destroy(o,true,true);parts.push({ring:1,x:o.x,y:o.y,R:18,l:.2,m:.2,c:'#7fd0ff'})}
@@ -2533,7 +2541,7 @@ function update(dt){
     if((s.life=(s.life||0)+wdt)>3.5)s.dead=1;
     if(s.g){s.g=0;if(R()<timeScale)parts.push({x:s.x,y:s.y,vx:0,vy:0,l:.35,m:.35,c:s.rk?'#ffa300':s.bd?'#ff77a8':s.t?'#ffec27':PCOL[s.o?s.o.id:0],s:1,nod:1,ng:1})}
     if(s.rk&&R()<.8*timeScale)parts.push({x:s.x-3,y:s.y+rr(-1,1),vx:-rr(10,30),vy:rr(-6,6),l:rr(.12,.25),m:.25,c:pick(['#ffa300','#ffec27','#ff004d']),s:1});
-    for(const r of rocks){if(r.dead||s.dead||r.ball||r.ally)continue;
+    for(const r of rocks){if(r.dead||s.dead||r.ball||r.ally||r.calveShotInv>0)continue;
       if(Math.hypot(s.x-r.x,s.y-r.y)<r.R+(s.rk?2.5:1.5)){s.dead=1;if(s.rk){rocketBlast(s.x,s.y,!!s.sup,!!s.swm);break}r.hp--;r.hit=.07;sparks(s.x,s.y);if(r.hp<=0)destroy(r,true,!!s.sup);else sfx.tink()}}
     for(const m of magma){if(m.dead||s.dead)continue;
       if(Math.hypot(s.x-m.x,s.y-m.y)<m.R+(s.rk?3:2)){s.dead=1;m.dead=1;if(s.rk)rocketBlast(s.x,s.y,!!s.sup,!!s.swm);else{sparks(m.x,m.y);sfx.tink()}}}
