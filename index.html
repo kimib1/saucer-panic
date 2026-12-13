@@ -1466,14 +1466,14 @@ function drawSolarTail(r){const t=r.swTail;if(!t)return;
   g.globalAlpha=.45;g.fillStyle='#7fd0ff';g.beginPath();g.arc(x0,y0,r.R+3.5+t.flux,0,TAU);g.fill();
   g.restore()}
 function spawnHole(){const m=spdM('holes'),x=W+40;
-  /* Varied black hole sizes (small cool-red R=8 up to massive searing blue-white R=15; mergers grow up to R=22!) */
-  const q=R(),sz=q<.26?[8,.72,.82,58]:q<.6?[10,1.0,1.0,70]:q<.84?[12,1.32,1.16,82]:[15,1.75,1.34,96];
+  /* Varied black hole sizes: really tiny bare BH (R=5, no accretion disk) -> small R=8 -> medium R=10 -> large R=12 -> massive R=15 (mergers grow up to R=22!) */
+  const q=R(),sz=q<.18?[5,.42,.62,44]:q<.4?[8,.72,.82,58]:q<.68?[10,1.0,1.0,70]:q<.86?[12,1.32,1.16,82]:[15,1.75,1.34,96];
   const[rad,mass,gMul,F]=sz;
-  let y=rr(Math.max(30,rad+18),H-Math.max(30,rad+18)),vx=-rr(12,20)*m,vy=rr(-3,3)*m;
+  let y=rr(Math.max(24,rad+16),H-Math.max(24,rad+16)),vx=-rr(12,20)*m,vy=rr(-3,3)*m;
   /* natural binary BH encounter chance: enter on a parallel offset grazing pass so real gravity curves them into orbit */
   const peer=haz.find(h=>!h.dead&&h.type==='hole'&&h.x>W*.32&&h.x<W*.94);
   if(peer&&!vs&&R()<.22){
-    const b=(R()<.5?-1:1)*rr(42,58);y=cl(peer.y+b,Math.max(30,rad+18),H-Math.max(30,rad+18));
+    const b=(R()<.5?-1:1)*rr(42,58);y=cl(peer.y+b,Math.max(24,rad+16),H-Math.max(24,rad+16));
     const pSp=Math.hypot(peer.vx,peer.vy)||16,sp=Math.max(rr(22,30)*m,pSp+rr(28,42));
     const ang=Math.PI+rr(-.08,.08);
     vx=Math.cos(ang)*sp;vy=Math.sin(ang)*sp;
@@ -1492,8 +1492,7 @@ function gravity(h,dt,live){
   for(const p of parts){if(p.ring||p.ng)continue;const d=pull(p,2400);if(d&&d<h.R-1)p.dead=1}
   for(const o of haz){if(o===h||o.dead||!isStar(o))continue;const d=pull(o,3100);if(d&&d<h.R+o.R*.5)eat(h,o)}
   for(const it of items){const dx=h.x-it.x,dy=h.y-it.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=44*gm*(1-d/h.F)**.7;it.x+=dx/d*v*dt;it.y+=dy/d*v*dt;if(d<h.R)it.dead=1}}
-  if(live)eachP(()=>{const dx=h.x-P.x,dy=h.y-P.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=56*gm*(1-d/h.F)**.7;P.x=cl(P.x+dx/d*v*dt,12,W-12);P.y=tw('inf')?P.y+dy/d*v*dt:cl(P.y+dy/d*v*dt,9,H-8)}})
-  if(R()<.6){const a=R()*TAU,rd=h.F*rr(.45,1),v=rr(25,45);parts.push({x:h.x+Math.cos(a)*rd,y:h.y+Math.sin(a)*rd,vx:-Math.sin(a)*v,vy:Math.cos(a)*v,l:rr(1,2),m:2,c:pick(['#83769c','#c45a8a','#7e2553','#fff1e8']),s:1})}}
+  if(live)eachP(()=>{const dx=h.x-P.x,dy=h.y-P.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=56*gm*(1-d/h.F)**.7;P.x=cl(P.x+dx/d*v*dt,12,W-12);P.y=tw('inf')?P.y+dy/d*v*dt:cl(P.y+dy/d*v*dt,9,H-8)}})}
 function neutronGravity(h,dt){
   /* Tiny hyper-dense neutron stars pack huge mass into R=4.5: bend close bullets & pull nearby debris! */
   const F=h.F||44;
@@ -2839,14 +2838,15 @@ function drawStars(near){for(const s of stars){if((s.l===2)!==near)continue;if(n
    3: Massive (R<=17)  — Searing Cyan / Blue-White
    4: Supermassive/Quasar (R>17) — Extreme Violet-Blue / UV Plasma */
 const BHTEMP=[
-  {disk:['#ff9468','#ff3b30','#c81d25','#7e1020'],ring:['#ff7a50','#c81d25'],glow:'#5a0a18'},
-  {disk:['#fff1e8','#ffa300','#ff5a1f','#c81d3a'],ring:['#ffccaa','#ffa300'],glow:'#7e2553'},
-  {disk:['#ffffff','#fff7b2','#ffec27','#ffa300'],ring:['#fff1e8','#ffec27'],glow:'#cc6600'},
-  {disk:['#ffffff','#b8f0ff','#5ec8ff','#2979ff'],ring:['#ffffff','#7fd0ff'],glow:'#1d4ed8'},
-  {disk:['#ffffff','#d8f4ff','#7fd0ff','#a35bff'],ring:['#ffffff','#a35bff'],glow:'#5b21b6'}
+  {disk:['#ff9468','#ff5a2a','#e03020','#a81c20'],ring:['#ff8855','#d83828']},
+  {disk:['#fff1e8','#ffec27','#ffa300','#ff7a1a'],ring:['#ffccaa','#ffa300']},
+  {disk:['#ffffff','#fff7b2','#ffec27','#ffa300'],ring:['#fff1e8','#ffec27']},
+  {disk:['#ffffff','#b8f0ff','#5ec8ff','#2979ff'],ring:['#ffffff','#7fd0ff']},
+  {disk:['#ffffff','#d8f4ff','#7fd0ff','#a35bff'],ring:['#ffffff','#a35bff']}
 ];
 const bhTempIdx=rad=>rad<=8.5?0:rad<=10.5?1:rad<=13?2:rad<=17?3:4;
-const HOLE_T=BHTEMP.map(t=>paint(26,26,(i,j)=>{const dx=i+.5-13,dy=j+.5-13,d=Math.hypot(dx,dy);if(d<9)return '#000000';if(d<10.2)return dith(i,j)>0?t.ring[0]:t.ring[1];if(d<11.6&&dith(i,j)>.1)return t.glow;return 0}));
+const HOLE_T=BHTEMP.map(t=>paint(26,26,(i,j)=>{const dx=i+.5-13,dy=j+.5-13,d=Math.hypot(dx,dy);if(d<9)return '#000000';if(d<10.2)return dith(i,j)>0?t.ring[0]:t.ring[1];return 0}));
+const HOLE_TINY=paint(14,14,(i,j)=>{const dx=i+.5-7,dy=j+.5-7,d=Math.hypot(dx,dy);if(d<4.7)return '#000000';if(d<5.3)return '#2b2448';return 0});
 const HOLE=HOLE_T[1];
 /* gravitational lensing: light passing a black hole is bent around it, so each pixel near the hole is re-drawn from
    where its light really started (beta = r - E^2/r, fading out by Rmax; inside the ring the view flips).
@@ -2876,8 +2876,8 @@ function drawDiskR(x,y,base,front,white,ph,rad){const C2=white?['#fff1e8','#7fd0
       const ci=k===0?(i%3===0?0:i%3===1?1:2):k===1?((i+1)%4):Math.min(3,1+(i%3));
       g.fillStyle=C2[ci];g.fillRect(Math.round(x+Math.cos(th)*a),Math.round(y+sy*b),1,1)}}}
 function drawDisk(h,front){const R0=h.R||10;drawDiskR(h.x,h.y,13*(R0/10),front,false,h.diskPh!=null?h.diskPh:clk,R0)}
-const holeImg=(Rin,core,ring,glow)=>{const S=2*Rin+8,c=S/2;return paint(S,S,(i,j)=>{const d=Math.hypot(i+.5-c,j+.5-c);if(d<Rin-1)return core;if(d<Rin+.2)return dith(i,j)>0?ring[0]:ring[1];if(d<Rin+1.8&&dith(i,j)>.1)return glow;return 0})};
-const BHOLE_T=BHTEMP.map(t=>holeImg(20,'#000000',t.ring,t.glow)),BHOLE=BHOLE_T[4],BWHITE=holeImg(20,'#fff1e8',['#7fd0ff','#c2c3c7'],'#29adff');
+const holeImg=(Rin,core,ring,glow)=>{const S=2*Rin+8,c=S/2;return paint(S,S,(i,j)=>{const d=Math.hypot(i+.5-c,j+.5-c);if(d<Rin-1)return core;if(d<Rin+.2)return dith(i,j)>0?ring[0]:ring[1];if(glow&&d<Rin+1.8&&dith(i,j)>.1)return glow;return 0})};
+const BHOLE_T=BHTEMP.map(t=>holeImg(20,'#000000',t.ring,0)),BHOLE=BHOLE_T[4],BWHITE=holeImg(20,'#fff1e8',['#7fd0ff','#c2c3c7'],'#29adff');
 const GIANT=starImg(24,['#7e1020','#c8301a','#ff7a1a','#ffc070']),GIANTW=starImg(24,['#ffccaa','#fff1e8','#fff1e8','#fff1e8']);
 function drawBoss(b){
   if(b.phase==='star'){const k=b.pt/1.6,img=k>.65&&(clk*14|0)%2?GIANTW:GIANT;
@@ -2892,7 +2892,7 @@ function drawBoss(b){
   if(b.phase==='die')for(let i=0;i<10;i++){const a=R()*TAU,rd=R2+rr(0,10);g.fillStyle=pick(['#fff1e8','#ff77a8']);g.fillRect(Math.round(b.x+Math.cos(a)*rd),Math.round(b.y+Math.sin(a)*rd),1,1)}
   if(b.hitT>0){g.fillStyle='#ff77a8';for(let i=0;i<40;i+=2){const a=i/40*TAU;g.fillRect(Math.round(b.x+Math.cos(a)*(R2+1)),Math.round(b.y+Math.sin(a)*(R2+1)),1,1)}}}
 function drawVoid(){if(voidK<=0)return;g.globalAlpha=voidK;const img=NEB[nebI],iw=img.width,ox=Math.round(clk*3)%iw;for(let x=-ox;x<W;x+=iw)g.drawImage(img,x,0,iw,H);g.globalAlpha=1}
-function drawHole(h){const R0=h.R||10,sc=R0/10,s=Math.round(26*sc),img=HOLE_T[bhTempIdx(R0)];drawDisk(h,false);g.drawImage(img,Math.round(h.x-s/2),Math.round(h.y-s/2),s,s);drawDisk(h,true)}
+function drawHole(h){const R0=h.R||10;if(R0<=5.5){g.drawImage(HOLE_TINY,Math.round(h.x-HOLE_TINY.width/2),Math.round(h.y-HOLE_TINY.height/2));return}const sc=R0/10,s=Math.round(26*sc),img=HOLE_T[bhTempIdx(R0)];drawDisk(h,false);g.drawImage(img,Math.round(h.x-s/2),Math.round(h.y-s/2),s,s);drawDisk(h,true)}
 function drawOrb(cx,cy,fill,all5,supCol,i){
   g.fillStyle=all5&&((clk*10+i|0)%2)?'#ffec27':fill>=1?'#29adff':'#3d3470';
   g.fillRect(cx-2,cy-3,5,7);g.fillRect(cx-3,cy-2,7,5);
@@ -4917,7 +4917,7 @@ function applySnap(s){if(!s||typeof s!=='object'||!(s.q>net.lastQ))return;net.la
   const seen=new Set();haz=[];for(const e of Array.isArray(s.h)?s.h:[]){if(!Array.isArray(e))continue;const ty=e[0],id=e[1]|0;let h=net.hz.get(id);
     if(ty===0){if(!h||h.type!=='dwarf'){const D=num(e[4],8,200,40)&~1,pal=DWT[e[6]]||DWT[0];h={type:'dwarf',nid:id,R:D/2,D,pal,img:dwarf(D,e[5]|0,pal),vols:[]};initDwarfMask(h);net.hz.set(id,h)}
       h.vols=(Array.isArray(e[7])?e[7]:[]).slice(0,4).map(v=>({a:num(v[0],-1e4,1e4)/100,off:num(v[1],-1e3,1e3)/100,mode:['','charge','fire'][v[2]|0]||'',ph:num(v[3],0,100)/100,hitT:v[4]?1:-1}))}
-    else if(ty===3){if(!h||h.type!=='hole'){h={type:'hole',nid:id,R:10,F:70};net.hz.set(id,h)}h.F=num(e[4],10,200,70);if(e[5]>0)h.R=num(e[5],8,26,10)}
+    else if(ty===3){if(!h||h.type!=='hole'){h={type:'hole',nid:id,R:10,F:70};net.hz.set(id,h)}h.F=num(e[4],10,200,70);if(e[5]>0)h.R=num(e[5],4,26,10)}
     else if(ty===4){if(!h||h.type!=='neutron'){h={type:'neutron',nid:id,R:4.5,F:44};net.hz.set(id,h)}h.ang=+e[4]||0}
     else if(ty===1||ty===2){const tp=ty===2?'pulsar':'star';if(!h||h.type!==tp){h={type:tp,nid:id,R:10};net.hz.set(id,h)}h.ang=+e[4]||0;h.mode=['','charge','fire'][e[5]|0]||'';h.ph=num(e[6],0,100)/100;h.nova=e[7]>=0?e[7]/100:null}
     else continue;h.x=+e[2]||0;h.y=+e[3]||0;h.vx=h.vy=0;seen.add(id);haz.push(h)}
