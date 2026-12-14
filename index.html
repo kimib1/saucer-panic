@@ -441,13 +441,13 @@ function ligoStop(pk){
   }catch{}
 }
 function ligoStopAll(){for(const pk of[...ligoVoices.keys()])ligoStop(pk)}
-function ligoUpdate(pk,prog,omega,isBH,boost=1){
+function ligoUpdate(pk,prog,omega,isBH){
   if(!ac||muted){if(ligoVoices.size)ligoStopAll();return}
   const t=ac.currentTime;
-  const p=cl(prog,0,1),om=cl(omega/14,0,1.25),bm=cl(boost,1,1.7);
+  const p=cl(prog,0,1),om=cl(omega/14,0,1.25);
   /* Real LIGO frequency bands: Black Hole mergers chirp ~48->310 Hz (GW150914), Kilonovas higher ~105->660 Hz (GW170817) */
   const f=isBH?48*Math.pow(6.2,Math.pow(p,1.28))*(.9+om*.24):105*Math.pow(6.1,Math.pow(p,1.28))*(.9+om*.24);
-  const amp=Math.min(.24,(isBH?.026+.145*p*p:.02+.105*p*p)*cl(.45+om*.7,.45,1.15)*bm);
+  const amp=Math.min(.22,(isBH?.026+.145*p*p:.02+.105*p*p)*cl(.45+om*.7,.45,1.15));
   let v=ligoVoices.get(pk);
   if(!v){
     try{
@@ -486,13 +486,13 @@ function ligoUpdate(pk,prog,omega,isBH,boost=1){
 function ligoPrune(){
   for(const[pk,v]of[...ligoVoices.entries()])if(clk-v.seen>.16)ligoStop(pk);
 }
-function ligoMerge(pk,isBH,boost=1){
+function ligoMerge(pk,isBH){
   const prev=ligoVoices.get(pk),fStart=prev?prev.f:(isBH?115:230);
   ligoStop(pk);
   if(!ac||muted)return;
   try{
     const t=ac.currentTime,o1=ac.createOscillator(),o2=ac.createOscillator(),g1=ac.createGain(),g2=ac.createGain(),g=ac.createGain();
-    const bm=cl(boost,1,1.7),f0=Math.max(50,fStart),fPeak=Math.max(isBH?440:960,f0*1.48)*(bm>1.1?1.12:1),fRing=fPeak*.58,tChirp=isBH?.17:.15,tRing=(isBH?.19:.15)*(bm>1.1?1.25:1);
+    const f0=Math.max(50,fStart),fPeak=Math.max(isBH?440:960,f0*1.48),fRing=fPeak*.58,tChirp=isBH?.17:.15,tRing=isBH?.19:.15;
     o1.type='sine';o2.type='sine';
     o1.frequency.setValueAtTime(f0,t);
     o1.frequency.exponentialRampToValueAtTime(fPeak,t+tChirp);
@@ -502,12 +502,12 @@ function ligoMerge(pk,isBH,boost=1){
     o2.frequency.exponentialRampToValueAtTime(fRing*2,t+tChirp+tRing);
     g1.gain.value=1;g2.gain.value=.28;
     g.gain.setValueAtTime(.04,t);
-    g.gain.exponentialRampToValueAtTime(Math.min(.34,(isBH?.26:.19)*bm),t+tChirp*.92);
+    g.gain.exponentialRampToValueAtTime(isBH?.26:.19,t+tChirp*.92);
     g.gain.exponentialRampToValueAtTime(.0001,t+tChirp+tRing);
     o1.connect(g1);g1.connect(g);o2.connect(g2);g2.connect(g);g.connect(master);
     o1.start(t);o2.start(t);o1.stop(t+tChirp+tRing+.03);o2.stop(t+tChirp+tRing+.03);
     /* Crisp interferometer burst behind the final chirp */
-    noise(tChirp+tRing,Math.min(.09,.045*bm),isBH?420:880,0,140);
+    noise(tChirp+tRing,.045,isBH?420:880,0,140);
   }catch{}
 }
 const sfx={shoot:()=>tone(1400,380,.07,'square',.05),tink:()=>tone(1800,900,.05,'square',.04),
@@ -1071,7 +1071,7 @@ const isStar=h=>h.type==='star'||h.type==='pulsar'||h.type==='neutron';
 function spawnStar(pulsar){const Rd=10,x=W+Rd+6;let sp=(pulsar?rr(18,28):rr(26,42))*spdM(pulsar?'pulsars':'stars');
   let y=rr(Rd+8,H-Rd-8),ang=!pulsar&&R()<.4?(T=>leftAng(T.y-y,T.x-x,.25))(tgt())+rr(-.15,.15):Math.PI+rr(-.2,.2);
   /* rare natural binary encounter chance: occasionally enter on a parallel close grazing pass so real gravity swings them into orbit */
-  const peer=haz.find(h=>!h.dead&&isStar(h)&&h.x>W*.42&&h.x<W*.9);
+  const peer=haz.find(h=>!h.dead&&(h.type==='star'||h.type==='pulsar')&&h.x>W*.42&&h.x<W*.9);
   if(peer&&!vs&&R()<.04){
     const b=(R()<.5?-1:1)*rr(28,40);y=cl(peer.y+b,Rd+10,H-Rd-10);
     const pSp=Math.hypot(peer.vx,peer.vy)||24;
@@ -1080,11 +1080,11 @@ function spawnStar(pulsar){const Rd=10,x=W+Rd+6;let sp=(pulsar?rr(18,28):rr(26,4
   }
   const fl=vs==='duel'&&R()<.5,a=(((fl?Math.PI-ang:ang)%TAU)+TAU)%TAU;
   haz.push({type:pulsar?'pulsar':'star',_id:++hazUid,mass:pulsar?1.6:1.0,x:fl?-x+W:x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,R:Rd,ang:R()*TAU,spin:(R()<.5?-1:1)*rr(.7,1.2),ph:R()*.5,fired:0,mode:''})}
-/* Real astrophysics for binary mergers (Stars/Pulsars/Neutron Stars -> Kilonova -> Tiny Neutron Star or Black Hole; Black Holes -> Larger Black Hole):
-   1. Pure 4-substep symplectic N-body Newtonian inverse-square gravity F = G*m1*m2/r^2 (no random/scripted spin — orbiting emerges purely from gravitational pull + impact parameter angular momentum!).
+/* Real astrophysics for binary mergers (Stars/Pulsars -> Kilonova -> Tiny Neutron Star or Black Hole; Black Holes -> Larger Black Hole):
+   1. Pure 6-substep symplectic N-body Newtonian inverse-square gravity F = G*m1*m2/r^2 (no random/scripted spin — orbiting emerges purely from gravitational pull + impact parameter angular momentum!).
    2. Continuous tidal radial circularization (~1/r^3) + bound Peters-Mathews gravitational-wave radiation reaction (~1/r^5) conserving exact center-of-mass momentum.
    3. Bound orbiting pairs naturally accelerate as r shrinks (Kepler's 3rd Law) and emit quadrupole gravitational-wave lensing ripples every real half-orbit (f_GW = 2*f_orb).
-   4. Star/pulsar mergers detonate in a Kilonova leaving behind a tiny hyper-dense millisecond Neutron Star (or rarely collapsing into a Black Hole above the TOV mass limit!).
+   4. Star/pulsar mergers detonate in a Kilonova leaving behind a tiny millisecond Neutron Star (or rarely collapsing into a Black Hole above the TOV mass limit!).
    5. Black hole mergers emit MUCH stronger gravitational waves and fuse into a bigger black hole with stronger pull! */
 function emitGW(x,y,amp,w,phi,bh){
   if(gwWaves.length>=14)gwWaves.shift();
@@ -1093,23 +1093,22 @@ function emitGW(x,y,amp,w,phi,bh){
 function triggerKilonova(a,b,xcm,ycm,vxcm,vycm,collapseBH,pk){
   a.dead=1;b.dead=1;
   if(pk)ligoMerge(pk,false);
-  const BR=74;
-  shake=Math.max(shake,.48);flash=Math.max(flash,.32);flashCol='127,208,255';
-  explosion(1.2);tone(220,42,.78,'sawtooth',.11);
-  tone(840,260,.38,'triangle',.075);noise(.5,.18,1200);
-  const p0=R()*TAU,maxR=Math.hypot(W,H)*1.16;
-  emitGW(xcm,ycm,11.5,19,p0,0);
-  gwWaves.push({x:xcm,y:ycm,r:-14,maxR,v:152,amp:7.5,w:15,phi:p0+Math.PI/3,bh:0});
-  const kn={x:xcm,y:ycm,vx:vxcm,vy:vycm,t:0,m:1.5,R:BR,bh:collapseBH?1:0,bhDone:0,hitP:0};
+  const BR=56;
+  shake=Math.max(shake,.36);flash=Math.max(flash,.22);flashCol='127,208,255';
+  explosion(1.0);tone(220,48,.65,'sawtooth',.095);
+  tone(840,260,.32,'triangle',.065);noise(.42,.15,1200);
+  const p0=R()*TAU;
+  emitGW(xcm,ycm,9.5,16,p0,0);
+  const kn={x:xcm,y:ycm,vx:vxcm,vy:vycm,t:0,m:1.25,R:BR,bh:collapseBH?1:0,bhDone:0,hitP:0};
   for(const r of rocks){if(r.dead||r.ally)continue;const dx=r.x-xcm,dy=r.y-ycm,d=Math.hypot(dx,dy)||1;
-    if(d<52+r.R)destroy(r,false);
-    else if(d<135){const imp=210/(d+18);r.vx+=dx/d*imp*14;r.vy+=dy/d*imp*14}}
+    if(d<44+r.R)destroy(r,false);
+    else if(d<110){const imp=180/(d+18);r.vx+=dx/d*imp*13;r.vy+=dy/d*imp*13}}
   for(const m of magma){if(m.dead)continue;const dx=m.x-xcm,dy=m.y-ycm,d=Math.hypot(dx,dy)||1;
-    if(d<65)m.dead=1;else if(d<130){m.vx+=dx/d*120;m.vy+=dy/d*120}}
+    if(d<52)m.dead=1;else if(d<105){m.vx+=dx/d*105;m.vy+=dy/d*105}}
   /* r-process nucleosynthesis particle burst (blue-white -> violet -> gold -> magenta-red) */
-  for(let i=0;i<38;i++){
-    const ang=R()*TAU,v=rr(28,130);
-    parts.push({x:xcm,y:ycm,vx:Math.cos(ang)*v,vy:Math.sin(ang)*v,l:rr(.4,1.0),m:1.0,c:pick(['#fff1e8','#7fd0ff','#ffec27','#ff77a8','#ffa300','#ff3b1a']),s:R()<.45?2:1});
+  for(let i=0;i<30;i++){
+    const ang=R()*TAU,v=rr(24,110);
+    parts.push({x:xcm,y:ycm,vx:Math.cos(ang)*v,vy:Math.sin(ang)*v,l:rr(.35,.85),m:.85,c:pick(['#fff1e8','#7fd0ff','#ffec27','#ff77a8','#ffa300','#ff3b1a']),s:R()<.4?2:1});
   }
   /* r-process kilonovae forge heavy elements like gold -> drop a cash pickup (unless swallowed by BH collapse!) */
   if(!collapseBH&&st==='play'&&(!cust()||cfg.pw.cash)){
@@ -1140,28 +1139,25 @@ function mergeBlackHoles(a,b,xcm,ycm,vxcm,vycm,phi,pk){
   pops.push({x:cl(bx,58,W-58),y:Math.max(14,by-newR-10),txt:'BLACK HOLE MERGER!',l:1.7,c:'#ff77a8'});
 }
 function kilonovaBHChance(a,b){
-  /* Tolman-Oppenheimer-Volkoff (TOV) mass limit: denser compact remnants collapse into a Black Hole much more often! */
-  const nA=a.type==='neutron',nB=b.type==='neutron',pA=a.type==='pulsar',pB=b.type==='pulsar';
-  if(nA&&nB)return .85;
-  if((nA&&pB)||(nB&&pA))return .65;
-  if(nA||nB)return .35;
-  if(pA&&pB)return .18;
-  if(pA||pB)return .12;
-  return .08;
+  /* Low chance for colliding stars/pulsars to collapse into a Black Hole above the TOV mass limit */
+  const pA=a.type==='pulsar',pB=b.type==='pulsar';
+  if(pA&&pB)return .15;
+  if(pA||pB)return .10;
+  return .06;
 }
 function updateStarMergers(dt,live){
   /* 6-substep symplectic Paczynski-Wiita GR N-body gravity + Peters-Mathews GW inspiral.
      Bound compact binaries strictly obey Kepler's 3rd Law (omega ~ r^-3/2): the closer they spiral,
      the faster they whip around each other while driving the live LIGO gravitational-wave chirp! */
   const groups=[
-    {kind:'star',list:haz.filter(h=>!h.dead&&isStar(h)),maxD:40,G:7200,Gin:54000,rs:9.5,Rref:28,kr:2.8,kt:.048},
+    {kind:'star',list:haz.filter(h=>!h.dead&&(h.type==='star'||h.type==='pulsar')),maxD:40,G:7200,Gin:54000,rs:9.5,Rref:28,kr:2.8,kt:.048},
     {kind:'hole',list:haz.filter(h=>!h.dead&&h.type==='hole'),maxD:155,G:78000,Gin:132000,rs:8.5,Rref:52,kr:2.6,kt:.16}
   ];
   for(const grp of groups){
     const arr=grp.list,isBH=grp.kind==='hole';
     for(const h of arr){
       if(!h._id)h._id=++hazUid;
-      if(!h.mass)h.mass=h.type==='neutron'?1.85:h.type==='pulsar'?1.6:1.0;
+      if(!h.mass)h.mass=h.type==='pulsar'?1.6:1.0;
       h.orbSp=0;
     }
     const sub=6,hDt=dt/sub;
@@ -1247,19 +1243,18 @@ function updateStarMergers(dt,live){
           const xcm=(ma*a.x+mb*b.x)/M,ycm=(ma*a.y+mb*b.y)/M;
           const dMerge=(a.R+b.R)*(isBH?.72:.68);
           const prog=cl(1-(d-dMerge)/Math.max(18,grp.maxD*.72-dMerge),0,1);
-          const dense=!isBH&&(a.type==='neutron'||b.type==='neutron'||(a.type==='pulsar'&&b.type==='pulsar'));
           stp.gwAcc+=Math.abs(dPhi);
           if(stp.gwAcc>=Math.PI){
             stp.gwAcc-=Math.PI;
-            const amp=isBH?(9.5+prog*10.5):dense?(8.5+prog*9.5):(5.0+prog*6.0);
-            const w=isBH?(19+prog*5):dense?(17+prog*5):(14+prog*4);
-            emitGW(xcm,ycm,amp,w,phi,isBH||dense);
+            const amp=isBH?(9.5+prog*10.5):(5.0+prog*6.0);
+            const w=isBH?(19+prog*5):(14+prog*4);
+            emitGW(xcm,ycm,amp,w,phi,isBH);
           }
           /* Live continuous LIGO interferometer chirp sweeping upward as separation shrinks & spin accelerates! */
-          ligoUpdate(pk,prog,omega,isBH,dense?1.45:1);
+          ligoUpdate(pk,prog,omega,isBH);
           /* Luminous orbital spin trails so the accelerating whirlpool motion is unmistakable */
           if(R()<cl(.28+prog*.65,0,.95)){
-            const cols=isBH?['#a35bff','#ff77a8','#fff1e8','#7e2553']:dense?['#fff1e8','#7fd0ff','#d66bff','#29adff']:['#ffec27','#7fd0ff','#ffa300','#fff1e8'];
+            const cols=isBH?['#a35bff','#ff77a8','#fff1e8','#7e2553']:['#ffec27','#7fd0ff','#ffa300','#fff1e8'];
             for(const h of[a,b])parts.push({x:h.x+rr(-2,2),y:h.y+rr(-2,2),vx:h.vx*.18+rr(-6,6),vy:h.vy*.18+rr(-6,6),l:rr(.14,.32),m:.32,c:pick(cols),s:prog>.65&&R()<.45?2:1,nod:1});
           }
         }
@@ -1313,23 +1308,23 @@ function updateKilonovas(dt,live){
 function drawKilonovas(){
   /* Active Kilonova explosions: blue-white flash -> ionized shell -> cooling gold/crimson */
   for(const kn of knovas){
-    const k=cl(kn.t/kn.m,0,1),rad=kn.R*Math.pow(cl(kn.t/.65,0,1),.52)+kn.R*.35*k;
+    const k=cl(kn.t/kn.m,0,1),rad=kn.R*Math.pow(cl(kn.t/.45,0,1),.5)+kn.R*.14*k;
     g.save();
-    const fade=Math.pow(1-k,.75);
+    const fade=Math.pow(1-k,.8);
     const gr=g.createRadialGradient(kn.x,kn.y,0,kn.x,kn.y,Math.max(4,rad));
     if(k<.28){
-      gr.addColorStop(0,`rgba(255,252,240,${(.95*fade).toFixed(3)})`);
-      gr.addColorStop(.4,`rgba(127,208,255,${(.78*fade).toFixed(3)})`);
-      gr.addColorStop(.75,`rgba(163,91,255,${(.45*fade).toFixed(3)})`);
+      gr.addColorStop(0,`rgba(255,252,240,${(.82*fade).toFixed(3)})`);
+      gr.addColorStop(.4,`rgba(127,208,255,${(.62*fade).toFixed(3)})`);
+      gr.addColorStop(.75,`rgba(163,91,255,${(.34*fade).toFixed(3)})`);
       gr.addColorStop(1,'rgba(0,0,0,0)');
     }else{
-      gr.addColorStop(0,`rgba(255,236,120,${(.82*fade).toFixed(3)})`);
-      gr.addColorStop(.42,`rgba(255,119,168,${(.62*fade).toFixed(3)})`);
-      gr.addColorStop(.78,`rgba(255,59,26,${(.38*fade).toFixed(3)})`);
+      gr.addColorStop(0,`rgba(255,236,120,${(.70*fade).toFixed(3)})`);
+      gr.addColorStop(.42,`rgba(255,119,168,${(.50*fade).toFixed(3)})`);
+      gr.addColorStop(.78,`rgba(255,59,26,${(.30*fade).toFixed(3)})`);
       gr.addColorStop(1,'rgba(0,0,0,0)');
     }
     g.globalAlpha=1;g.fillStyle=gr;g.beginPath();g.arc(kn.x,kn.y,Math.max(4,rad),0,TAU);g.fill();
-    g.globalAlpha=fade*.85;g.strokeStyle=k<.3?'#7fd0ff':'#ffec27';g.lineWidth=Math.max(1,3*(1-k));
+    g.globalAlpha=fade*.78;g.strokeStyle=k<.3?'#7fd0ff':'#ffec27';g.lineWidth=Math.max(1,2.4*(1-k));
     g.beginPath();g.arc(kn.x,kn.y,Math.max(2,rad*.94),0,TAU);g.stroke();
     if(kn.bh&&!kn.bhDone){
       const ik=cl(kn.t/.48,0,1),ir=Math.max(4,34*(1-ik));
@@ -2764,10 +2759,10 @@ function update(dt){
     if(!s.dead&&(vs==='duel'||vs==='king'||vs==='guard'))vsShotHit(s,wdt);
     if(!s.dead&&vs==='storm'&&s.o){const t=laneTop(s.o.id);if(s.y<t-2||s.y>t+laneH()+2)s.dead=1}}
   P=PS[0];
-  /* 4-substep symplectic N-body mutual gravity & Peters-Mathews GW inspiral for stars, pulsars, neutron stars & black holes */
+  /* 6-substep symplectic N-body mutual gravity & Peters-Mathews GW inspiral for stars, pulsars & black holes */
   updateStarMergers(wdt,live);updateKilonovas(wdt,live);
   /* hazards: stars/pulsars/neutron stars disintegrate bullets & black holes consume them; dwarf planets ricochet rims (or any angle with Ricochet power-up!) */
-  for(const h of haz){if(h.dead)continue;if(!isStar(h)&&h.type!=='hole'){h.x+=h.vx*wdt;h.y+=h.vy*wdt}
+  for(const h of haz){if(h.dead)continue;if(h.type!=='star'&&h.type!=='pulsar'&&h.type!=='hole'){h.x+=h.vx*wdt;h.y+=h.vy*wdt}
     if(h.type==='neutron')h.ang=(h.ang||0)+(h.spin||16)*wdt;
     if(h.flareCd>0)h.flareCd-=wdt;if(h.flareT>0)h.flareT-=dt;
     if(tw('inf')&&isStar(h)){if(h.y<-h.R-6&&h.vy<0)h.y+=H+2*h.R+12;else if(h.y>H+h.R+6&&h.vy>0)h.y-=H+2*h.R+12}
