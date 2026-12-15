@@ -612,7 +612,7 @@ const LCOL=PCOL.map((c,i)=>{const G=TINT[i?'p'+(i+1):'base'].G;return['#fff1e8',
 const SUPDEF=[
   ['nova','Supernova','#ffec27',0,'STARTER · Swell up and explode, vaporizing everything on screen (even dwarf planets; heavily damages bosses).'],
   ['whrep','White Hole Repulsor','#7fd0ff',4000,'Unleash 3 white-hole shockwaves that slingshot every asteroid & comet outward as allied hyper-projectiles!'],
-  ['clone','Quantum Clone','#8dffb0',10000,'Split into 3 synced saucers with triple firepower — lasts indefinitely until your clones are lost! Once a clone falls, charge Super again to renew them!'],
+  ['clone','Quantum Clone','#8dffb0',10000,'Split into 3 synced saucers with triple firepower — lasts indefinitely, slides safely around dwarf planets, and can be renewed once a clone falls!'],
   ['nebula','Nebula Cloud','#d66bff',14000,'Place a stationary Nebula Cloud that dissolves debris, slowly charges Super batteries & summons lots of 1-UPs — vulnerable to black holes, lasers & ripples!'],
   ['swarm','Wormhole Swarm','#29adff',18000,'Tear open a cyan wormhole summoning 7 mini Zorp saucers for 16s that auto-fire star-destroying plasma & rockets at threats!'],
   ['meteor','Meteor Rain','#00e436',28000,'Call down a diagonal barrage of allied neon-blue comets for 6.5s that shatter rocks, stars, pulsars & volcanoes!'],
@@ -689,6 +689,21 @@ function dwarfHitCircle(h,wx,wy,rad){
   for(let i=0;i<8;i++){const a=i*Math.PI/4;if(dwarfSolid(h,wx+Math.cos(a)*r1,wy+Math.sin(a)*r1))return true}
   if(rad>6){const r2=rad*.45;for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;if(dwarfSolid(h,wx+Math.cos(a)*r2,wy+Math.sin(a)*r2))return true}}
   return false;
+}
+function dwarfNormal(h,wx,wy){
+  if(h.mask){
+    const S=h.img.width,mx0=Math.floor((wx-h.x+S/2)/2),my0=Math.floor((wy-h.y+S/2)/2);
+    let gx=0,gy=0;
+    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+      if(!dx&&!dy)continue;
+      const mx=mx0+dx,my=my0+dy;
+      if(mx>=0&&my>=0&&mx<h.mw&&my<h.mh&&h.mask[my*h.mw+mx]){const w=1/(dx*dx+dy*dy);gx-=dx*w;gy-=dy*w}
+    }
+    const nl=Math.hypot(gx,gy);
+    if(nl>.08)return[gx/nl,gy/nl];
+  }
+  const dx=wx-h.x,dy=wy-h.y,d=Math.hypot(dx,dy);
+  return d>.01?[dx/d,dy/d]:[0,-1];
 }
 function dwarfPruneVolcs(h){
   if(!h.vols||!h.vols.length)return;
@@ -1024,6 +1039,145 @@ function spawnDwarf(D,y){
     }
   }
   haz.push(h)}
+/* Dwarf planet vs dwarf planet collision: fractures ONLY the colliding part of both planets cleanly (zero ghost outline),
+   breaks off chunks, and releases a shower of mini asteroids & rock debris matching each planet's palette! */
+function updateDwarfCollisions(dt){
+  const dw=haz.filter(h=>!h.dead&&h.type==='dwarf'&&h.mask);
+  for(const h of dw)if(h.colCd>0)h.colCd=Math.max(0,h.colCd-dt);
+  if(dw.length<2)return;
+  const solidAt=(h,m0,wx,wy)=>{
+    const mx=Math.floor((wx-h.x+h.img.width/2)/2),my=Math.floor((wy-h.y+h.img.height/2)/2);
+    if(mx<0||my<0||mx>=h.mw||my>=h.mh)return false;
+    return m0[my*h.mw+mx]===1;
+  };
+  const nearMask=(h,m0,wx,wy,rad)=>{
+    if(solidAt(h,m0,wx,wy))return true;
+    const r1=rad*.82;
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;if(solidAt(h,m0,wx+Math.cos(a)*r1,wy+Math.sin(a)*r1))return true}
+    return false;
+  };
+  for(let i=0;i<dw.length;i++){
+    const a=dw[i];if(a.dead)continue;
+    for(let j=i+1;j<dw.length;j++){
+      const b=dw[j];if(b.dead)continue;
+      const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
+      if(d>a.R+b.R+2)continue;
+      const xMin=Math.max(a.x-a.R,b.x-b.R),xMax=Math.min(a.x+a.R,b.x+b.R);
+      const yMin=Math.max(a.y-a.R,b.y-b.R),yMax=Math.min(a.y+a.R,b.y+b.R);
+      if(xMin>xMax||yMin>yMax)continue;
+      const ovPts=[];
+      for(let wy=yMin;wy<=yMax;wy+=2)for(let wx=xMin;wx<=xMax;wx+=2){
+        if(dwarfSolid(a,wx,wy)&&dwarfSolid(b,wx,wy))ovPts.push([wx,wy]);
+      }
+      if(!ovPts.length)continue;
+      let cx=0,cy=0;for(const p of ovPts){cx+=p[0];cy+=p[1]}cx/=ovPts.length;cy/=ovPts.length;
+      const nx=dx/d,ny=dy/d,tx=-ny,ty=nx;
+      const aMask0=new Uint8Array(a.mask),bMask0=new Uint8Array(b.mask);
+      const canDrop=(!net||net.role!=='guest');
+      let anyCut=0;
+      for(const[h,other,oMask0,sgn]of[[a,b,bMask0,-1],[b,a,aMask0,1]]){
+        if(h.dead)continue;
+        const S=h.img.width,c=h.img.getContext('2d'),pal=h.pal||DWT[0],palIdx=Math.max(0,DWT.indexOf(pal));
+        const pad=10,bx0=Math.max(0,Math.floor((xMin-pad-(h.x-S/2))/2)),bx1=Math.min(h.mw-1,Math.ceil((xMax+pad-(h.x-S/2))/2));
+        const by0=Math.max(0,Math.floor((yMin-pad-(h.y-S/2))/2)),by1=Math.min(h.mh-1,Math.ceil((yMax+pad-(h.y-S/2))/2));
+        const cutCells=[];
+        for(let my=by0;my<=by1;my++)for(let mx=bx0;mx<=bx1;mx++){
+          const idx=my*h.mw+mx;if(!h.mask[idx])continue;
+          const wx=h.x-S/2+mx*2+1,wy=h.y-S/2+my*2+1;
+          const jag=5.5+2.4*Math.sin(wx*.37+wy*.29)+1.8*Math.cos(wx*.21-wy*.43);
+          if(nearMask(other,oMask0,wx,wy,jag)){h.mask[idx]=0;h.rem--;cutCells.push([mx,my,wx,wy])}
+        }
+        if(!cutCells.length)continue;
+        anyCut+=cutCells.length;
+        /* Erase broken cells cleanly (padded 1px into empty neighbors -> zero leftover outline) */
+        c.save();c.globalCompositeOperation='destination-out';
+        for(const[mx,my]of cutCells){
+          const x0=mx*2-(mx>0&&!h.mask[my*h.mw+mx-1]?1:0);
+          const x1=mx*2+2+(mx+1<h.mw&&!h.mask[my*h.mw+mx+1]?1:0);
+          const y0=my*2-(my>0&&!h.mask[(my-1)*h.mw+mx]?1:0);
+          const y1=my*2+2+(my+1<h.mh&&!h.mask[(my+1)*h.mw+mx]?1:0);
+          c.fillRect(x0,y0,x1-x0,y1-y0);
+        }
+        /* Paint rough dark fractured crust along the newly exposed broken edge */
+        c.globalCompositeOperation='source-atop';
+        for(const[mx,my]of cutCells){
+          for(const[ox,oy]of[[-1,0],[1,0],[0,-1],[0,1]]){
+            const nx2=mx+ox,ny2=my+oy;
+            if(nx2>=0&&ny2>=0&&nx2<h.mw&&ny2<h.mh&&h.mask[ny2*h.mw+nx2]){
+              c.fillStyle=(nx2+ny2)%2?pal[0]:pal[1];c.fillRect(nx2*2,ny2*2,2,2);
+            }
+          }
+        }
+        c.restore();
+        /* Break off planet-colored mini asteroids (DWROCK) bursting out along the collision seam! */
+        if(canDrop&&!(h.colCd>0)&&rocks.length<95){
+          const nRocks=cl(Math.ceil(cutCells.length/10),3,6);
+          for(let k=0;k<nRocks&&rocks.length<95;k++){
+            const pt=cutCells[(R()*cutCells.length)|0],side=k%2?1:-1;
+            const tSp=rr(34,82)*side,nSp=rr(12,38)*sgn;
+            const nr=newRock(0,pt[2]+tx*side*3+nx*sgn*3,pt[3]+ty*side*3+ny*sgn*3,(a.vx+b.vx)*.45+tx*tSp+nx*nSp,(a.vy+b.vy)*.45+ty*tSp+ny*nSp,false);
+            nr.dwPal=palIdx;nr.calveSrc=h;nr.calveSrc2=other;nr.calveT=.75;nr.calveShotInv=.22;
+            rocks.push(nr);
+          }
+          h.colCd=.14;
+        }
+        /* Release a shower of mini rock fragments in this planet's exact colors! */
+        const nDebris=cl(Math.ceil(cutCells.length*.85),12,24);
+        for(let k=0;k<nDebris;k++){
+          const pt=cutCells[(R()*cutCells.length)|0],side=R()<.5?1:-1;
+          const tSp=rr(22,105)*side,nSp=rr(8,52)*sgn;
+          parts.push({x:pt[2]+rr(-2,2),y:pt[3]+rr(-2,2),vx:(a.vx+b.vx)*.4+tx*tSp+nx*nSp+rr(-14,14),vy:(a.vy+b.vy)*.4+ty*tSp+ny*nSp+rr(-14,14),l:rr(.45,1.25),m:1.25,c:pick([pal[1],pal[2],pal[3],pal[4]]),s:R()<.25?3:R()<.6?2:1});
+        }
+        dwarfCheckBits(h,true);
+        dwarfPruneVolcs(h);
+        if(h.rem<=h.tot*.14&&!h.dead)vaporizeDwarf(h,true);
+      }
+      if(anyCut>0){
+        /* Rocky recoil so colliding dwarf planets shear apart instead of endlessly overlapping */
+        const imp=cl(10+anyCut*.25,10,24);
+        if(!a.dead){a.vx=Math.min(-14,a.vx-nx*imp*.55);a.vy=cl(a.vy-ny*imp,-22,22);a.x-=nx*1.5;a.y-=ny*1.5}
+        if(!b.dead){b.vx=Math.min(-14,b.vx+nx*imp*.55);b.vy=cl(b.vy+ny*imp,-22,22);b.x+=nx*1.5;b.y+=ny*1.5}
+        parts.push({ring:1,x:cx,y:cy,R:cl(14+Math.sqrt(anyCut)*2.2,16,38),l:.26,m:.26,c:'#fff1e8'});
+        for(let k=0;k<8;k++){const ang=R()*TAU,v=rr(25,85);parts.push({x:cx,y:cy,vx:Math.cos(ang)*v,vy:Math.sin(ang)*v,l:rr(.18,.42),m:.42,c:pick(['#fff1e8','#ffec27','#ffa300']),s:R()<.4?2:1})}
+        shake=Math.max(shake,.3);
+        recOff++;noise(.26,.2,950);tone(115,44,.28,'sawtooth',.085);recOff--;
+      }
+    }
+  }
+}
+/* Keep stars and pulsars from crossing across / in front of dwarf planets: steer and deflect cleanly around dwarf rock */
+function resolveStarDwarfs(dt){
+  const dwarfs=haz.filter(h=>!h.dead&&h.type==='dwarf');
+  if(!dwarfs.length)return;
+  for(const s of haz){
+    if(s.dead||(s.type!=='star'&&s.type!=='pulsar'))continue;
+    for(const dw of dwarfs){
+      const dx=s.x-dw.x,dy=s.y-dw.y,d=Math.hypot(dx,dy)||.001;
+      const minD=dw.R+s.R+4,padD=minD+16;
+      if(d>padD)continue;
+      if(!dwarfHitCircle(dw,s.x,s.y,s.R+14))continue;
+      let[nx,ny]=dwarfNormal(dw,s.x,s.y);
+      if(d<dw.R*.6){nx=dx/d;ny=dy/d}
+      /* Choose clear vertical deflection around the dwarf planet rim (avoid squeezing into top/bottom edges) */
+      const goUp=s.y<20?false:s.y>H-20?true:(Math.abs(dy)>2?dy<0:(s._id||0)%2===0);
+      const tDir=goUp?-1:1;
+      const prox=cl(1-(d-minD)/16,0,1);
+      s.vx+=nx*90*prox*dt;
+      s.vy+=(ny*90+tDir*72)*prox*dt;
+      if(dwarfHitCircle(dw,s.x,s.y,s.R+3)){
+        for(let step=0;step<24;step++){
+          s.x+=nx*2;s.y+=ny*2+tDir*.65;
+          if(!dwarfHitCircle(dw,s.x,s.y,s.R+3))break;
+        }
+        const rvx=s.vx-dw.vx,rvy=s.vy-dw.vy,vn=rvx*nx+rvy*ny;
+        if(vn<0){s.vx-=1.65*vn*nx;s.vy-=1.65*vn*ny}
+        if(Math.abs(s.vy)<14)s.vy=tDir*18;
+        if(R()<.45)parts.push({x:s.x-nx*s.R,y:s.y-ny*s.R,vx:s.vx*.3+rr(-24,24),vy:s.vy*.3+rr(-24,24),l:.22,m:.22,c:s.type==='pulsar'?'#7fd0ff':'#ffec27',s:1});
+      }
+      s.y=cl(s.y,s.R+2,H-s.R-2);
+    }
+  }
+}
 const volTip=(h,v,ex=7)=>[h.x+Math.cos(v.a)*(h.R+ex),h.y+Math.sin(v.a)*(h.R+ex)];
 function hitVolcano(h,v,dmg,noOrb){if(v.dead)return;v.hp-=dmg;v.hitT=.08;const[x,y]=volTip(h,v,2);
   if(v.hp>0){sparks(x,y);sfx.tink();return}
@@ -1069,7 +1223,16 @@ function drawMagma(m){const x=Math.round(m.x),y=Math.round(m.y),r=Math.max(2,Mat
 const leftAng=(dy,dx,s)=>{let a=Math.atan2(dy,dx);if(a<0)a+=TAU;return cl(a,Math.PI*(1-s),Math.PI*(1+s))};
 const isStar=h=>h.type==='star'||h.type==='pulsar'||h.type==='neutron';
 function spawnStar(pulsar){const Rd=10,x=W+Rd+6;let sp=(pulsar?rr(18,28):rr(26,42))*spdM(pulsar?'pulsars':'stars');
-  let y=rr(Rd+8,H-Rd-8),ang=!pulsar&&R()<.4?(T=>leftAng(T.y-y,T.x-x,.25))(tgt())+rr(-.15,.15):Math.PI+rr(-.2,.2);
+  let y=rr(Rd+8,H-Rd-8);
+  /* Avoid spawning stars/pulsars right into a dwarf planet's lane near the right side */
+  const nearDwarfs=haz.filter(h=>!h.dead&&h.type==='dwarf'&&h.x+h.R>W*.45);
+  if(nearDwarfs.length){
+    for(let tries=0;tries<10;tries++){
+      if(!nearDwarfs.some(dw=>Math.abs(y-dw.y)<dw.R+Rd+12))break;
+      y=rr(Rd+8,H-Rd-8);
+    }
+  }
+  let ang=!pulsar&&R()<.4?(T=>leftAng(T.y-y,T.x-x,.25))(tgt())+rr(-.15,.15):Math.PI+rr(-.2,.2);
   /* rare natural binary encounter chance: occasionally enter on a parallel close grazing pass so real gravity swings them into orbit */
   const peer=haz.find(h=>!h.dead&&(h.type==='star'||h.type==='pulsar')&&h.x>W*.42&&h.x<W*.9);
   if(peer&&!vs&&R()<.04){
@@ -1673,10 +1836,31 @@ function superTick(p,dt){if(!p.sup)return;if(p.sup!=='clone')p.supT-=dt;
   if(p.sup==='clone'){const d=p.supData;if(d&&d.clones){
     for(const c of d.clones){if(!c.alive)continue;
       const tx=p.x,ty=cl(p.y+c.dy,10,H-10);c.x+=(tx-c.x)*Math.min(1,dt*18);c.y+=(ty-c.y)*Math.min(1,dt*18);
+      c.scrape=Math.max(0,(c.scrape||0)-dt);
+      /* #4 Rim-Slide Bumper: clones never die on dwarf planets — they smoothly slide around the curved rock surface! */
+      for(const h of haz){
+        if(h.dead||h.type!=='dwarf')continue;
+        if(!dwarfHitCircle(h,c.x,c.y,7.5))continue;
+        c.scrape=.14;
+        const[nx,ny]=dwarfNormal(h,c.x,c.y);
+        const goUp=c.y<18?false:c.y>H-18?true:(Math.abs(c.y-h.y)>2?c.y<h.y:c.dy<0);
+        const tDir=goUp?-1:1;
+        /* Add smooth tangential rim-slide around the top/bottom curve when meeting the front face */
+        const frontBias=Math.abs(ny)<.48&&nx<-.35?1.15:.4;
+        for(let step=0;step<28;step++){
+          c.x=cl(c.x+nx*1.8,8,W-8);
+          c.y=cl(c.y+ny*1.8+tDir*frontBias,8,H-8);
+          if(!dwarfHitCircle(h,c.x,c.y,7.5))break;
+        }
+        if(R()<.65){
+          const pal=h.pal||DWT[0];
+          parts.push({x:c.x-nx*5,y:c.y-ny*5,vx:h.vx*.5-ny*tDir*rr(20,52)+rr(-10,10),vy:tDir*rr(18,52)+rr(-10,10),l:rr(.14,.28),m:.28,c:pick(['#fff1e8','#ffec27','#8dffb0',pal[3]]),s:1});
+        }
+      }
       if(R()<.3)parts.push({x:c.x-10*faceOf(p),y:c.y+rr(-2,2),vx:-rr(25,50)*faceOf(p),vy:rr(-4,4),l:.22,m:.22,c:pick(['#8dffb0','#7fd0ff','#fff1e8']),s:1});
       let hit=false;
       for(const r of rocks)if(!r.dead&&!r.ally&&Math.hypot(r.x-c.x,r.y-c.y)<r.R+9){hit=true;break}
-      if(!hit)for(const h of haz)if(!h.dead&&(h.type==='dwarf'?dwarfHitCircle(h,c.x,c.y,6):Math.hypot(h.x-c.x,h.y-c.y)<h.R+7)){hit=true;break}
+      if(!hit)for(const h of haz)if(!h.dead&&h.type!=='dwarf'&&Math.hypot(h.x-c.x,h.y-c.y)<h.R+7){hit=true;break}
       if(!hit&&boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade'&&Math.hypot(boss.x-c.x,boss.y-c.y)<boss.R+8)hit=true;
       if(hit)cloneDetonate(p,c)}
     p.supT=d.clones.filter(c=>c.alive).length}else p.supT=0;
@@ -2170,7 +2354,7 @@ function drawSuperFX(p){if(p.dead||!p.sup)return;
     for(const c of p.supData.clones){if(!c.alive)continue;
       g.fillStyle='#8dffb0';for(let t=.2;t<.85;t+=.16)g.fillRect(Math.round(p.x+(c.x-p.x)*t),Math.round(p.y+(c.y-p.y)*t),1,1);
       g.globalAlpha=.78;drawUFO(img,Math.round(c.x-11),Math.round(c.y-7),f,1);g.globalAlpha=1;
-      for(let i=0;i<18;i+=2){const a=i/18*TAU+clk*4;g.fillStyle=i%4?'#8dffb0':'#7fd0ff';g.fillRect(Math.round(c.x+Math.cos(a)*13),Math.round(c.y+Math.sin(a)*9),1,1)}}return}
+      for(let i=0;i<18;i+=2){const a=i/18*TAU+clk*(c.scrape>0?8:4);g.fillStyle=c.scrape>0?(i%4?'#ffec27':'#fff1e8'):(i%4?'#8dffb0':'#7fd0ff');g.fillRect(Math.round(c.x+Math.cos(a)*13),Math.round(c.y+Math.sin(a)*9),1,1)}}return}
   if(p.sup==='swarm'&&p.supData){const d=p.supData,el=p.supM-p.supT,op=el<1.4?Math.sin(cl(el/1.4,0,1)*Math.PI):p.supT<.75?Math.sin(cl(p.supT/.75,0,1)*Math.PI):0;
     if(op>.05){const px=Math.round(d.portal.x),py=Math.round(d.portal.y),rx=Math.max(3,Math.round(12*op)),ry=Math.max(6,Math.round(24*op));
       for(let k=0;k<3;k++){const sc=1-k*.26,col=['#29adff','#7fd0ff','#fff1e8'][k];g.fillStyle=col;
@@ -2677,7 +2861,7 @@ function update(dt){
   if(live&&!evt&&vs!=='storm'&&vs!=='duel'&&vs!=='wall'&&vs!=='guard'&&!wallMode()){
     const dpOn=obsOn('dwarfs',10)||(cust()&&!!cfg.obs.volcs);
     const dpSpn=cust()?(cfg.obs.dwarfs&&cfg.obs.volcs?Math.max(spnM('dwarfs'),spnM('volcs')):cfg.obs.volcs?spnM('volcs'):spnM('dwarfs')):1;
-    const dpCap=cust()?Math.max(1,Math.min(4,Math.round(dpSpn))):1;
+    const dpCap=cust()?Math.max(1,Math.min(4,Math.round(dpSpn))):2;
     if(dpOn&&!warn&&count('dwarf')<dpCap&&(dpT-=wdt*hm()*ramp()*grief()*dpSpn)<=0){const D=Math.round((R()<.5?H/2:H*2/3)*rr(.88,1.12)/2)*2;warn={t:Math.max(.65,1.8/Math.max(1,Math.sqrt(dpSpn))),D,y:rr(D/2,H-D/2)};sfx.warn()}
     if(warn&&(warn.t-=wdt)<=0){spawnDwarf(warn.D,warn.y);warn=null;dpT=rr(14,24)}
     if(obsOn('stars',5)&&(stT-=wdt*hm()*ramp()*grief()*spnM('stars'))<=0){if(count('star')<capM('stars',(heat?5:3)+Math.min(3,deepL()/60|0)))spawnStar(false);stT=rr(3.5,6.5)-Math.min(2,(level-5)*.12)}
@@ -2770,13 +2954,16 @@ function update(dt){
   P=PS[0];
   /* 6-substep symplectic N-body mutual gravity & Peters-Mathews GW inspiral for stars, pulsars & black holes */
   updateStarMergers(wdt,live);updateKilonovas(wdt,live);
-  /* hazards: stars/pulsars/neutron stars disintegrate bullets & black holes consume them; dwarf planets ricochet rims (or any angle with Ricochet power-up!) */
+  /* hazards: advance non-merger bodies first, then resolve dwarf-vs-dwarf fracturing collisions and keep stars/pulsars clear of dwarf planets */
   for(const h of haz){if(h.dead)continue;if(h.type!=='star'&&h.type!=='pulsar'&&h.type!=='hole'){h.x+=h.vx*wdt;h.y+=h.vy*wdt}
     if(h.type==='neutron')h.ang=(h.ang||0)+(h.spin||16)*wdt;
     if(h.flareCd>0)h.flareCd-=wdt;if(h.flareT>0)h.flareT-=dt;
     if(tw('inf')&&isStar(h)){if(h.y<-h.R-6&&h.vy<0)h.y+=H+2*h.R+12;else if(h.y>H+h.R+6&&h.vy>0)h.y-=H+2*h.R+12}
-    if(h.x<-h.R-(h.type==='hole'?55:12)||h.x>W+h.R+60&&h.vx>0||h.y<-h.R-60||h.y>H+h.R+60){h.dead=1;continue}
-    for(const r of rocks){if(wallMode()||r.dead||r.ally||(r.calveSrc===h&&r.calveT>0))continue;
+    if(h.x<-h.R-(h.type==='hole'?55:12)||h.x>W+h.R+60&&h.vx>0||h.y<-h.R-60||h.y>H+h.R+60){h.dead=1}}
+  updateDwarfCollisions(wdt);
+  resolveStarDwarfs(wdt);
+  for(const h of haz){if(h.dead)continue;
+    for(const r of rocks){if(wallMode()||r.dead||r.ally||((r.calveSrc===h||r.calveSrc2===h)&&r.calveT>0))continue;
       const hitR=h.type==='dwarf'?dwarfHitCircle(h,r.x,r.y,r.R*.7):Math.hypot(r.x-h.x,r.y-h.y)<(r.swOrb&&isStar(h)?h.R*.72:h.R+r.R*.7);
       if(hitR)smash(r,(h.type==='pulsar'||h.type==='neutron')?'beam':h.type)}
     if(h.vols&&h.vols.length)for(const s of shots){if(s.dead)continue;for(const v of h.vols){if(s.ricoSrc===v&&s.ricoCd>0)continue;const[vx,vy]=volTip(h,v,3);if(Math.hypot(s.x-vx,s.y-vy)<7.5){P=s.o||PS[0];if(s.rk){s.dead=1;rocketBlast(s.x,s.y,!!s.sup,!!s.swm)}else{if(!(s.bnc&&circleRicochet(s,v,vx,vy,7.5,0,wdt,'#38f0d8',true)))s.dead=1;hitVolcano(h,v,1,!!s.sup)}P=PS[0];break}}}
@@ -3099,6 +3286,8 @@ function draw(){
   shX=shY=0;if(shake>0&&!RM){shX=Math.round(rr(-2,2));shY=Math.round(rr(-2,2));g.translate(shX,shY)}
   g.fillStyle=heat?'#16060c':'#0b0718';g.fillRect(-3,-3,W+6,H+6);
   drawVoid();if(voidK<1){g.globalAlpha=1-voidK;drawStars(false);drawBG();drawStars(true);g.globalAlpha=1}
+  for(const h of haz)if(h.type==='star'||h.type==='pulsar')drawSun(h);
+  for(const h of haz)if(h.type==='neutron')drawNeutron(h);
   for(const h of haz)if(h.type==='dwarf'){g.drawImage(h.img,Math.round(h.x-h.img.width/2),Math.round(h.y-h.img.height/2));
     if(h.vols)for(const v of h.vols)drawVolcano(h,v)}
   drawNebulas();
@@ -3109,8 +3298,6 @@ function draw(){
   for(const r of rocks){const set=r.dwPal!=null&&DWROCK[r.dwPal]?DWROCK[r.dwPal][r.v]:ROCK[r.comet||r.ally?2:r.hot?1:0][r.size][r.v],f=((Math.floor(r.a/TAU*12)%12)+12)%12;
     g.drawImage((r.hit>0?set.w:set.c)[f],Math.round(r.x-set.S/2),Math.round(r.y-set.S/2));
     if(r.ally){for(let i=0;i<12;i+=2){const a=i/12*TAU+clk*8;g.fillStyle=i%4?'#7fd0ff':'#fff1e8';g.fillRect(Math.round(r.x+Math.cos(a)*(r.R+2)),Math.round(r.y+Math.sin(a)*(r.R+2)),1,1)}}}
-  for(const h of haz)if(h.type==='star'||h.type==='pulsar')drawSun(h);
-  for(const h of haz)if(h.type==='neutron')drawNeutron(h);
   for(const h of haz)if(h.type==='hole'){const sc=(h.R||10)/10;lens(h.x,h.y,22*sc,Math.min(130,76*sc));drawHole(h)}
   if(boss&&boss.phase!=='star'){const sc=boss.phase==='form'?boss.pt/1.1:boss.phase==='die'||boss.phase==='fade'?Math.max(0,1-boss.pt/1.6):1;if(sc>.05){const q=Math.round(sc*20)/20;lens(boss.x,boss.y,44*q,140*q)}}
   if(boss)drawBoss(boss);
