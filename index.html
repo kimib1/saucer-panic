@@ -1042,10 +1042,26 @@ function dChip(h,x,y,big,mode){rec(['k',nidOf(h),x|0,y|0,big]);const pal=h.pal||
       recOff++;noise(.07,.06,2600);recOff--
     }
   }}
-function spawnDwarf(D,y){
+function spawnDwarf(D,y,peer){
   const big=D>100,onlyVolc=cust()&&!cfg.obs.dwarfs&&!!cfg.obs.volcs;
   const pSpd=onlyVolc?spdM('volcs'):spdM('dwarfs');
-  const h={type:'dwarf',x:W+D/2+2,y,vx:-(big?rr(32,40):rr(38,48))*pSpd,vy:0,R:D/2,img:null,vols:[]};h.pal=pick(DWT);h.D=D;h.seed=R()*1e9|0;h.img=dwarf(D,h.seed,h.pal);initDwarfMask(h);
+  let vx=-(big?rr(32,40):rr(38,48))*pSpd,vy=0;
+  let pal=pick(DWT);
+  /* If another dwarf planet is already on screen, aim a faster contrasting-color planet to whack into it! */
+  if(!peer)peer=haz.find(h=>!h.dead&&h.type==='dwarf'&&h.x>W*.15&&h.x<W+h.R);
+  if(peer){
+    const diffPals=DWT.filter(t=>t!==peer.pal);
+    if(diffPals.length)pal=pick(diffPals);
+    const dx=(W+D/2+2)-peer.x;
+    const targetVx=Math.min(vx,peer.vx-rr(16,28)*pSpd);
+    vx=cl(targetVx,-92*pSpd,-34*pSpd);
+    const tMeet=cl(dx/Math.max(12,(peer.vx-vx)),.9,4.2);
+    /* Aim for a dramatic rim-shattering glancing hit (offset ~45–78% of combined radii) */
+    const side=y<peer.y?-1:1;
+    const hitY=cl(peer.y+side*(peer.R+D/2)*rr(.45,.78),D/2,H-D/2);
+    vy=cl((hitY-y)/tMeet,-22,22);
+  }
+  const h={type:'dwarf',x:W+D/2+2,y,vx,vy,R:D/2,img:null,vols:[]};h.pal=pal;h.D=D;h.seed=R()*1e9|0;h.img=dwarf(D,h.seed,h.pal);initDwarfMask(h);
   /* volcanoes on all sides (top, left, right, bottom) of dwarf planets: configurable in Custom Game */
   const allowV=!cust()||!!cfg.obs.volcs;
   if(allowV){
@@ -1062,11 +1078,15 @@ function spawnDwarf(D,y){
     }
   }
   haz.push(h)}
-/* Dwarf planet vs dwarf planet collision: fractures ONLY the colliding part of both planets cleanly (zero ghost outline),
-   breaks off chunks, and releases a shower of mini asteroids & rock debris matching each planet's palette! */
+/* Dwarf planet vs dwarf planet mutual gravity & collision: nearby planets gently pull toward each other to whack;
+   on impact, ONLY the colliding parts fracture cleanly (zero ghost outline) and burst into planet-colored mini rocks! */
 function updateDwarfCollisions(dt){
   const dw=haz.filter(h=>!h.dead&&h.type==='dwarf'&&h.mask);
-  for(const h of dw)if(h.colCd>0)h.colCd=Math.max(0,h.colCd-dt);
+  for(const h of dw){
+    if(h.colCd>0)h.colCd=Math.max(0,h.colCd-dt);
+    if(h.whackCd>0)h.whackCd=Math.max(0,h.whackCd-dt);
+    if(h.popCd>0)h.popCd=Math.max(0,h.popCd-dt);
+  }
   if(dw.length<2)return;
   const solidAt=(h,m0,wx,wy)=>{
     const mx=Math.floor((wx-h.x+h.img.width/2)/2),my=Math.floor((wy-h.y+h.img.height/2)/2);
@@ -1084,7 +1104,14 @@ function updateDwarfCollisions(dt){
     for(let j=i+1;j<dw.length;j++){
       const b=dw[j];if(b.dead)continue;
       const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
-      if(d>a.R+b.R+2)continue;
+      const sumR=a.R+b.R;
+      /* Mutual dwarf-planet gravity: nearby planets curve toward each other so they tend to whack! */
+      if(d>sumR-2&&d<sumR+110&&!(a.whackCd>0&&b.whackCd>0)){
+        const ux=dx/d,uy=dy/d,prox=cl(1-(d-sumR)/110,0,1),acc=28*(.35+.65*prox);
+        a.vx=cl(a.vx+ux*acc*.45*dt,-95,-14);a.vy=cl(a.vy+uy*acc*dt,-28,28);
+        b.vx=cl(b.vx-ux*acc*.45*dt,-95,-14);b.vy=cl(b.vy-uy*acc*dt,-28,28);
+      }
+      if(d>sumR+2)continue;
       const xMin=Math.max(a.x-a.R,b.x-b.R),xMax=Math.min(a.x+a.R,b.x+b.R);
       const yMin=Math.max(a.y-a.R,b.y-b.R),yMax=Math.min(a.y+a.R,b.y+b.R);
       if(xMin>xMax||yMin>yMax)continue;
@@ -1156,14 +1183,15 @@ function updateDwarfCollisions(dt){
         if(h.rem<=h.tot*.14&&!h.dead)vaporizeDwarf(h,true);
       }
       if(anyCut>0){
-        /* Rocky recoil so colliding dwarf planets shear apart instead of endlessly overlapping */
-        const imp=cl(10+anyCut*.25,10,24);
-        if(!a.dead){a.vx=Math.min(-14,a.vx-nx*imp*.55);a.vy=cl(a.vy-ny*imp,-22,22);a.x-=nx*1.5;a.y-=ny*1.5}
-        if(!b.dead){b.vx=Math.min(-14,b.vx+nx*imp*.55);b.vy=cl(b.vy+ny*imp,-22,22);b.x+=nx*1.5;b.y+=ny*1.5}
-        parts.push({ring:1,x:cx,y:cy,R:cl(14+Math.sqrt(anyCut)*2.2,16,38),l:.26,m:.26,c:'#fff1e8'});
-        for(let k=0;k<8;k++){const ang=R()*TAU,v=rr(25,85);parts.push({x:cx,y:cy,vx:Math.cos(ang)*v,vy:Math.sin(ang)*v,l:rr(.18,.42),m:.42,c:pick(['#fff1e8','#ffec27','#ffa300']),s:R()<.4?2:1})}
-        shake=Math.max(shake,.3);
-        recOff++;noise(.26,.2,950);tone(115,44,.28,'sawtooth',.085);recOff--;
+        /* Punchy rocky recoil so colliding dwarf planets visibly whack and rebound apart */
+        const imp=cl(14+anyCut*.28,14,28);
+        if(!a.dead){a.vx=Math.min(-14,a.vx-nx*imp*.65);a.vy=cl(a.vy-ny*imp,-26,26);a.x-=nx*2;a.y-=ny*2;a.whackCd=1.8}
+        if(!b.dead){b.vx=Math.min(-14,b.vx+nx*imp*.65);b.vy=cl(b.vy+ny*imp,-26,26);b.x+=nx*2;b.y+=ny*2;b.whackCd=1.8}
+        parts.push({ring:1,x:cx,y:cy,R:cl(16+Math.sqrt(anyCut)*2.4,18,42),l:.28,m:.28,c:'#fff1e8'});
+        for(let k=0;k<10;k++){const ang=R()*TAU,v=rr(28,92);parts.push({x:cx,y:cy,vx:Math.cos(ang)*v,vy:Math.sin(ang)*v,l:rr(.18,.44),m:.44,c:pick(['#fff1e8','#ffec27','#ffa300']),s:R()<.45?2:1})}
+        if(!(a.popCd>0)&&!(b.popCd>0)){a.popCd=b.popCd=1.6;pops.push({x:cl(cx,44,W-44),y:cl(cy-10,12,H-12),txt:'PLANET WHACK!',l:1.1,c:'#ffec27'})}
+        shake=Math.max(shake,.36);
+        recOff++;noise(.28,.22,920);tone(112,40,.3,'sawtooth',.095);recOff--;
       }
     }
   }
@@ -2885,9 +2913,17 @@ function update(dt){
   if(live&&!evt&&vs!=='storm'&&vs!=='duel'&&vs!=='wall'&&vs!=='guard'&&!wallMode()){
     const dpOn=obsOn('dwarfs',10)||(cust()&&!!cfg.obs.volcs);
     const dpSpn=cust()?(cfg.obs.dwarfs&&cfg.obs.volcs?Math.max(spnM('dwarfs'),spnM('volcs')):cfg.obs.volcs?spnM('volcs'):spnM('dwarfs')):1;
-    const dpCap=cust()?Math.max(1,Math.min(4,Math.round(dpSpn))):2;
-    if(dpOn&&!warn&&count('dwarf')<dpCap&&(dpT-=wdt*hm()*ramp()*grief()*dpSpn)<=0){const D=Math.round((R()<.5?H/2:H*2/3)*rr(.88,1.12)/2)*2;warn={t:Math.max(.65,1.8/Math.max(1,Math.sqrt(dpSpn))),D,y:rr(D/2,H-D/2)};sfx.warn()}
-    if(warn&&(warn.t-=wdt)<=0){spawnDwarf(warn.D,warn.y);warn=null;dpT=rr(14,24)}
+    const dpCap=cust()?Math.max(2,Math.min(5,Math.round(dpSpn)+1)):2;
+    if(dpOn&&!warn&&count('dwarf')<dpCap&&(dpT-=wdt*hm()*ramp()*grief()*dpSpn)<=0){
+      const peer=haz.find(h=>!h.dead&&h.type==='dwarf'&&h.x>W*.15&&h.x<W+h.R);
+      const D=peer?Math.round(H*rr(.38,.48)/2)*2:Math.round((R()<.5?H/2:H*2/3)*rr(.88,1.12)/2)*2;
+      const side=peer?(peer.y>H/2?-1:1):0;
+      const y=peer?cl(peer.y+side*(peer.R+D/2)*rr(.6,.95),D/2,H-D/2):rr(D/2,H-D/2);
+      warn={t:Math.max(.65,(peer?1.2:1.8)/Math.max(1,Math.sqrt(dpSpn))),D,y,peer:peer||null};sfx.warn()}
+    if(warn&&(warn.t-=wdt)<=0){
+      const wasPair=!!warn.peer;
+      spawnDwarf(warn.D,warn.y,warn.peer&&!warn.peer.dead?warn.peer:null);warn=null;
+      dpT=!wasPair&&count('dwarf')<dpCap&&R()<.48?rr(1.0,2.2):rr(12,21)}
     if(obsOn('stars',5)&&(stT-=wdt*hm()*ramp()*grief()*spnM('stars'))<=0){if(count('star')<capM('stars',(heat?5:3)+Math.min(3,deepL()/60|0)))spawnStar(false);stT=rr(3.5,6.5)-Math.min(2,(level-5)*.12)}
     if(obsOn('pulsars',20)&&(puT-=wdt*hm()*ramp()*grief()*spnM('pulsars'))<=0){if(count('pulsar')<capM('pulsars',(heat?3:2)+Math.min(2,deepL()/90|0)))spawnStar(true);puT=rr(6,10)}
     if(obsOn('holes',25)&&(bhT-=wdt*hm()*ramp()*grief()*spnM('holes'))<=0){if(count('hole')<capM('holes',(heat?3:2)+Math.min(2,deepL()/110|0)))spawnHole();bhT=rr(9,14)}
