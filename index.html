@@ -612,7 +612,7 @@ const LCOL=PCOL.map((c,i)=>{const G=TINT[i?'p'+(i+1):'base'].G;return['#fff1e8',
 const SUPDEF=[
   ['nova','Supernova','#ffec27',0,'STARTER · Swell up and explode, vaporizing everything on screen (even dwarf planets; heavily damages bosses).'],
   ['whrep','White Hole Repulsor','#7fd0ff',4000,'Unleash 3 white-hole shockwaves that slingshot every asteroid & comet outward as allied hyper-projectiles!'],
-  ['clone','Quantum Clone','#8dffb0',10000,'Split into 3 synced saucers for 30s with triple firepower. If a clone takes a hit, it detonates threats away!'],
+  ['clone','Quantum Clone','#8dffb0',10000,'Split into 3 synced saucers with triple firepower — lasts indefinitely until your clones are lost! Once a clone falls, charge Super again to renew them!'],
   ['nebula','Nebula Cloud','#d66bff',14000,'Place a stationary Nebula Cloud that dissolves debris, slowly charges Super batteries & summons lots of 1-UPs — vulnerable to black holes, lasers & ripples!'],
   ['swarm','Wormhole Swarm','#29adff',18000,'Tear open a cyan wormhole summoning 7 mini Zorp saucers for 16s that auto-fire star-destroying plasma & rockets at threats!'],
   ['meteor','Meteor Rain','#00e436',28000,'Call down a diagonal barrage of allied neon-blue comets for 6.5s that shatter rocks, stars, pulsars & volcanoes!'],
@@ -1562,14 +1562,23 @@ function superDrama(p){const sd=SUPDEF.find(d=>d[0]===p.sup)||SUPDEF[0],col=sd[2
   const bigR=Math.max(220,W*.5);
   parts.push({ring:1,x:p.x,y:p.y,R:bigR,l:.55,m:.55,c:'#fff1e8'},{ring:1,x:p.x,y:p.y,R:bigR*.62,l:.44,m:.44,c:col},{ring:1,x:p.x,y:p.y,R:bigR*.32,l:.32,m:.32,c:'#ffec27'});
   for(let i=0;i<44;i++){const a=i/44*TAU+rr(-.05,.05),v=rr(90,230);parts.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.35,.8),m:.8,c:i%3?col:'#fff1e8',s:R()<.45?2:1})}}
-function superStart(p){const id=SUPKEYS.includes(p.superId)?p.superId:'nova';p.sup=id;p.supHit=0;p.supData=null;
+const cloneAlive=p=>p.sup==='clone'&&p.supData&&p.supData.clones?p.supData.clones.filter(c=>c.alive).length:0;
+const canSuper=p=>!p.sup||(p.sup==='clone'&&cloneAlive(p)<2);
+const canLaser=p=>!p.sup||p.sup==='clone';
+function superStart(p){const id=SUPKEYS.includes(p.superId)?p.superId:'nova';
+  const prevClones=id==='clone'&&p.sup==='clone'&&p.supData&&p.supData.clones?p.supData.clones:null;
+  p.sup=id;p.supHit=0;p.supData=null;
   superDrama(p);
   if(id==='nova'){p.supT=1.15;p.supM=1.15;p.inv=2.6;tone(160,880,1.1,'sawtooth',.11);pops.push({x:p.x,y:p.y-16,txt:'SUPERNOVA!',l:1.1,c:'#ffec27'})}
   else if(id==='whrep'){p.supT=2.4;p.supM=2.4;p.inv=2.8;p.supData={waves:0,nextT:.04};banner={t:2.2,txt:'WHITE HOLE REPULSOR!',sub:'3 shockwaves slingshot hazards back!'};pops.push({x:p.x,y:p.y-16,txt:'REPULSOR!',l:1.1,c:'#7fd0ff'})}
-  else if(id==='clone'){p.supT=30.0;p.supM=30.0;p.inv=Math.max(p.inv,.9);
-    p.supData={clones:[{dy:-34,alive:1,x:p.x,y:cl(p.y-34,10,H-10)},{dy:34,alive:1,x:p.x,y:cl(p.y+34,10,H-10)}]};
+  else if(id==='clone'){const renew=!!prevClones;p.supT=2;p.supM=2;p.inv=Math.max(p.inv,.9);
+    p.supData={clones:[-34,34].map((dy,i)=>{const oc=prevClones&&prevClones[i]&&prevClones[i].alive?prevClones[i]:null;
+      const nc={dy,alive:1,x:oc?oc.x:p.x,y:oc?oc.y:cl(p.y+dy,10,H-10)};
+      if(!oc)parts.push({ring:1,x:nc.x,y:nc.y,R:18,l:.3,m:.3,c:'#8dffb0'});
+      return nc})};
     [523,784,1047,1319].forEach((f,i)=>tone(f,0,.09,'triangle',.07,i*.04));
-    banner={t:2.2,txt:'QUANTUM CLONE!',sub:'3 synced saucers · clones blast threats on hit!'};pops.push({x:p.x,y:p.y-16,txt:'QUANTUM CLONE!',l:1.1,c:'#8dffb0'})}
+    banner={t:2.2,txt:renew?'CLONES RENEWED!':'QUANTUM CLONE!',sub:renew?'Back to 3 synced saucers!':'3 synced saucers · lasts until clones are lost!'};
+    pops.push({x:p.x,y:p.y-16,txt:renew?'CLONES RENEWED!':'QUANTUM CLONE!',l:1.1,c:'#8dffb0'})}
   else if(id==='nebula'){p.supT=1.0;p.supM=1.0;p.inv=Math.max(p.inv,1.4);spawnNebula(p);
     [330,440,554,659,880].forEach((f,i)=>tone(f,f*1.04,.22,'sine',.065,i*.045));
     banner={t:2.2,txt:'NEBULA CLOUD!',sub:'Dissolves asteroids & condenses power-ups!'};pops.push({x:p.x,y:p.y-16,txt:'NEBULA CLOUD!',l:1.15,c:'#d66bff'})}
@@ -1653,7 +1662,7 @@ function gammaSink(bx0,by,halfH,srcP){
     if(o.x+20>=minX&&Math.abs(o.y-by)<=halfH+80&&o.x<bestX){bestX=o.x;best={x:o.x,y:o.y,R:20}}
   }
   return best}
-function superTick(p,dt){if(!p.sup)return;p.supT-=dt;
+function superTick(p,dt){if(!p.sup)return;if(p.sup!=='clone')p.supT-=dt;
   if(p.sup==='nova'){const t=cl(1-p.supT/p.supM,0,1);p.inv=Math.max(p.inv,.5);
     if(R()<.85){const a=R()*TAU,rd=18+24*(1-t);parts.push({x:p.x+Math.cos(a)*rd,y:p.y+Math.sin(a)*rd,vx:-Math.cos(a)*65,vy:-Math.sin(a)*65,l:.28,m:.28,c:pick(['#fff1e8','#ffec27','#ffa300','#ff004d']),s:R()<.4?2:1})}
     if(p.supT<=0){p.sup='';p.supT=0;p.supData=null;superNovaBoom(p)}return}
@@ -1667,10 +1676,10 @@ function superTick(p,dt){if(!p.sup)return;p.supT-=dt;
       if(R()<.3)parts.push({x:c.x-10*faceOf(p),y:c.y+rr(-2,2),vx:-rr(25,50)*faceOf(p),vy:rr(-4,4),l:.22,m:.22,c:pick(['#8dffb0','#7fd0ff','#fff1e8']),s:1});
       let hit=false;
       for(const r of rocks)if(!r.dead&&!r.ally&&Math.hypot(r.x-c.x,r.y-c.y)<r.R+9){hit=true;break}
-      if(!hit)for(const h of haz)if(!h.dead&&Math.hypot(h.x-c.x,h.y-c.y)<h.R+7){hit=true;break}
+      if(!hit)for(const h of haz)if(!h.dead&&(h.type==='dwarf'?dwarfHitCircle(h,c.x,c.y,6):Math.hypot(h.x-c.x,h.y-c.y)<h.R+7)){hit=true;break}
       if(!hit&&boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade'&&Math.hypot(boss.x-c.x,boss.y-c.y)<boss.R+8)hit=true;
       if(hit)cloneDetonate(p,c)}
-    if(!d.clones.some(c=>c.alive))p.supT=0}
+    p.supT=d.clones.filter(c=>c.alive).length}else p.supT=0;
     if(p.supT<=0){p.sup='';p.supT=0;p.supData=null}return}
   if(p.sup==='swarm'){const d=p.supData;if(d&&d.ships){
     const el=p.supM-p.supT,closing=p.supT<.65;
@@ -2085,7 +2094,7 @@ function calcTimeScale(){if(!(tdT>0)){timeFocus=null;return 1}
     if(maxG>bestG){bestG=maxG;foc=pFoc}
     ts=Math.min(ts,cl(velS*(1-maxG),.015,1))}
   timeFocus=foc;return ts}
-function drawPlayerCharge(p){if(vs||p.dead||p.sup||p.beam>0)return;
+function drawPlayerCharge(p){if(vs||p.dead||!canSuper(p)||p.beam>0)return;
   const sd=SUPDEF.find(d=>d[0]===p.superId)||SUPDEF[0],scol=sd[2];
   if((p.orbs||0)>=5&&!(p.chg>.14)){
     for(let i=0;i<14;i+=2){const a=i/14*TAU+clk*3.5;g.fillStyle=i%4?scol:'#fff1e8';g.fillRect(Math.round(p.x+Math.cos(a)*15),Math.round(p.y+Math.sin(a)*10),1,1)}
@@ -2103,7 +2112,7 @@ function drawPlayerCharge(p){if(vs||p.dead||p.sup||p.beam>0)return;
 function drawSuperDrama(){
   /* darken cosmos slightly while charging a Super to spotlight Zorp */
   let maxK=0,cp=null;
-  for(const p of PS)if(!p.dead&&!p.sup&&p.chg>.16){const k=cl((p.chg-.16)/(SUP_HOLD-.16),0,1);if(k>maxK){maxK=k;cp=p}}
+  for(const p of PS)if(!p.dead&&canSuper(p)&&p.chg>.16){const k=cl((p.chg-.16)/(SUP_HOLD-.16),0,1);if(k>maxK){maxK=k;cp=p}}
   if(cp&&maxK>0){
     const gr=g.createRadialGradient(cp.x,cp.y,16,cp.x,cp.y,Math.max(W,H)*.75);
     gr.addColorStop(0,'rgba(11,7,24,0)');gr.addColorStop(1,`rgba(5,3,12,${(.58*maxK).toFixed(3)})`);
@@ -2619,8 +2628,8 @@ function update(dt){
       if(P.orbPop>0)P.orbPop=Math.max(0,P.orbPop-dt);
       if(!vs&&!bot){
         if(tw('infSup'))P.orbs=5;
-        if(spec&&!P.specLock&&!P.sup&&P.beam<=0){
-          if((P.orbs||0)>=5){
+        if(spec&&!P.specLock&&canLaser(P)&&P.beam<=0){
+          if((P.orbs||0)>=5&&canSuper(P)){
             P.chg=(P.chg||0)+dt;
             const k=cl(P.chg/SUP_HOLD,0,1),sd=SUPDEF.find(d=>d[0]===P.superId)||SUPDEF[0];
             if(P.chg>.14){
@@ -2633,7 +2642,7 @@ function update(dt){
           }else if((P.orbs||0)>=1){P.specLock=1;if(!tw('infSup'))P.orbs=Math.max(0,P.orbs-1);P.chg=0;P.chgStep=0;laserBurst(P,false)}
           else{P.specLock=1;tone(180,140,.05,'square',.03)}
         }else if(!spec){
-          if(P.chg>0&&P.chg<.25&&(P.orbs||0)>=1&&!P.sup&&P.beam<=0){if(!tw('infSup'))P.orbs=Math.max(0,P.orbs-1);laserBurst(P,false)}
+          if(P.chg>0&&P.chg<.25&&(P.orbs||0)>=1&&canLaser(P)&&P.beam<=0){if(!tw('infSup'))P.orbs=Math.max(0,P.orbs-1);laserBurst(P,false)}
           P.chg=0;P.chgStep=0;P.specLock=0
         }
       }else{P.chg=0;P.chgStep=0;P.specLock=0}
