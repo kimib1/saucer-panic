@@ -389,12 +389,24 @@ const PLUTO=(()=>{const Rd=14,w=2*Rd+4,c=w/2,T=['#24160f','#4a2e20','#8a5e44','#
 const SUN=(()=>{const Rd=52,w=2*Rd+2,c=w/2,T=['#4a0c16','#7a1620','#b02c1e','#d8501a','#f08a2a','#ffc070'];
   return paint(w,w,(i,j)=>{const d=Math.hypot(i+.5-c,j+.5-c);if(d>=Rd)return 0;
     const l=Math.pow(1-d/Rd,.45)+.07*Math.sin(i*.9+Math.sin(j*.7)*2)*Math.sin(j*1.1);return T[cl(Math.floor((l+dith(i,j)*.22)*6),0,5)]})})();
+const BELT_RING_ANG=-.30,BELT_RING_TAN=Math.tan(-BELT_RING_ANG);
+const PL_CLOSE=(()=>{const Rd=64,w=Rd*4+20,h=Rd*2+34,ca=Math.cos(BELT_RING_ANG),sa=Math.sin(BELT_RING_ANG),
+  T=['#1d1838','#332350','#52285a','#7e2553','#a84474','#c45a8a'],RG=['#2b2452','#463b7a','#6f6299','#9c8eb8'];
+  return paint(w,h,(i,j)=>{const dx=i+.5-w/2,dy=j+.5-h/2,rx=dx*ca-dy*sa,ry=dx*sa+dy*ca,rd=Math.hypot(rx,ry/.27)/Rd,
+    ring=rd>1.26&&rd<2.02&&!(rd>1.57&&rd<1.65)&&!(rd>1.86&&rd<1.89),d=Math.hypot(dx,dy);
+    if(d<Rd&&!(ring&&ry>0)){const nx=dx/Rd,ny=dy/Rd,nz=Math.sqrt(Math.max(0,1-nx*nx-ny*ny));
+      let l=(-.58*nx-.55*ny+.6*nz)*.88+.12+.09*Math.sin(ny*16+Math.sin(nx*4)*1.1)+.04*Math.cos(ny*31);
+      if(ry<0&&rd>1.28&&rd<1.95&&!(rd>1.57&&rd<1.65))l-=.16;
+      return T[cl(Math.floor((l+dith(i,j)*.26)*T.length),0,T.length-1)]}
+    if(ring){const band=Math.sin(rd*42)*.14+(rd<1.57?.24:rd<1.86?.12:-.06),lit=.52+band+.12*(rx/(Rd*2))+dith(i,j)*.15;
+      return RG[cl(Math.floor(lit*RG.length),0,RG.length-1)]}
+    return 0})})();
 /* backdrop planets are drawn out of focus (blurred, dimmed, desaturated) so they never read as obstacles */
 function boxBlur(im,w,h){const s2=im.data,o=new Uint8ClampedArray(s2.length);for(let j=0;j<h;j++)for(let i=0;i<w;i++){let r=0,g2=0,b=0,a=0,n=0;
   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x2=i+dx,y2=j+dy;if(x2<0||y2<0||x2>=w||y2>=h)continue;const q=(y2*w+x2)*4,al=s2[q+3];r+=s2[q]*al;g2+=s2[q+1]*al;b+=s2[q+2]*al;a+=al;n++}
   const p2=(j*w+i)*4;if(a){o[p2]=r/a;o[p2+1]=g2/a;o[p2+2]=b/a}o[p2+3]=a/n}return new ImageData(o,w,h)}
-function soften(src,dim=.6,fade=.72){const pd=3,w=src.width+pd*2,h=src.height+pd*2,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(src,pd,pd);
-  let im=x.getImageData(0,0,w,h);im=boxBlur(boxBlur(im,w,h),w,h);const d=im.data;
+function soften(src,dim=.6,fade=.72,passes=2){const pd=passes+1,w=src.width+pd*2,h=src.height+pd*2,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(src,pd,pd);
+  let im=x.getImageData(0,0,w,h);for(let p=0;p<passes;p++)im=boxBlur(im,w,h);const d=im.data;
   for(let i=0;i<d.length;i+=4){const l=.3*d[i]+.59*d[i+1]+.11*d[i+2];for(let k=0;k<3;k++)d[i+k]=(d[i+k]*.55+l*.45)*dim;d[i+3]*=fade}
   x.putImageData(im,0,0);return c}
 /* supervoid nebulas: tile horizontally, no stars */
@@ -405,7 +417,7 @@ function nebula(seed,A,B){const r=mul(seed),wv=Array.from({length:9},()=>({n:1+(
     const v=(d+.12)*1.6+dith(i,j)*.3;if(v<.06)return 0;const T=hh+dith(i,j)*.4>0?A:B;return T[cl(Math.floor(v*T.length),0,T.length-1)]})}
 const NEB=[nebula(901,['#1a0b2e','#3b1452','#6a1f6e','#a0347a','#e0608a','#ffb3c8'],['#071a2a','#0e3a4f','#16657a','#2ea3a8','#7fe0d0','#e8fff8']),
   nebula(57,['#120a30','#2a1660','#4b2a99','#7a4fd0','#b48cff','#e8dcff'],['#2a0a12','#5a1428','#a02c3a','#e0603a','#ffa35a','#ffe0b0'])];
-const BGI={saturn:soften(PL),earth:soften(EARTH),uranus:soften(URANUS),pluto:soften(PLUTO),heat:soften(SUN,.85,.85)};
+const BGI={saturn:soften(PL),earth:soften(EARTH),uranus:soften(URANUS),pluto:soften(PLUTO),heat:soften(SUN,.85,.85),belt:soften(PL_CLOSE,.56,.66,4)};
 
 /* ---------- sound ---------- */
 let ac=null,master=null,nbuf=null,muted=store.get('sp-mute',false);
@@ -657,13 +669,22 @@ function spawnRock(live){const belt=live&&evt==='belt';if(live&&(wallMode()||vs=
   if(live&&vs==='storm'){const al=PS.filter(p=>!p.dead&&!p.left);if(!al.length||rocks.length>60)return;const p=pick(al),t=laneTop(p.id),lh=laneH(),q=R(),size=q<.25?2:q<.65?1:0,z=SZ[size],
     hot=R()<Math.min(.25,.04*(level-1)),sp=(34+Math.min(level,12)*5)*[1.35,1.1,.85][size]*rr(.85,1.2)*(hot?1.5:1),a=Math.PI+rr(-.25,.25),r=newRock(size,W+z.R+4,rr(t+z.R+2,t+lh-z.R-2),Math.cos(a)*sp,Math.sin(a)*sp,hot);
     r.lane=p.id;rocks.push(r);return}
-  if(rocks.length>Math.round(((belt?80:heat?70:45)+Math.min(35,deepL()/7|0))*Math.max(1,W/320)))return;
+  if(rocks.length>Math.round(((belt?96:heat?70:45)+Math.min(35,deepL()/7|0))*Math.max(1,W/320)))return;
   const c=cust();if(live&&c&&!cfg.obs.rocks&&!cfg.obs.hot)return;
   const hc=level>=3?Math.min(.3,.06*(level-2))+Math.min(.25,deepL()*.001):0,q=R(),size=belt?(q<.12?2:q<.5?1:0):q<.3?2:q<.7?1:0,hot=live&&R()<(c?rockMix(hc).pHot:belt?Math.min(.15,.03+.015*beltK()):hc),z=SZ[size],side=live&&level>=2&&R()<.25;
-  let x=W+z.R+4,y=rr(8,H-8);
-  if(side){x=rr(W*.5,W+8);y=R()<.5?-z.R-4:H+z.R+4}
-  const sp=(live?34+Math.min(level,12)*5:28)*[1.35,1.1,.85][size]*rr(.85,1.2)*(hot?1.5:1)*(heat&&live?1.2:1)*(live?rampS():1)*(belt?.75*bk(.07,1.6):1)*(live?spdM(hot?'hot':'rocks')*(1+.5*gk()):1);
-  const ang=live&&(side||R()<(belt?Math.min(.3,.12+.02*beltK()):.6+Math.min(.25,deepL()*.0012)))?(T=>Math.atan2(T.y-y,T.x-x))(tgt())+rr(-.25,.25):Math.PI+rr(-.3,.3);
+  let x=W+z.R+4,y=rr(8,H-8),ringRock=false;
+  if(belt){
+    const sat=bgA&&bgA.kind==='belt'?bgA:(bgB&&bgB.kind==='belt'?bgB:null);
+    if(sat&&R()<.72){
+      ringRock=true;
+      const sx=sat.x,sy=sat.y-camPy*6,sc=Math.max(1,H/180),yAtR=sy+(x-sx)*BELT_RING_TAN;
+      if(yAtR>H+10&&R()<.45){y=H+z.R+4;x=cl(sx+(y-sy)/BELT_RING_TAN+rr(-32*sc,32*sc),W*.36,W+z.R+4)}
+      else y=cl(yAtR+rr(-24*sc,24*sc),8,H-8);
+    }else if(side){x=rr(W*.5,W+8);y=R()<.5?-z.R-4:H+z.R+4}
+  }else if(side){x=rr(W*.5,W+8);y=R()<.5?-z.R-4:H+z.R+4}
+  const sp=(live?34+Math.min(level,12)*5:28)*[1.35,1.1,.85][size]*rr(.85,1.2)*(hot?1.5:1)*(heat&&live?1.2:1)*(live?rampS():1)*(belt?.78*bk(.07,1.6):1)*(live?spdM(hot?'hot':'rocks')*(1+.5*gk()):1);
+  const ang=ringRock?(R()<.12?(T=>Math.atan2(T.y-y,T.x-x))(tgt())+rr(-.2,.2):Math.PI-BELT_RING_ANG+rr(-.14,.14))
+    :live&&(side||R()<(belt?Math.min(.3,.12+.02*beltK()):.6+Math.min(.25,deepL()*.0012)))?(T=>Math.atan2(T.y-y,T.x-x))(tgt())+rr(-.25,.25):Math.PI+rr(-.3,.3);
   rocks.push(newRock(size,x,y,Math.cos(ang)*sp,Math.sin(ang)*sp,hot))}
 /* Dwarf planet local solid mask (2px grid synced with h.img) so carved notches, laser pits & Gamma slices are truly passable! */
 function initDwarfMask(h){
@@ -2668,7 +2689,8 @@ const poof=(x,y)=>{for(let i=0;i<6;i++)parts.push({x,y,vx:rr(-30,30),vy:rr(-30,3
 /* events clear the field; Heat Rush is switched off while one runs */
 function startEvent(ev,fromBegin){evt=ev;boss=null;evN[ev]++;for(const h of haz)poof(h.x,h.y);haz=[];cw=[];warn=null;mines=[];magma=[];flares=[];knovas=[];gwWaves=[];nebulas=[];starPairs.clear();ligoStopAll();
   if(ev==='void'){for(const r of rocks)poof(r.x,r.y);rocks=[]}
-  if(!fromBegin){heat=false;scr.classList.remove('hot');setBG(nextPlanet())}
+  if(ev==='belt'){heat=false;scr.classList.remove('hot');setBG('belt')}
+  else if(!fromBegin){heat=false;scr.classList.remove('hot');setBG(nextPlanet())}
   if(ev==='void'){nebI=R()*NEB.length|0;
     let healed=false;
     for(const p of PS)if(!p.dead&&!p.left&&p.lives!==Infinity&&p.lives<3){
@@ -2857,7 +2879,7 @@ function update(dt){
   /* asteroid spawns: fewer while big hazards are on screen */
   if(heat&&R()<.3*timeScale)parts.push({x:W+1,y:rr(0,H),vx:-rr(40,90),vy:rr(-12,-2),l:rr(3,5),m:5,c:pick(['#ff7a1a','#ffa300','#b02c1e']),s:1,nod:1});
   spawnT-=wdt;
-  if(spawnT<=0){if(live&&evt==='void')spawnT=.5;else{spawnRock(live);spawnT=!live?rr(.8,1.6):live&&vs==='duel'?rr(3.5,5.5):evt==='belt'?rr(.15,.24)/(ramp()*grief()*bk(.15,2.5)):
+  if(spawnT<=0){if(live&&evt==='void')spawnT=.5;else{spawnRock(live);spawnT=!live?rr(.8,1.6):live&&vs==='duel'?rr(3.5,5.5):evt==='belt'?rr(.12,.20)/(ramp()*grief()*bk(.15,2.5)):
     Math.max(level>=10?.34:.28,1.15-level*.09)*(1+(.18*haz.length+(warn?.2:0))/(1+deepL()/60))*rr(.6,1.3)/(hm()*ramp()*(cust()?Math.max(.01,rockMix(level>=3?Math.min(.3,.06*(level-2)):0).rate):1))*(evt==='nova'?2.6:1)/grief()/(vs==='storm'?1.3*Math.max(1,PS.filter(p=>!p.dead).length):1)}}
   /* hazard schedule */
   if(live&&!evt&&vs!=='storm'&&vs!=='duel'&&vs!=='wall'&&vs!=='guard'&&!wallMode()){
@@ -3004,20 +3026,22 @@ function update(dt){
   shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
   if(st==='dying'&&(dieT-=dt)<=0)gameOver()}
 function bg(dt){const bdt=st==='play'&&!vs?dt*timeScale:dt;bgMove(bdt);voidK=cl(voidK+(evt==='void'?dt:-dt)/1.5,0,1);const k=(st==='play'?1+Math.min(level,15)*.06:1)*warpK;for(const s of stars){s.x-=[5,12,28][s.l]*k*bdt;if(s.x<0){s.x+=W;s.y=R()*H}}}
+const bgScale=k=>k==='belt'?Math.max(1,H/180):1,bgW=k=>BGI[k].width*bgScale(k);
 function bgMove(dt){
-  if(bgT>0){bgT=Math.max(0,bgT-dt);const k=1-bgT/BGD;bgA.x=bgA.x0+(-BGI[bgA.kind].width/2-4-bgA.x0)*k*k;bgB.x=bgB.x0+(bgB.tx-bgB.x0)*(1-(1-k)**2);
+  if(bgT>0){bgT=Math.max(0,bgT-dt);const k=1-bgT/BGD;bgA.x=bgA.x0+(-bgW(bgA.kind)/2-6-bgA.x0)*k*k;bgB.x=bgB.x0+(bgB.tx-bgB.x0)*(1-(1-k)**2);
     warpK=1+5*Math.sin(Math.PI*k);if(bgT===0){bgA=bgB;bgB=null;warpK=1}}
-  else{const bw=BGI[bgA.kind].width/2;bgA.x-=(heat?.6:1.5)*dt;if(bgA.x<-bw)bgA.x=W+bw}}
+  else{const bw=bgW(bgA.kind)/2;bgA.x-=(bgA.kind==='belt'?.35:heat?.6:1.5)*dt;if(bgA.x<-bw)bgA.x=W+bw}}
 
 /* ---------- drawing ---------- */
 let camPy=0;
 function drawBG(){const ty=PS[0]&&st==='play'?cl((PS[0].y-H/2)/(H/2),-1,1):0;camPy+=(ty-camPy)*.08;drawPlanet(bgA);if(bgB)drawPlanet(bgB)}
-function drawPlanet(o){const img=BGI[o.kind],x=Math.round(o.x),y=Math.round(o.y-camPy*6);
-  if(o.kind==='heat')for(let i=0;i<46;i++){const a=R()*TAU,rd=img.width/2-1+rr(0,7);g.fillStyle=pick(['#4a0c16','#7a1620','#b02c1e']);g.fillRect(Math.round(x+Math.cos(a)*rd),Math.round(y+Math.sin(a)*rd),1,1)}
-  else{const gr=g.createRadialGradient(x,y,img.height*.32,x,y,img.height*.62);
-    const gc=o.kind==='earth'?'rgba(127,208,255,.18)':o.kind==='uranus'?'rgba(142,234,244,.16)':o.kind==='saturn'?'rgba(232,201,138,.14)':'rgba(196,90,138,.14)';
-    gr.addColorStop(0,gc);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,img.height*.62,0,TAU);g.fill()}
-  g.drawImage(img,x-(img.width>>1),y-(img.height>>1))}
+function drawPlanet(o){const img=BGI[o.kind],sc=bgScale(o.kind),dw=Math.round(img.width*sc),dh=Math.round(img.height*sc),x=Math.round(o.x),y=Math.round(o.y-camPy*6);
+  if(o.kind==='heat')for(let i=0;i<46;i++){const a=R()*TAU,rd=dw/2-1+rr(0,7);g.fillStyle=pick(['#4a0c16','#7a1620','#b02c1e']);g.fillRect(Math.round(x+Math.cos(a)*rd),Math.round(y+Math.sin(a)*rd),1,1)}
+  else{const gr=g.createRadialGradient(x,y,dh*.32,x,y,dh*.62);
+    const gc=o.kind==='earth'?'rgba(127,208,255,.18)':o.kind==='uranus'?'rgba(142,234,244,.16)':o.kind==='saturn'||o.kind==='belt'?'rgba(232,201,138,.13)':'rgba(196,90,138,.14)';
+    gr.addColorStop(0,gc);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,dh*.62,0,TAU);g.fill()}
+  if(o.kind==='belt'){g.save();g.imageSmoothingEnabled=true;g.drawImage(img,x-(dw>>1),y-(dh>>1),dw,dh);g.restore()}
+  else g.drawImage(img,x-(img.width>>1),y-(img.height>>1))}
 function drawStars(near){for(const s of stars){if((s.l===2)!==near)continue;if(near&&(clk*2+s.tw)%5<.25)continue;
   const py=s.y-camPy*(s.l===0?1.5:s.l===1?4.5:9),yy=((py%H)+H)%H;
   g.fillStyle=(heat?['#3a1418','#8a3a2a','#ffccaa']:['#2e2850','#6b6290','#fff1e8'])[s.l];
@@ -3384,10 +3408,10 @@ const setBtn=(id,label,icon,key)=>{const b=$(id);b.querySelector('.lb').textCont
 const show=id=>OVS.forEach(o=>$(o).classList.toggle('hide',o!==id));
 /* Heat Rush: "Always" keeps it on all run; "Random" gives each level a ~12% chance, lasting just that level */
 /* backdrops hop to a new planet every level (quick warp); Heat Rush swaps in the giant star */
-const bgSpot=k=>k==='heat'?{kind:k,x:rr(W*.55,W*.9),y:rr(18,H-18)}:{kind:k,x:rr(W*.18,W*.85),y:rr(H*.16,H*.84)};
+const bgSpot=k=>k==='belt'?{kind:k,x:W*.56,y:H*.5}:k==='heat'?{kind:k,x:rr(W*.55,W*.9),y:rr(18,H-18)}:{kind:k,x:rr(W*.18,W*.85),y:rr(H*.16,H*.84)};
 const nextPlanet=()=>pick(['saturn','earth','uranus','pluto'].filter(k=>k!==bgA.kind&&k!==(bgB&&bgB.kind)));
 function setBG(kind,instant){const t=bgSpot(kind);if(instant){bgA=t;bgB=null;bgT=0;warpK=1;return}
-  if(bgB)bgA=bgB;bgA.x0=bgA.x;bgB={...t,tx:t.x,x:W+BGI[kind].width/2+4};bgB.x0=bgB.x;bgT=BGD}
+  if(bgB)bgA=bgB;bgA.x0=bgA.x;bgB={...t,tx:t.x,x:W+bgW(kind)/2+6};bgB.x0=bgB.x;bgT=BGD}
 function setHeat(on,instant){heat=on;scr.classList.toggle('hot',on);setBG(on?'heat':nextPlanet(),instant)}
 function rollBG(allowHeat,instant){setHeat(allowHeat&&heatRoll(false),instant)}
 function begin(m,lv=1,v=null){passNote({txt:''});if(st!=='title'&&st!=='over'&&st!=='setup'&&st!=='party')return;mode=m;vs=(m==='duo'||m==='party')&&VSM[v]?v:null;vsEnd=null;$('ovOver').querySelector('h2').textContent='GAME OVER';$('modes2').hidden=true;audioInit();const c=m==='custom',two=m==='duo',hasBot=two&&botMode!=null;ranked=!c&&lv===1&&m!=='party'&&!vs&&!hasBot;runBoard=two?(forceHeat?'duoheat':'duo'):(forceHeat?'heat':'scores');
@@ -3397,7 +3421,7 @@ function begin(m,lv=1,v=null){passNote({txt:''});if(st!=='title'&&st!=='over'&&s
   const ntw=c?TW.filter(([k])=>cfg.tw[k]).length:0;
   const launchPlay=()=>{
     PS.forEach((pl,i)=>{pl.x=48;pl.y=PS.length===2?(i?H*.65:H*.35):H*(i+1)/(PS.length+1);pl.vx=pl.vy=0});
-    rollBG(!ev&&!vs,false);st='play';
+    if(ev!=='belt')rollBG(!ev&&!vs,false);st='play';
     banner=heat?{t:3,txt:'HEAT RUSH!',sub:'Double danger, double points'}:c?{t:2.6,txt:'CUSTOM GAME',sub:PS.length>1?'P1 arrows+/ · P2 WASD+T':ntw?`${ntw} twist${ntw>1?'s':''} on. Have fun!`:'Just fun. Have at it!'}:{t:2.6,txt:'LEVEL '+lv,sub:NEWS[lv]||(hasBot?`Arrows/WASD + Space · Teammate: BOT (${BOT_NM[botMode]})`:two?'P1 arrows+/ · P2 WASD+T':m==='party'?`${PS.length} players · party ${net.code}`:'')};
     if(vs)vsSetup();else if(ev)startEvent(ev,true);show(null);musicStart();if(heat)tone(200,900,.6,'sawtooth',.08);else if(!ev)sfx.level()};
   if(cutsceneOn&&!c&&!vs&&m!=='party'&&lv===1){rollBG(!ev&&!vs,true);INTRO.start(launchPlay)}else launchPlay()}
@@ -4811,7 +4835,7 @@ function drawTagMark(p){const x=Math.round(p.x),y=Math.round(p.y);
 /* ---------- party: one game shared live between devices ----------
    The host's page runs the whole game and shares a compact snapshot of it about 30 times a second.
    Every other player flies their own saucer on their device and shares where it is and whether it's firing. */
-const KIND=['saturn','earth','uranus','pluto','heat'],EVS=[null,'belt','nova','void'],BPH=['star','form','idle','pull','warn','white','die','fade'],TYP=['sine','square','sawtooth','triangle'];
+const KIND=['saturn','earth','uranus','pluto','heat','belt'],EVS=[null,'belt','nova','void'],BPH=['star','form','idle','pull','warn','white','die','fade'],TYP=['sine','square','sawtooth','triangle'];
 let roomP=null,netIn=[],nidC=0,snapSeq=0;
 /* WebRTC (PeerJS) room transport for standalone hosting (e.g. GitHub Pages) */
 const PEER_URLS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'];
@@ -5092,7 +5116,7 @@ function applySnap(s){if(!s||typeof s!=='object'||!(s.q>net.lastQ))return;net.la
     HIW.warn=Array.isArray(s.hw[2])?{dir:num(s.hw[2][0],0,3)|0,gap:num(s.hw[2][1],0,W,H/2),t:1}:null}
   else if(vs!=='wall'){HIW.warn=null;HIW.shrink=0;HIW.ev={speed:0,hole:0,gold:0,dpush:0};HIW.coins=[];HIW.trails=[]}
   if(Array.isArray(s.gd)){GD.deaths=[num(s.gd[0],0,9)|0,num(s.gd[1],0,9)|0];GD.coins=Array.isArray(s.gd[2])?s.gd[2].slice(0,12).map(c=>({x:num(c&&c[0],0,W,W/2),y:num(c&&c[1],0,H,H/2)})):[]}
-  const bp=Array.isArray(s.bg)?s.bg:[];if(KIND[bp[0]])bgA={kind:KIND[bp[0]],x:num(bp[1],-400,800),y:num(bp[2],-200,400)};bgB=KIND[bp[3]]?{kind:KIND[bp[3]],x:num(bp[4],-400,800),y:num(bp[5],-200,400)}:null;
+  const bp=Array.isArray(s.bg)?s.bg:[];if(KIND[bp[0]])bgA={kind:KIND[bp[0]],x:num(bp[1],-600,1400),y:num(bp[2],-200,500)};bgB=KIND[bp[3]]?{kind:KIND[bp[3]],x:num(bp[4],-600,1400),y:num(bp[5],-200,500)}:null;
   banner=Array.isArray(s.bn)?{txt:String(s.bn[0]).slice(0,24),sub:String(s.bn[1]||'').slice(0,48),t:num(s.bn[2],0,60)/10}:{t:0,txt:'',sub:''};
   const ro=net.ro;PS=(Array.isArray(s.p)?s.p:[]).slice(0,4).map((a,i)=>{a=Array.isArray(a)?a:[];const fl=a[2]|0,
       p={id:i,x:num(a[0],-50,W+50),y:num(a[1],-50,H+50),vx:0,vy:0,dead:fl&1,inv:fl&2?1:0,heartT:fl&4?1:0,left:fl&8?1:0,crown:fl&16?1:0,frz:fl&32?1:0,it:fl&64?1:0,slow:fl&128?.5:0,role:fl&256?'vip':fl&512?'guard':'',lives:a[3]<0?Infinity:num(a[3],0,99),ep:a[4]|0,nick:ro[i]?ro[i][1]:'',bal:null,bot:null};
