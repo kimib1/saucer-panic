@@ -188,7 +188,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
         <p class="intro">An asteroid storm is heading straight for your saucer. Dodge it, blast it, survive.</p>
         <div class="brow"><button class="btn blink" id="go">PRESS START</button><button class="btn alt" id="botBtn">VS BOT</button><button class="btn alt" id="duoBtn">2 PLAYERS</button><button class="btn alt" id="partyBtn">PARTY</button><button class="btn alt" id="custom">CUSTOM GAME</button><button class="btn alt" id="lb1">LEADERBOARD</button><button class="btn alt" id="passBtn">SPACE PASS</button></div>
         <div class="warp">Warp to level <button class="wb" data-lv="5">5</button><button class="wb" data-lv="10">10</button><button class="wb" data-lv="15">15</button><button class="wb" data-lv="20">20</button><button class="wb" data-lv="25">25</button><button class="wb" data-lv="30">30</button><button class="wb" data-lv="35">35</button><button class="wb" data-lv="50">50</button><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
-        <p class="keys"><span class="only-kb">Arrows/WASD fly · Space fire · Laser button (E / Shift / Right-Click): tap for Laser Burst (1 orb), hold 1.4s at 5 orbs for SUPER! · P pause · N skip · M sound · F full screen. 2P: P1 arrows + / (Laser: Shift or .), P2 WASD + T (Laser: E)</span><span class="only-touch">Drag one finger to fly · second finger fires · third finger: tap for Laser Burst (1 orb), hold 1.4s at 5 orbs for SUPER!</span></p>
+        <p class="keys"><span class="only-kb">Arrows/WASD fly · Space fire · Special button (E / Shift / Right-Click): tap for 1-Orb Attack, hold 1.4s at 5 orbs for SUPER! · P pause · N skip · M sound · F full screen. 2P: P1 arrows + / (Special: Shift or .), P2 WASD + T (Special: E)</span><span class="only-touch">Drag one finger to fly · second finger fires · third finger: tap for 1-Orb Attack, hold 1.4s at 5 orbs for SUPER!</span></p>
       </div>
       <div class="ov hide" id="ovPause">
         <h2 id="pauseH">PAUSED</h2>
@@ -198,7 +198,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
       <div class="ov hide" id="ovDuo" role="dialog" aria-labelledby="dtitle">
         <h2 id="dtitle">2 PLAYERS</h2>
         <div class="brow" id="duoWho" role="group" aria-label="Opponent"></div>
-        <p class="keys" id="duoKeys">P1: arrows + / (Laser: Shift/.) · P2: WASD + T (Laser: E)</p>
+        <p class="keys" id="duoKeys">P1: arrows + / (Special: Shift/.) · P2: WASD + T (Special: E)</p>
         <div class="vsgrid" id="vsgrid"></div>
         <div class="brow"><button class="wb" id="dback">BACK</button></div>
       </div>
@@ -206,7 +206,9 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
         <h2 id="passT">SPACE PASS</h2>
         <p id="passInfo"></p>
         <div class="xpbar" aria-hidden="true"><span id="xpFill"></span></div>
-        <p class="keys" id="supHdr">SUPER ATTACKS · Earn points to fill 5 Plasma Orbs! Use the Laser button (Solo: E / Shift / Right-Click · 2P: P1 Shift / ., P2 E): tap to spend 1 orb for a Laser Burst, or hold 1.4s at 5 orbs to unleash your Super! Unlock new Supers with Space Pass XP.</p>
+        <p class="keys" id="exHdr">1-ORB ATTACKS · Tap the Special button (Solo: E / Shift / Right-Click · 2P: P1 Shift / ., P2 E) to spend 1 orb! Pick your 1-Orb Attack below.</p>
+        <div class="supgrid" id="exgrid"></div>
+        <p class="keys" id="supHdr">SUPER ATTACKS (5 ORBS) · Hold the Special button for 1.4s at 5 orbs to unleash your Super! Unlock new attacks with Space Pass XP.</p>
         <div class="supgrid" id="supgrid"></div>
         <div class="shipgrid" id="shipgrid"></div>
         <div class="brow"><button class="wb" id="passBack">BACK</button></div>
@@ -675,6 +677,13 @@ const k2=(a,b)=>keys[a]||keys[b]?1:0;
 /* players: P is "the player being handled right now"; PS holds one (solo) or two (2 players) */
 const PCOL=['#00e436','#ffa300','#29adff','#ff77a8'],MET=['shield','tri','anti','rocket','cash','buddy','robot','rico','tbig','tlas'];
 const LCOL=PCOL.map((c,i)=>{const G=TINT[i?'p'+(i+1):'base'].G;return['#fff1e8','#fff1e8',c,c,c,G,G]});
+const EXDEF=[
+  ['laser','Laser Burst','#7fd0ff',0,'STARTER · Spend 1 orb for a piercing beam that carves big craters into dwarf planets and curves around black holes!'],
+  ['dyson','Dyson Harvester','#ffe14d',12000,'Spend 1 orb to deploy a timed (16s) golden solar collector — stack multiple! Supercharges into overdrive & extends its timer near stars or solar flares!'],
+  ['antimat','Antimatter Rounds','#ff38c8',22000,'Spend 1 orb for 5s of heavy magenta chain-annihilation bolts that wipe tight clusters — 8s cooldown after firing!']];
+const EXKEYS=EXDEF.map(d=>d[0]);
+const exOK=id=>{const d=EXDEF.find(x=>x[0]===id);return!!d&&store.get('sp-xp',0)>=d[3]};
+const myEx=i=>{const id=store.get(i?'sp-ex2':'sp-ex','laser');return exOK(id)?id:'laser'};
 const SUPDEF=[
   ['nova','Supernova','#ffec27',0,'STARTER · Swell up and explode, vaporizing everything on screen (even dwarf planets; heavily damages bosses).'],
   ['whrep','White Hole Repulsor','#7fd0ff',4000,'Unleash 3 white-hole shockwaves that slingshot every asteroid & comet outward as allied hyper-projectiles!'],
@@ -683,15 +692,13 @@ const SUPDEF=[
   ['swarm','Wormhole Swarm','#29adff',18000,'Tear open a cyan wormhole summoning 7 mini Zorp saucers for 16s that auto-fire star-destroying plasma & rockets at threats!'],
   ['meteor','Meteor Rain','#00e436',28000,'Call down a diagonal barrage of allied neon-blue comets for 6.5s that shatter rocks, stars, pulsars & volcanoes!'],
   ['gamma','Gamma Ray Cannon','#ff004d',38000,'Charge 0.55s then fire a screen-tall mega-beam for 3.6s that vaporizes everything in its path (carving straight through dwarf planets)!'],
-  ['wgate','Wormhole Gate','#ff9c38',46000,'Infinite two-step portal! Place Blue Intake, then move & tap Laser/Super for Orange Exit: warps rocks, flares & your shots at 2x speed — massive hazards ignore it!'],
-  ['antimat','Antimatter Rounds','#ff38c8',54000,'For 18s every shot fires heavy magenta antimatter bolts that trigger chain annihilation across tight clusters — slower cadence, weak on lone targets & absorbed by black holes!'],
+  ['wgate','Wormhole Gate','#ff9c38',46000,'Infinite two-step portal! Place Blue Intake, then move & tap Special for Orange Exit: warps rocks, flares & your shots at 2x speed — massive hazards ignore it!'],
   ['z618','Zorp 618','#ff77a8',62000,'Collapse into a black hole that devours rocks, stars & even power-ups! Overfeeding burns your timer faster (Hawking limit), dwarf planets only erode, and other black holes clash!'],
-  ['roche','Roche Crusher','#e8b85a',70000,'Infinite tidal anchor that latches onto a real star on screen (dormant without one!) & shreds rocks/dwarf planets into 3 layered asteroid rings (big outer!) that fling at full charge!'],
-  ['dyson','Dyson Harvester','#ffe14d',78000,'Place an infinite solar collector that works on its own firing golden defense beams — supercharges into overdrive if stars or solar flares pass nearby!']];
+  ['roche','Roche Crusher','#e8b85a',70000,'25s tidal anchor that latches onto a real star on screen & shreds rocks/dwarf planets into 3 layered asteroid rings (big outer!) — only black holes can strip its asteroids; flings all on expiry!']];
 const SUPKEYS=SUPDEF.map(d=>d[0]);
 const supOK=id=>{const d=SUPDEF.find(x=>x[0]===id);return!!d&&store.get('sp-xp',0)>=d[3]};
 const mySuper=i=>{const id=store.get(i?'sp-sup2':'sp-sup','nova');return supOK(id)?id:'nova'};
-const ORB_PTS=4500,SUP_HOLD=1.4;
+const ORB_PTS=4500,SUP_HOLD=1.4,AM_DUR=5.0,AM_CD=8.0;
 function addOrb(p,gain){if(!p||p.dead||p.left||vs||!(gain>0)||st!=='play')return;
   const prev=p.orbs||0;if(prev>=5)return;
   p.orbs=cl(prev+gain,0,5);
@@ -721,13 +728,13 @@ function addScore(pts,pl,noOrb){if(!(pts>0))return;score+=pts;
   if(pl&&!pl.dead)addOrb(pl,g0);
   else{const al=PS.filter(o=>!o.dead&&!o.left);if(al.length)for(const o of al)addOrb(o,g0/al.length)}}
 let timeScale=1,timeFocus=null,tdT=0,tdM=22,tdRoll=55,supFreeze=0,supBurst=null;
-const mkP=(id,y)=>({id,x:48,y,vx:0,vy:0,inv:2,cool:0,shield:0,tri:0,anti:0,rocket:0,cash:0,buddy:0,robot:0,rico:0,tbig:0,tlas:0,slow:0,pushCd:0,role:'',bot:null,bT:0,bi:0,heartT:0,lives:3,dead:0,bal:null,ep:1,nick:'',left:0,stun:0,it:0,frz:0,ship:'saucer',superId:'nova',orbs:0,orbPop:0,specLock:0,chg:0,chgStep:0,chgLock:0,beam:0,beamM:0,beamHit:0,beamB:0,beamChip:0,beamCrater:0,beamPts:null,beamHitPt:null,sup:'',supT:0,supM:0,supCd:0,supHit:0,supData:null,pts:0,wins:0,combo:0,comboT:0,out:0,crown:0,ksx:0,ksy:0});
+const mkP=(id,y)=>({id,x:48,y,vx:0,vy:0,inv:2,cool:0,shield:0,tri:0,anti:0,rocket:0,cash:0,buddy:0,robot:0,rico:0,tbig:0,tlas:0,slow:0,pushCd:0,role:'',bot:null,bT:0,bi:0,heartT:0,lives:3,dead:0,bal:null,ep:1,nick:'',left:0,stun:0,it:0,frz:0,ship:'saucer',superId:'nova',exId:'laser',orbs:0,orbPop:0,specLock:0,chg:0,chgStep:0,chgLock:0,beam:0,beamM:0,beamHit:0,beamB:0,beamChip:0,beamCrater:0,beamPts:null,beamHitPt:null,amT:0,amM:0,amCd:0,amCdPop:0,sup:'',supT:0,supM:0,supCd:0,supHit:0,supData:null,pts:0,wins:0,combo:0,comboT:0,out:0,crown:0,ksx:0,ksy:0});
 const duo=()=>PS.length>1,pTag=p=>p&&p.ai?(vs==='guard'?(p.role==='vip'?'VIP':'BOT'):'BOT'):`P${p.id+1}`;
 function eachP(fn){for(const p of PS){if(p.dead)continue;P=p;fn(p)}P=PS[0]}
 const tgt=()=>{const a=PS.filter(p=>!p.dead);return a.length?pick(a):PS[0]};
 /* revive pressure: the longer a downed partner waits, the harder the game gets (1x up to 3.5x) */
 const gk=()=>Math.max(0,...PS.map(p=>p.bal?cl(p.bal.t/BPOP,0,1):0)),grief=()=>1+2.5*gk();
-function reset(lv=1){P=mkP(0,H/2);P.ship=myShip(0);P.superId=mySuper(0);PS=[P];ponr=false;ponrT=0;ponrGwT=6;if(typeof scr!=='undefined'&&scr)scr.classList.remove('ponr');timeScale=1;timeFocus=null;tdT=0;tdM=22;tdRoll=rr(45,65);supFreeze=0;supBurst=null;cw=[];rocks=[];shots=[];magma=[];flares=[];knovas=[];gwWaves=[];nebulas=[];placeables=[];placeArcs=[];starPairs.clear();ligoStopAll();parts=[];pops=[];items=[];haz=[];warn=null;
+function reset(lv=1){P=mkP(0,H/2);P.ship=myShip(0);P.superId=mySuper(0);P.exId=myEx(0);PS=[P];ponr=false;ponrT=0;ponrGwT=6;if(typeof scr!=='undefined'&&scr)scr.classList.remove('ponr');timeScale=1;timeFocus=null;tdT=0;tdM=22;tdRoll=rr(45,65);supFreeze=0;supBurst=null;cw=[];rocks=[];shots=[];magma=[];flares=[];knovas=[];gwWaves=[];nebulas=[];placeables=[];placeArcs=[];starPairs.clear();ligoStopAll();parts=[];pops=[];items=[];haz=[];warn=null;
   dpT=cust()&&cfg.obs.volcs?1.5:4;stT=2.5;puT=3;bhT=3;coT=2;runT=0;evN={belt:0,nova:0,void:0};aimT=2;mines=[];score=0;level=lv;lvlT=0;spawnT=1.2;evt=null;boss=null;shake=0;flash=0;banner={t:0,txt:'',sub:''}}
 const newRock=(size,x,y,vx,vy,hot)=>({size,x,y,vx,vy,hot,hp:SZ[size].hp,R:SZ[size].R,v:R()*3|0,a:R()*TAU,spin:rr(-3,3)*(size?.7:1),hit:0});
 const hitP=(x,y,rad)=>{const dx=x-P.x,dy=y-P.y-2.5;if((dx/(10+rad))**2+(dy/(3.5+rad))**2<1)return true;return Math.hypot(x-P.x,y-P.y+3)<5.5+rad};
@@ -2021,17 +2028,53 @@ function neutronGravity(h,dt){
   if(R()<.35){const a=R()*TAU,rd=rr(h.R+2,h.R+12),v=rr(22,42);parts.push({x:h.x+Math.cos(a)*rd,y:h.y+Math.sin(a)*rd,vx:-Math.sin(a)*v,vy:Math.cos(a)*v,l:rr(.25,.55),m:.55,c:pick(['#fff1e8','#7fd0ff','#29adff']),s:1})}}
 function eat(h,o){o.dead=1;for(let i=0;i<14;i++){const a=R()*TAU,v=rr(20,50);parts.push({x:o.x,y:o.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.3,.7),m:.7,c:pick(['#fff1e8','#c45a8a','#83769c']),s:R()<.4?2:1})}
   parts.push({ring:1,x:h.x,y:h.y,R:24,l:.3,m:.3,c:'#c45a8a'});tone(120,35,.4,'sine',.16)}
-function shoot(){if(vs==='tag'||vs==='ctf'||(vs==='guard'&&P.role==='vip'))return;if(P.sup==='nova'||P.sup==='z618'||P.sup==='gamma')return;if(vs==='wall'){wallPush(P);P.cool=.2;return}if(vs==='tennis'){tennisServe(P);P.cool=.3;return}const rk=P.rocket>0,am=P.sup==='antimat'?1:0,v=am?275:rk?140:260,f=faceOf(P);P.cool=rk?.32:am?.22:.16;
+function shoot(){if(vs==='tag'||vs==='ctf'||(vs==='guard'&&P.role==='vip'))return;if(P.sup==='nova'||P.sup==='z618'||P.sup==='gamma')return;if(vs==='wall'){wallPush(P);P.cool=.2;return}if(vs==='tennis'){tennisServe(P);P.cool=.3;return}const rk=P.rocket>0,am=P.amT>0?1:0,v=am?275:rk?140:260,f=faceOf(P);P.cool=rk?.32:am?.22:.16;
   const angs=P.tri>0?[-.2,0,.2]:[0],bnc=!rk&&P.rico>0?1:0;
   for(const a of angs)shots.push({x:P.x+10*f,y:P.y+2,vx:Math.cos(a)*v*f,vy:Math.sin(a)*v,t:P.tri>0,rk,bnc,am,sup:am,o:P});
-  if(P.sup==='clone'&&P.supData&&P.supData.clones)for(const c of P.supData.clones)if(c.alive)for(const a of angs)shots.push({x:c.x+10*f,y:c.y+2,vx:Math.cos(a)*v*f,vy:Math.sin(a)*v,t:P.tri>0,rk,bnc,sup:1,o:P});
+  if(P.sup==='clone'&&P.supData&&P.supData.clones)for(const c of P.supData.clones)if(c.alive)for(const a of angs)shots.push({x:c.x+10*f,y:c.y+2,vx:Math.cos(a)*v*f,vy:Math.sin(a)*v,t:P.tri>0,rk,bnc,am,sup:1,o:P});
   if(am)tone(980,320,.08,'triangle',.06);else if(rk)tone(300,120,.18,'sawtooth',.05);else sfx.shoot()}
-/* ---------- Plasma Orb EX Laser Burst & 7 Supers ---------- */
+/* ---------- Plasma Orb 1-Orb EX Attacks & 5-Orb Supers ---------- */
 function bulletPal(p){if(p&&p.rocket>0)return['#ab5236','#ffa300','#ffec27','#fff1e8'];if(p&&p.rico>0)return['#148078','#38f0d8','#b8fff4','#fff1e8'];if(p&&p.tri>0)return['#c28e0e','#ffec27','#fff1e8','#fff1e8'];
   const id=p?p.id:0;return[['#008751','#00e436','#8dffb0','#fff1e8'],['#ab5236','#ffa300','#ffec27','#fff1e8'],['#1d6fb0','#29adff','#7fd0ff','#fff1e8'],['#a3366a','#ff77a8','#ffccaa','#fff1e8']][id]||['#008751','#00e436','#8dffb0','#fff1e8']}
 function laserBurst(p,isTennis){const dur=isTennis?.42:.78;p.beam=dur;p.beamM=dur;p.beamHit=0;p.beamB=0;p.beamChip=0;p.beamCrater=0;p.beamPts=null;p.beamHitPt=null;
   if(!isTennis){p.inv=Math.max(p.inv,dur+.2);shake=Math.max(shake,.22);pops.push({x:p.x,y:p.y-14,txt:'LASER BURST!',l:.9,c:bulletPal(p)[1]})}
   sfx.zap();tone(520,140,.25,'sawtooth',.08)}
+function exTrigger(p){
+  const id=EXKEYS.includes(p.exId)?p.exId:'laser';
+  if(id==='dyson'){
+    if(!tw('infSup'))p.orbs=Math.max(0,(p.orbs||0)-1);
+    spawnPlaceable('dyson',p);
+    [440,554,659,880].forEach((f,i)=>tone(f,f*1.03,.15,'triangle',.055,i*.035));
+    pops.push({x:p.x,y:p.y-14,txt:'DYSON HARVESTER!',l:.95,c:'#ffe14d'});
+    return true;
+  }
+  if(id==='antimat'){
+    if(p.amT>0||p.amCd>0){
+      tone(190,140,.06,'square',.035);
+      if(!(p.amCdPop>0)){p.amCdPop=.55;pops.push({x:p.x,y:p.y-14,txt:p.amT>0?'ANTIMATTER ON!':`COOLDOWN ${Math.ceil(p.amCd)}s`,l:.75,c:'#ff77a8'})}
+      return false;
+    }
+    if(!tw('infSup'))p.orbs=Math.max(0,(p.orbs||0)-1);
+    p.amT=AM_DUR;p.amM=AM_DUR;p.inv=Math.max(p.inv,.35);
+    [587,880,1175].forEach((f,i)=>tone(f,f*.78,.12,'sawtooth',.055,i*.035));
+    pops.push({x:p.x,y:p.y-14,txt:'ANTIMATTER 5s!',l:.95,c:'#ff38c8'});
+    return true;
+  }
+  if(!tw('infSup'))p.orbs=Math.max(0,(p.orbs||0)-1);
+  laserBurst(p,false);
+  return true;
+}
+function exTick(p,dt){
+  if(p.amCdPop>0)p.amCdPop=Math.max(0,p.amCdPop-dt);
+  if(p.amT>0){
+    p.amT=Math.max(0,p.amT-dt);
+    if(R()<.55){const a=R()*TAU,rd=rr(10,16);parts.push({x:p.x+Math.cos(a)*rd,y:p.y+Math.sin(a)*rd*.72,vx:rr(-18,18),vy:rr(-18,18),l:.22,m:.22,c:pick(['#ff38c8','#fff1e8','#a35bff']),s:1})}
+    if(p.amT<=0){p.amT=0;p.amM=0;p.amCd=AM_CD;tone(320,180,.09,'sine',.04)}
+  }else if(p.amCd>0){
+    p.amCd=Math.max(0,p.amCd-dt);
+    if(p.amCd<=0){p.amCd=0;if(p.exId==='antimat'&&!p.dead&&st==='play'){tone(880,1175,.07,'triangle',.04);pops.push({x:p.x,y:p.y-14,txt:'ANTIMATTER READY!',l:.85,c:'#ff38c8'})}}
+  }
+}
 /* trace Laser Burst like a continuous stream of bullets: bends around black holes & boss gravity, stops on dwarf planets / black hole horizons */
 function traceLaserBeam(p){
   const f=faceOf(p),st={x:p.x+f*13,y:p.y+1,vx:f*260,vy:0,g:0},pts=[[st.x,st.y]];
@@ -2110,16 +2153,10 @@ function superStart(p){const id=SUPKEYS.includes(p.superId)?p.superId:'nova';
     banner={t:2.2,txt:'NEBULA CLOUD!',sub:'Dissolves asteroids & condenses power-ups!'};pops.push({x:p.x,y:p.y-16,txt:'NEBULA CLOUD!',l:1.15,c:'#d66bff'})}
   else if(id==='wgate'){const pl=spawnPlaceable('wgate',p);p.supT=7.0;p.supM=7.0;p.inv=Math.max(p.inv,1.3);p.supData={pl};
     tone(260,820,.28,'sine',.1);
-    banner={t:2.8,txt:'PORTAL 1 PLACED!',sub:'Move & tap LASER/SUPER (E/Shift) to place Exit Portal!'};pops.push({x:pl.x,y:pl.y-16,txt:'PORTAL 1 SET!',l:1.2,c:'#29adff'})}
-  else if(id==='antimat'){p.supT=18.0;p.supM=18.0;p.inv=Math.max(p.inv,1.0);
-    [587,880,1175,1760].forEach((f,i)=>tone(f,f*.75,.16,'sawtooth',.06,i*.04));
-    banner={t:2.2,txt:'ANTIMATTER ROUNDS!',sub:'Heavy chain-annihilation bolts for 18s!'};pops.push({x:p.x,y:p.y-16,txt:'ANTIMATTER 18s!',l:1.2,c:'#ff38c8'})}
+    banner={t:2.8,txt:'PORTAL 1 PLACED!',sub:'Move & tap SPECIAL (E/Shift) to place Exit Portal!'};pops.push({x:pl.x,y:pl.y-16,txt:'PORTAL 1 SET!',l:1.2,c:'#29adff'})}
   else if(id==='roche'){p.supT=.85;p.supM=.85;p.inv=Math.max(p.inv,1.3);const pl=spawnPlaceable('roche',p);
     tone(150,480,.3,'triangle',.11);[330,494,659].forEach((f,i)=>tone(f,f*.9,.18,'sawtooth',.05,i*.05));
-    banner={t:2.2,txt:'ROCHE CRUSHER!',sub:pl.host?'Latched onto star! Building 3 layered asteroid rings!':'Waiting to latch onto a real star on screen!'};pops.push({x:p.x,y:p.y-16,txt:pl.host?'STAR LOCKED!':'NEED STAR!',l:1.15,c:'#e8b85a'})}
-  else if(id==='dyson'){p.supT=.85;p.supM=.85;p.inv=Math.max(p.inv,1.3);spawnPlaceable('dyson',p);
-    [440,554,659,880,1319].forEach((f,i)=>tone(f,f*1.03,.2,'triangle',.06,i*.04));
-    banner={t:2.2,txt:'DYSON HARVESTER!',sub:'Infinite golden beams — supercharged by stars & flares!'};pops.push({x:p.x,y:p.y-16,txt:'DYSON HARVESTER!',l:1.15,c:'#ffe14d'})}
+    banner={t:2.2,txt:'ROCHE CRUSHER!',sub:pl.host?'Star locked (25s)! Only black holes can steal its rings!':'Waiting to latch onto a real star (25s)!'};pops.push({x:p.x,y:p.y-16,txt:pl.host?'STAR LOCKED!':'NEED STAR!',l:1.15,c:'#e8b85a'})}
   else if(id==='swarm'){p.supT=16;p.supM=16;p.inv=Math.max(p.inv,1.5);
     const px=cl(p.x-26,18,W-18),py=p.y;
     const offs=[[-16,-36],[-8,-24],[-22,-14],[-28,0],[-22,14],[-8,24],[-16,36]];
@@ -2373,16 +2410,13 @@ function superTick(p,dt){if(!p.sup)return;if(p.sup!=='clone')p.supT-=dt;
       if(ov){tone(420,960,.25,'sine',.11);pops.push({x:cl(p.x,54,W-54),y:Math.max(14,p.y-16),txt:'HAWKING OVERLOAD!',l:1.2,c:'#7fd0ff'})}
       if(chHurt){const prevP=P;P=p;playerHit();P=prevP}
     }return}
-  if(p.sup==='antimat'){
-    if(R()<.55){const a=R()*TAU,rd=rr(10,16);parts.push({x:p.x+Math.cos(a)*rd,y:p.y+Math.sin(a)*rd*.72,vx:rr(-18,18),vy:rr(-18,18),l:.22,m:.22,c:pick(['#ff38c8','#fff1e8','#a35bff']),s:1})}
-    if(p.supT<=0){p.sup='';p.supT=0;p.supData=null}return}
   if(p.sup==='wgate'){
     const d=p.supData,pl=d&&d.pl;
     if(!pl||pl.dead||pl.stage!==1){p.sup='';p.supT=0;p.supData=null;return}
     pl.ex=cl(p.x+34*faceOf(p),26,W-26);pl.ey=cl(p.y,24,H-24);
     if(p.supT<=0)finishWgate(p);
     return}
-  if(p.sup==='nebula'||p.sup==='roche'||p.sup==='dyson'){if(p.supT<=0){p.sup='';p.supT=0;p.supData=null}}}
+  if(p.sup==='nebula'||p.sup==='roche'){if(p.supT<=0){p.sup='';p.supT=0;p.supData=null}}}
 /* ---------- Nebula Cloud Super ----------
    Stationary ionized gas nursery: breaks down asteroids/comets/magma/mines, condenses hovering power-ups inside,
    gets spaghettified & devoured by black holes, cleanly sliced/split by lasers, and gently nudged by GW ripples! */
@@ -2757,9 +2791,16 @@ function rocheFling(pl,keepAlive){
   pl.flingT=0;
 }
 function spawnPlaceable(type,p){
-  if(placeables.length>=6){
-    const old=placeables.shift();
-    if(old&&old.type==='roche'){if(old.host){old.host.rocheHost=null;old.host=null}rocheFling(old)}
+  if(type==='dyson'){
+    const dys=placeables.filter(o=>!o.dead&&o.type==='dyson');
+    if(dys.length>=6){const idx=placeables.indexOf(dys[0]);if(idx>=0)placeables.splice(idx,1)}
+  }else{
+    const nonD=placeables.filter(o=>!o.dead&&o.type!=='dyson');
+    if(nonD.length>=6){
+      const old=nonD[0],idx=placeables.indexOf(old);
+      if(idx>=0)placeables.splice(idx,1);
+      if(old&&old.type==='roche'){if(old.host){old.host.rocheHost=null;old.host=null}rocheFling(old)}
+    }
   }
   const f=faceOf(p);
   const dx=type==='wgate'?38:type==='dyson'?44:48;
@@ -2770,9 +2811,9 @@ function spawnPlaceable(type,p){
     Object.assign(pl,{R:22,stage:1,ex:cl(p.x+38*f,28,W-28),ey:cl(p.y,26,H-26)});
   }else if(type==='roche'){
     const host=findRocheStar(cx,cy,180);
-    Object.assign(pl,{R:12,rocheR:82,orbiters:[],chipCd:0,flung:0,flingT:0,host:host||null,hadHost:host?1:0});
+    Object.assign(pl,{R:12,rocheR:82,life:25.0,max:25.0,orbiters:[],chipCd:0,flung:0,flingT:0,host:host||null,hadHost:host?1:0});
     if(host){host.rocheHost=pl;pl.x=cl(host.x,32,W-32);pl.y=cl(host.y,26,H-26);host.vx=0;host.vy=0}
-  }else if(type==='dyson'){Object.assign(pl,{R:16,drainR:126,charge:35,fireCd:.28,siphons:[]})}
+  }else if(type==='dyson'){Object.assign(pl,{R:16,drainR:126,life:16.0,max:16.0,charge:35,fireCd:.28,siphons:[]})}
   placeables.push(pl);
   const col=type==='wgate'?'#29adff':type==='roche'?'#ffec27':'#ffe14d';
   parts.push({ring:1,x:pl.x,y:pl.y,R:38,l:.38,m:.38,c:col},{ring:1,x:pl.x,y:pl.y,R:22,l:.26,m:.26,c:'#fff1e8'});
@@ -2791,6 +2832,15 @@ function updatePlaceables(dt,live){
   for(const pl of placeables){
     if(pl.dead)continue;
     pl.ph+=dt;
+    if(Number.isFinite(pl.life)){
+      pl.life-=dt;
+      if(pl.life<=0){
+        pl.dead=1;
+        if(pl.type==='roche'){if(pl.host){pl.host.rocheHost=null;pl.host=null}rocheFling(pl,false)}
+        else if(pl.type==='dyson'){parts.push({ring:1,x:pl.x,y:pl.y,R:24,l:.28,m:.28,c:'#ffe14d'})}
+        continue;
+      }
+    }
     if(pl.gwShimmer>0)pl.gwShimmer=Math.max(0,pl.gwShimmer-dt*1.5);
     /* Passing spacetime gravity ripples gently nudge & shimmer all placeables */
     for(const w of gwWaves){
@@ -2891,13 +2941,10 @@ function updatePlaceables(dt,live){
       }
     }
 
-    /* 3. ROCHE CRUSHER: Infinite tidal anchor that latches onto a REAL star on screen!
-       Dormant until a star enters range; once locked onto a star, builds 3 layered asteroid rings (small inner, bigger middle, BIG outer!) and flings at full 12/12 saturation! */
+    /* 3. ROCHE CRUSHER: Timed (25s) tidal anchor that latches onto a REAL star on screen!
+       Once locked onto a star, builds 3 layered asteroid rings (small inner, bigger middle, BIG outer!) — orbiters are ONLY lost to black holes and fling outward when the timer expires! */
     else if(pl.type==='roche'){
-      if(pl.host&&pl.host.dead){
-        if(pl.hadHost&&pl.orbiters.length)rocheFling(pl,true);
-        pl.host=null;pl.hadHost=0;
-      }
+      if(pl.host&&pl.host.dead){pl.host=null;pl.hadHost=0}
       if(!pl.host){
         const cand=findRocheStar(pl.x,pl.y,140);
         if(cand){
@@ -2922,12 +2969,12 @@ function updatePlaceables(dt,live){
           layer=order.find(l=>cnt[l]<4);
           if(layer==null)return;
         }
-        const rads=[22,34,47],spds=[4.4,3.1,2.1],hps=[2,3,5];
+        const rads=[22,34,47],spds=[4.4,3.1,2.1];
         const dir=layer===1?-1:1;
         pl.orbiters.push({
           size:layer,ang:R()*TAU,rad:rads[layer]+rr(-2,2),spd:spds[layer]*rr(.9,1.12)*dir,dir,
           v:vIdx!=null?vIdx:(R()*3|0),a:R()*TAU,spin:rr(-4.5,4.5)*(layer?.7:1),
-          dwPal:dwPal!=null?dwPal:null,hp:hps[layer]
+          dwPal:dwPal!=null?dwPal:null,bossCd:0,dead:0
         });
       };
       for(const r of rocks){
@@ -2968,31 +3015,39 @@ function updatePlaceables(dt,live){
           }
         }
       }
-      /* Advance layered spinning asteroid rings & shred colliding threats */
-      const spinBoost=pl.orbiters.length>=12?1.65:1;
+      /* Advance layered spinning asteroid rings & shred colliding threats — ONLY black holes can strip orbiting asteroids! */
+      const spinBoost=pl.orbiters.length>=12?1.35:1;
       for(const ob of pl.orbiters){
         ob.ang+=ob.spd*spinBoost*dt;ob.a+=ob.spin*dt;
+        if(ob.bossCd>0)ob.bossCd-=dt;
         const ox=pl.x+Math.cos(ob.ang)*ob.rad,oy=pl.y+Math.sin(ob.ang)*ob.rad;
         const hitRad=SZ[ob.size||0].R+2;
+        let stolen=false;
+        for(const bh of bhs){
+          const bdx=bh.x-ox,bdy=bh.y-oy,bd=Math.hypot(bdx,bdy)||1;
+          if(bd<bh.R+68*Math.sqrt(bh.gMul)){
+            stolen=true;ob.dead=1;
+            for(let k=0;k<6;k++){const sp=rr(75,145);parts.push({x:ox+rr(-2,2),y:oy+rr(-2,2),vx:bdx/bd*sp,vy:bdy/bd*sp,l:.26,m:.26,c:pick(['#fff1e8','#c45a8a','#ffec27']),s:1,nod:1})}
+            parts.push({ring:1,x:ox,y:oy,R:10,l:.18,m:.18,c:'#ff77a8'});
+            tone(210,68,.12,'sine',.06);
+            break;
+          }
+        }
+        if(stolen)continue;
         for(const r of rocks){
-          if(r.dead||r.ally||r.ball||ob.hp<=0)continue;
-          if(Math.hypot(r.x-ox,r.y-oy)<r.R+hitRad){destroy(r,true,true);ob.hp--;sparks(ox,oy)}
+          if(r.dead||r.ally||r.ball)continue;
+          if(Math.hypot(r.x-ox,r.y-oy)<r.R+hitRad){destroy(r,true,true);sparks(ox,oy)}
         }
         for(const m of magma)if(!m.dead&&Math.hypot(m.x-ox,m.y-oy)<m.R+hitRad){m.dead=1;sparks(ox,oy)}
         for(const f of flares)if(!f.dead&&Math.hypot(f.x-ox,f.y-oy)<f.R+hitRad){f.dead=1;sparks(ox,oy)}
         for(const m of mines)if(!m.dead&&Math.hypot(m.x-ox,m.y-oy)<hitRad+5){m.dead=1;sparks(ox,oy)}
-        if(boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade'&&boss.phase!=='white'&&ob.hp>0&&Math.hypot(boss.x-ox,boss.y-oy)<boss.R+hitRad){bossHurt((ob.size||0)+2,ox,oy,true);ob.hp--}
+        if(boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade'&&boss.phase!=='white'&&ob.bossCd<=0&&Math.hypot(boss.x-ox,boss.y-oy)<boss.R+hitRad){bossHurt((ob.size||0)+2,ox,oy,true);ob.bossCd=.22}
       }
-      pl.orbiters=pl.orbiters.filter(ob=>ob.hp>0);
-      /* Cyclic full-ring discharge: once all 12 layered slots fill up, spin up briefly & fling all 12 asteroids! */
-      if(pl.orbiters.length>=12){
-        pl.flingT=(pl.flingT||0)+dt;
-        if(pl.flingT>=2.0)rocheFling(pl,true);
-      }else pl.flingT=0;
+      pl.orbiters=pl.orbiters.filter(ob=>!ob.dead);
     }
 
-    /* 4. DYSON HARVESTER: Infinite self-powered golden beam collector (does NOT need a star to work!),
-       and supercharges into rapid overdrive whenever uncaptured stars, pulsars or solar flares pass nearby! */
+    /* 4. DYSON HARVESTER (1-Orb EX): Timed (16s) stackable solar collector firing golden defense beams —
+       supercharges into rapid overdrive & extends its timer whenever stars, pulsars or solar flares pass nearby! */
     else if(pl.type==='dyson'){
       pl.siphons=[];
       /* Self-sustaining baseline capacitor so Dyson Harvester always works on its own */
@@ -3002,10 +3057,11 @@ function updatePlaceables(dt,live){
         if(Math.hypot(h.x-pl.x,h.y-pl.y)<pl.drainR+h.R){
           pl.siphons.push({x:h.x,y:h.y});
           pl.charge=cl(pl.charge+40*dt,0,100);
+          pl.life=Math.min(pl.max,pl.life+1.2*dt);
           h.dysonDrain=(h.dysonDrain||0)+dt;
           if(R()<.45){const dx=pl.x-h.x,dy=pl.y-h.y,d=Math.hypot(dx,dy)||1;parts.push({x:h.x+rr(-4,4),y:h.y+rr(-4,4),vx:dx/d*95,vy:dy/d*95,l:cl(d/95,.1,.32),m:.32,c:pick(['#ffe14d','#fff1e8','#ffa300']),s:1,nod:1})}
           if(h.dysonDrain>=3.0){
-            destroySun(h,true);pl.charge=cl(pl.charge+45,0,100);
+            destroySun(h,true);pl.charge=cl(pl.charge+45,0,100);pl.life=Math.min(pl.max,pl.life+2.5);
             pops.push({x:cl(h.x,36,W-36),y:Math.max(14,h.y-12),txt:'STAR DRAINED!',l:1.0,c:'#ffe14d'});
           }
         }
@@ -3013,7 +3069,7 @@ function updatePlaceables(dt,live){
       for(const f of flares){
         if(f.dead)continue;
         if(Math.hypot(f.x-pl.x,f.y-pl.y)<pl.drainR){
-          f.dead=1;pl.charge=cl(pl.charge+24,0,100);
+          f.dead=1;pl.charge=cl(pl.charge+24,0,100);pl.life=Math.min(pl.max,pl.life+1.2);
           placeArcs.push({x1:f.x,y1:f.y,x2:pl.x,y2:pl.y,c:'#ffe14d',t:.2,m:.2,w:1.6,jag:0});
           tone(780,1480,.07,'triangle',.045);
         }
@@ -3147,7 +3203,7 @@ function drawPlaceables(){
   const wgSnap=hasWG?g.getImageData(0,0,W,H).data:null;
   g.save();
   for(const pl of placeables){
-    const fade=cl(Math.min(pl.hp/30,1),0,1);
+    const fade=cl(Math.min(pl.hp/30,Number.isFinite(pl.life)?pl.life/1.5:1,1),0,1);
     const sh=pl.gwShimmer||0,jx=sh?Math.cos(pl.gwPhi||0)*Math.sin(clk*26)*sh*2.2:0,jy=sh?Math.sin(pl.gwPhi||0)*Math.sin(clk*26)*sh*2.2:0;
     const x=pl.x+jx,y=pl.y+jy;
 
@@ -3206,9 +3262,15 @@ function drawPlaceables(){
           g.drawImage(set.c[f],Math.round(ox-set.S/2),Math.round(oy-set.S/2));
         }
       }
+      if(Number.isFinite(pl.life)&&pl.max>0){
+        const tk=cl(pl.life/pl.max,0,1),bw=24,bx=Math.round(x-bw/2),by=Math.round(y+16);
+        g.globalAlpha=.9*fade;g.fillStyle='#140c22';g.fillRect(bx-1,by-1,bw+2,4);
+        g.fillStyle='#2e2850';g.fillRect(bx,by,bw,2);
+        g.fillStyle=tk<.2?'#ff7a1a':'#e8b85a';g.fillRect(bx,by,Math.ceil(bw*tk),2);
+      }
     }
     else if(pl.type==='dyson'){
-      /* Self-powered golden Dyson collector lattice + overdrive siphon streams from any nearby stars/flares! */
+      /* Self-powered timed golden Dyson collector lattice + overdrive siphon streams from any nearby stars/flares! */
       const k=cl((pl.charge||0)/100,0,1);
       if(pl.siphons&&pl.siphons.length){
         for(const sf of pl.siphons){
@@ -3226,6 +3288,12 @@ function drawPlaceables(){
       g.strokeStyle='#2e2850';g.lineWidth=2;g.beginPath();g.arc(x,y,9.5,0,TAU);g.stroke();
       g.strokeStyle=k>=.7?'#fff1e8':'#ffe14d';g.lineWidth=2;g.beginPath();g.arc(x,y,9.5,-Math.PI/2,-Math.PI/2+TAU*k);g.stroke();
       g.fillStyle=k>=.65?'#fff1e8':'#ffe14d';g.beginPath();g.arc(x,y,4+k*2,0,TAU);g.fill();
+      if(Number.isFinite(pl.life)&&pl.max>0){
+        const tk=cl(pl.life/pl.max,0,1),bw=20,bx=Math.round(x-bw/2),by=Math.round(y+14);
+        g.globalAlpha=.9*fade;g.fillStyle='#140c22';g.fillRect(bx-1,by-1,bw+2,4);
+        g.fillStyle='#2e2850';g.fillRect(bx,by,bw,2);
+        g.fillStyle=tk<.2?'#ff7a1a':'#ffe14d';g.fillRect(bx,by,Math.ceil(bw*tk),2);
+      }
     }
   }
   /* Draw antimatter chain bolts & Dyson golden laser beams */
@@ -3326,10 +3394,10 @@ function drawPlayerBeam(p){if(p.dead||!(p.beam>0))return;
     }
     g.restore();
   }}
-function drawSuperFX(p){if(p.dead||!p.sup)return;
-  if(p.sup==='antimat'){const cx=Math.round(p.x),cy=Math.round(p.y);
-    for(let i=0;i<18;i+=2){const a=i/18*TAU+clk*7;g.fillStyle=(i/2+(clk*14|0))%3?(i%4?'#ff38c8':'#a35bff'):'#fff1e8';g.fillRect(Math.round(cx+Math.cos(a)*15),Math.round(cy+Math.sin(a)*10),1,1)}
-    return}
+function drawSuperFX(p){if(p.dead)return;
+  if(p.amT>0){const cx=Math.round(p.x),cy=Math.round(p.y);
+    for(let i=0;i<18;i+=2){const a=i/18*TAU+clk*7;g.fillStyle=(i/2+(clk*14|0))%3?(i%4?'#ff38c8':'#a35bff'):'#fff1e8';g.fillRect(Math.round(cx+Math.cos(a)*15),Math.round(cy+Math.sin(a)*10),1,1)}}
+  if(!p.sup)return;
   if(p.sup==='whrep'){const cx=Math.round(p.x),cy=Math.round(p.y);
     for(let i=0;i<14;i++){const a=i/14*TAU+clk*4,L=14+7*Math.sin(clk*12+i);for(let t=8;t<8+L;t+=2){g.fillStyle=t<15?'#fff1e8':'#7fd0ff';g.fillRect(Math.round(cx+Math.cos(a)*t),Math.round(cy+Math.sin(a)*t),1,1)}}return}
   if(p.sup==='clone'&&p.supData&&p.supData.clones){
@@ -3875,14 +3943,14 @@ function update(dt){
               if(stp>(P.chgStep||0)){P.chgStep=stp;tone(220+stp*140,320+stp*180,.18,'sawtooth',.06+.015*stp)}
             }
             if(P.chg>=SUP_HOLD){P.chg=0;P.chgStep=0;P.specLock=1;if(!tw('infSup'))P.orbs=0;superStart(P)}
-          }else if((P.orbs||0)>=1){P.specLock=1;if(!tw('infSup'))P.orbs=Math.max(0,P.orbs-1);P.chg=0;P.chgStep=0;laserBurst(P,false)}
+          }else if((P.orbs||0)>=1){P.specLock=1;P.chg=0;P.chgStep=0;exTrigger(P)}
           else{P.specLock=1;tone(180,140,.05,'square',.03)}
         }else if(!spec){
-          if(P.chg>0&&P.chg<.25&&(P.orbs||0)>=1&&canLaser(P)&&P.beam<=0){if(!tw('infSup'))P.orbs=Math.max(0,P.orbs-1);laserBurst(P,false)}
+          if(P.chg>0&&P.chg<.25&&(P.orbs||0)>=1&&canLaser(P)&&P.beam<=0)exTrigger(P);
           P.chg=0;P.chgStep=0;P.specLock=0
         }
       }else{P.chg=0;P.chgStep=0;P.specLock=0}
-      beamTick(P,dt);superTick(P,dt);
+      beamTick(P,dt);exTick(P,dt);superTick(P,dt);
       P.inv-=dt;P.heartT-=dt;if(P.slow>0)P.slow=Math.max(0,P.slow-dt);if(P.pushCd>0)P.pushCd=Math.max(0,P.pushCd-dt);for(const k of MET)P[k]-=dt;
       if(P.buddy>0&&(P.bT-=dt)<=0){const y=budY(P)[P.bi];shots.push({x:bx(P,20+P.id*6),y:y+1,vx:240*faceOf(P),vy:0,bd:1,bnc:P.rico>0?1:0,o:P});P.bi=(P.bi+1)%3;P.bT=.2;tone(1600,500,.05,'square',.02)}
       robotUpdate(P,dt);
@@ -4196,8 +4264,8 @@ function drawOrb(cx,cy,fill,all5,supCol,i){
     g.fillStyle='#8dffb0';g.fillRect(cx-1,cy+3-fh,3,1);
   }}
 function drawStatus(pl,right,top){const inf=pl.lives===Infinity,dn=pl.dead,L=inf?1:Math.max(0,pl.lives),n=inf||(vs==='guard'&&pl.role==='vip')?1:Math.max(3,L),lab=duo(),
-    showOrbs=!vs&&!dn?1:0,supOn=!dn&&pl.sup&&pl.supT>0?1:0,meters=dn?[]:MET.filter(k=>pl[k]>0),name=lab?(pl.left?`${pTag(pl)} LEFT`:vs?vsLabel(pl):dn?`${pTag(pl)} DOWN`:`${pTag(pl)}${pl.nick?' '+pl.nick.slice(0,5):''}`):'',
-    pw=Math.max(n*9+3,showOrbs?51:46,name.length*8+6+(vs==='duel'?WINS*5+3:0)),x0=right?W-2-pw:2,hh=10+10*(meters.length+supOn+showOrbs)+(lab?9:0),y0=top?4:H-hh,hy=top?y0+(lab?9:0):H-10,
+    showOrbs=!vs&&!dn?1:0,supOn=!dn&&pl.sup&&pl.supT>0?1:0,amOn=!vs&&!dn&&(pl.amT>0||pl.amCd>0)?1:0,meters=dn?[]:MET.filter(k=>pl[k]>0),name=lab?(pl.left?`${pTag(pl)} LEFT`:vs?vsLabel(pl):dn?`${pTag(pl)} DOWN`:`${pTag(pl)}${pl.nick?' '+pl.nick.slice(0,5):''}`):'',
+    pw=Math.max(n*9+3,showOrbs?51:46,name.length*8+6+(vs==='duel'?WINS*5+3:0)),x0=right?W-2-pw:2,hh=10+10*(meters.length+supOn+amOn+showOrbs)+(lab?9:0),y0=top?4:H-hh,hy=top?y0+(lab?9:0):H-10,
     oy=showOrbs?(top?hy+10:H-20):0,my=k=>top?hy+10*(1+showOrbs+k):H-20-10*(showOrbs+k);
   g.fillStyle='rgba(11,7,24,.6)';g.fillRect(x0,y0-3,pw,hh+1);
   if(lab){g.textAlign=right?'right':'left';g.textBaseline='middle';g.font='8px "Press Start 2P",monospace';g.fillStyle=PCOL[pl.id];g.fillText(name,right?W-4:4,y0+2);g.textAlign='center';
@@ -4207,7 +4275,10 @@ function drawStatus(pl,right,top){const inf=pl.lives===Infinity,dn=pl.dead,L=inf
     for(let i=0;i<5;i++)drawOrb(right?W-8-i*9:7+i*9,oy+3,cl(ov-i,0,1),all5,sd[2],i)}
   meters.forEach((key,k)=>{const y=my(k),I=ITEM[key],f=Math.min(30,Math.ceil(30*pl[key]/I.dur)),bx=right?W-44:14;g.drawImage(I.img,right?W-11:4,y);
     g.fillStyle='#2e2850';g.fillRect(bx,y+2,30,3);g.fillStyle=I.col;g.fillRect(right?bx+30-f:bx,y+2,f,3)});
-  if(supOn){const y=my(meters.length),sd=SUPDEF.find(d=>d[0]===pl.sup)||SUPDEF[0],f=Math.min(30,Math.ceil(30*pl.supT/Math.max(.01,pl.supM))),bx=right?W-44:14;
+  let extra=meters.length;
+  if(amOn){const y=my(extra++),act=pl.amT>0,frac=act?pl.amT/Math.max(.01,pl.amM||AM_DUR):(1-pl.amCd/AM_CD),f=Math.min(30,Math.max(1,Math.ceil(30*cl(frac,0,1)))),bx=right?W-44:14,col=act?'#ff38c8':'#7e2553';
+    g.fillStyle=col;g.fillRect(right?W-10:5,y+1,5,5);g.fillStyle='#2e2850';g.fillRect(bx,y+2,30,3);g.fillStyle=col;g.fillRect(right?bx+30-f:bx,y+2,f,3)}
+  if(supOn){const y=my(extra),sd=SUPDEF.find(d=>d[0]===pl.sup)||SUPDEF[0],f=Math.min(30,Math.ceil(30*pl.supT/Math.max(.01,pl.supM))),bx=right?W-44:14;
     g.fillStyle=sd[2];g.fillRect(right?W-10:5,y+1,5,5);g.fillStyle='#2e2850';g.fillRect(bx,y+2,30,3);g.fillStyle=sd[2];g.fillRect(right?bx+30-f:bx,y+2,f,3)}}
 /* downed partner: little Zorp floating inside a soap bubble that keeps growing until a teammate flies in and pops it */
 /* ---------- Space Pass: extra ship designs, purely for looks ----------
@@ -4228,17 +4299,36 @@ function shipUF(id){if(SHIPUF[id])return SHIPUF[id];const a=SHIPART[id];if(!a)re
     blink=rows.map((r,j)=>j===ei?r.replace(/[we]/g,'g'):j===ei+1?r.replace(/e/g,'G'):r),o={};
   for(const k in TINT)o[k]=[rows,blink].map(rw=>[0,1,2].map(f=>spr(rw,{W:'#fff1e8',...m,...TINT[k],1:LC[f],2:LC[(f+1)%3],3:LC[(f+2)%3]})));return SHIPUF[id]=o}
 function addXP(n){n=Math.max(0,Math.floor(n||0));const was=store.get('sp-xp',0),now=was+n,t0=xpTier(was),t1=xpTier(now);store.set('sp-xp',now);
-  const got=SHIPDEF.slice(t0+1,t1+1).map(d=>d[1]),gotSup=SUPDEF.filter(d=>d[3]>was&&d[3]<=now).map(d=>d[1]);
-  const notes=[];if(got.length)notes.push(`New ship unlocked: ${got.join(', ')}!`);if(gotSup.length)notes.push(`New super unlocked: ${gotSup.join(', ')}!`);
-  return{n,got,gotSup,txt:n?`Space Pass: +${n.toLocaleString()} XP`+(notes.length?' · '+notes.join(' · '):''):''}}
+  const got=SHIPDEF.slice(t0+1,t1+1).map(d=>d[1]),gotEx=EXDEF.filter(d=>d[3]>was&&d[3]<=now).map(d=>d[1]),gotSup=SUPDEF.filter(d=>d[3]>was&&d[3]<=now).map(d=>d[1]);
+  const notes=[];if(got.length)notes.push(`New ship unlocked: ${got.join(', ')}!`);if(gotEx.length)notes.push(`New 1-orb attack unlocked: ${gotEx.join(', ')}!`);if(gotSup.length)notes.push(`New super unlocked: ${gotSup.join(', ')}!`);
+  return{n,got,gotEx,gotSup,txt:n?`Space Pass: +${n.toLocaleString()} XP`+(notes.length?' · '+notes.join(' · '):''):''}}
 function passNote(r){const el=$('passNote');el.hidden=!r.txt;el.textContent=r.txt}
 let passFrom='title';
 function passOpen(){if(st!=='title')return;passFrom=st;st='pass';renderPass();show('ovPass');$('passBack').focus({preventScroll:true})}
-function passClose(){st=passFrom;show('ovStart');P.ship=myShip(0);P.superId=mySuper(0);$('passBtn').focus({preventScroll:true})}
+function passClose(){st=passFrom;show('ovStart');P.ship=myShip(0);P.superId=mySuper(0);P.exId=myEx(0);$('passBtn').focus({preventScroll:true})}
 function renderPass(){const xp=store.get('sp-xp',0),t=xpTier(xp),last=t>=SHIPDEF.length-1,nx=tierXP(t+1),pv=tierXP(t);
-  const supsOpen=SUPDEF.filter(d=>xp>=d[3]).length;
-  $('passInfo').textContent=last?`All ${SHIPDEF.length-1} ships & ${supsOpen}/${SUPDEF.length} supers unlocked! ${xp.toLocaleString()} XP.`:`Tier ${t} of ${SHIPDEF.length-1} · ${xp.toLocaleString()} XP · ${supsOpen}/${SUPDEF.length} supers · next ship at ${nx.toLocaleString()} XP. Every point you score earns XP!`;
+  const exOpen=EXDEF.filter(d=>xp>=d[3]).length,supsOpen=SUPDEF.filter(d=>xp>=d[3]).length;
+  $('passInfo').textContent=last?`All ${SHIPDEF.length-1} ships, ${exOpen}/${EXDEF.length} 1-orb attacks & ${supsOpen}/${SUPDEF.length} supers unlocked! ${xp.toLocaleString()} XP.`:`Tier ${t} of ${SHIPDEF.length-1} · ${xp.toLocaleString()} XP · ${exOpen}/${EXDEF.length} 1-orb · ${supsOpen}/${SUPDEF.length} supers · next ship at ${nx.toLocaleString()} XP.`;
   $('xpFill').style.width=(last?100:Math.round(100*(xp-pv)/(nx-pv)))+'%';
+  const eg=$('exgrid');eg.textContent='';const x1=myEx(0),x2=myEx(1);
+  EXDEF.forEach(([id,nm,col,req,desc],i)=>{const open=exOK(id),card=document.createElement('div');
+    card.className='sup'+(open&&(id===x1||id===x2)?' on':'')+(open?'':' locked');
+    const b=document.createElement('b');b.textContent=nm;b.style.color=open?col:'#83769c';
+    const sm=document.createElement('small');sm.textContent=desc;
+    card.append(b,sm);
+    if(!open){
+      const lk=document.createElement('div');lk.className='slock';lk.textContent=`LOCKED · ${req.toLocaleString()} XP`;
+      const bar=document.createElement('div');bar.className='sbar';bar.style.setProperty('--c',col);
+      const sp=document.createElement('span');sp.style.width=Math.min(100,Math.round(100*xp/Math.max(1,req)))+'%';bar.append(sp);
+      card.append(lk,bar);
+    }else{
+      const row=document.createElement('div');row.className='brow';
+      for(const pl of[0,1]){const bt=document.createElement('button');bt.type='button';bt.className='wb';bt.textContent=`P${pl+1}`;
+        bt.setAttribute('aria-label',`Use ${nm} 1-orb attack for player ${pl+1}`);bt.setAttribute('aria-pressed',String(id===(pl?x2:x1)));
+        bt.addEventListener('click',()=>{store.set(pl?'sp-ex2':'sp-ex',id);if(!pl)P.exId=id;renderPass();const f=$('exgrid').querySelectorAll('.sup')[i];if(f)f.querySelectorAll('button')[pl].focus({preventScroll:true})});row.append(bt)}
+      card.append(row);
+    }
+    eg.append(card)});
   const sg=$('supgrid');sg.textContent='';const s1=mySuper(0),s2=mySuper(1);
   SUPDEF.forEach(([id,nm,col,req,desc],i)=>{const open=supOK(id),card=document.createElement('div');
     card.className='sup'+(open&&(id===s1||id===s2)?' on':'')+(open?'':' locked');
@@ -4490,9 +4580,9 @@ function setBG(kind,instant){const t=bgSpot(kind);if(instant){bgA=t;bgB=null;bgT
 function setHeat(on,instant){heat=on;scr.classList.toggle('hot',on);setBG(on?'heat':nextPlanet(),instant)}
 function rollBG(allowHeat,instant){setHeat(allowHeat&&heatRoll(false),instant)}
 function begin(m,lv=1,v=null){passNote({txt:''});if(st!=='title'&&st!=='over'&&st!=='setup'&&st!=='party')return;mode=m;vs=(m==='duo'||m==='party')&&VSM[v]?v:null;vsEnd=null;$('ovOver').querySelector('h2').textContent='GAME OVER';$('modes2').hidden=true;audioInit();const c=m==='custom',two=m==='duo',hasBot=two&&botMode!=null;ranked=!c&&lv===1&&m!=='party'&&!vs&&!hasBot;runBoard=two?(forceHeat?'duoheat':'duo'):(forceHeat?'heat':'scores');
-  reset(c?DIFF[cfg.diff][1]:lv);if(two||c&&cfg.players===1){P.y=H*.35;PS=[P,mkP(1,H*.65)];PS[1].ship=hasBot?['chrome','neon','void'][botMode]||'chrome':myShip(1);PS[1].superId=mySuper(1);if(hasBot){PS[1].ai=1;PS[1].aiD=botMode;PS[1].aiS={t:0,jx:0,jy:0,sy:H/2,st:0,sw:1,ft:0}}
+  reset(c?DIFF[cfg.diff][1]:lv);if(two||c&&cfg.players===1){P.y=H*.35;PS=[P,mkP(1,H*.65)];PS[1].ship=hasBot?['chrome','neon','void'][botMode]||'chrome':myShip(1);PS[1].superId=mySuper(1);PS[1].exId=hasBot?'laser':myEx(1);if(hasBot){PS[1].ai=1;PS[1].aiD=botMode;PS[1].aiS={t:0,jx:0,jy:0,sy:H/2,st:0,sw:1,ft:0}}
     if(two&&vs==='guard'){const d2=hasBot?botMode:1;for(const id of[2,3]){const vp=mkP(id,H/2);vp.ship=id===2?'gold':'disco';vp.ai=1;vp.aiD=d2;vp.aiS={t:0,jx:0,jy:0,sy:H/2,st:0,sw:1,ft:0};PS.push(vp)}}}
-  if(m==='party'){const n=net.roster.length;PS=net.roster.map(([pe,nm,sk,su],i)=>{const p=i?mkP(i,0):P;p.y=H*(i+1)/(n+1);p.nick=nm;p.ship=SHIPART[sk]?sk:'saucer';p.superId=SUPKEYS.includes(su)?su:'nova';return p});P=PS[0];netIn=[]}if(c){for(const p of PS){p.lives=LIVES[cfg.lives][1];if(tw('infSup'))p.orbs=5}const tdOpt=TDF[cfg.tdFreq]||TDF[1];if(tdOpt[1]>=1){tdT=Infinity;tdM=1}else if(tdOpt[1]<=0){tdT=0;tdRoll=1e9}else if(tdOpt[2]<30)tdRoll=rr(10,18)}const ev=c||vs?null:EV[lv];
+  if(m==='party'){const n=net.roster.length;PS=net.roster.map(([pe,nm,sk,su,ex],i)=>{const p=i?mkP(i,0):P;p.y=H*(i+1)/(n+1);p.nick=nm;p.ship=SHIPART[sk]?sk:'saucer';p.superId=SUPKEYS.includes(su)?su:'nova';p.exId=EXKEYS.includes(ex)?ex:'laser';return p});P=PS[0];netIn=[]}if(c){for(const p of PS){p.lives=LIVES[cfg.lives][1];if(tw('infSup'))p.orbs=5}const tdOpt=TDF[cfg.tdFreq]||TDF[1];if(tdOpt[1]>=1){tdT=Infinity;tdM=1}else if(tdOpt[1]<=0){tdT=0;tdRoll=1e9}else if(tdOpt[2]<30)tdRoll=rr(10,18)}const ev=c||vs?null:EV[lv];
   const ntw=c?TW.filter(([k])=>cfg.tw[k]).length:0;
   const launchPlay=()=>{
     PS.forEach((pl,i)=>{pl.x=48;pl.y=PS.length===2?(i?H*.65:H*.35):H*(i+1)/(PS.length+1);pl.vx=pl.vy=0});
@@ -6100,7 +6190,7 @@ function hostPeers(ch){if(!net||!net.host)return;const ps=ch.peers,me=ps.find(p=
     pl.left=1;if(!pl.dead)boom(pl.x,pl.y,8,false);pl.dead=1;pl.bal=null;pl.bot=null;pops.push({x:pl.x,y:pl.y-14,txt:`P${i+1} LEFT`,l:1.4,c:PCOL[i]});
     if(st==='play'&&PS.every(o=>o.dead)){st='dying';dieT=1.6;musicStop()}}}
 function lobbyUpdate(ps){const gs=ps.filter(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&p.presence.r==='g').sort((a,b)=>net.seen.get(a.peer)-net.seen.get(b.peer));
-  const lob=[[net.me||'',net.nick,myShip(0),mySuper(0)],...gs.slice(0,3).map(p=>[p.peer,nick8(p.presence.n)||'ZORP',String(p.presence.sk||'saucer').slice(0,12),String(p.presence.su||'nova').slice(0,8)])],w=Math.max(0,gs.length-3),k=JSON.stringify([lob,w]);
+  const lob=[[net.me||'',net.nick,myShip(0),mySuper(0),myEx(0)],...gs.slice(0,3).map(p=>[p.peer,nick8(p.presence.n)||'ZORP',String(p.presence.sk||'saucer').slice(0,12),String(p.presence.su||'nova').slice(0,8),String(p.presence.ex||'laser').slice(0,8)])],w=Math.max(0,gs.length-3),k=JSON.stringify([lob,w]);
   if(k!==net.lobK){net.lobK=k;net.lob=lob;net.watch=w;net.room.presence({ro:lob,wn:w}).catch(()=>{})}lobbyRender()}
 const PWARPS=[1,5,10,15,20,25,30,35,50];
 function lobbyRender(){if(!net)return;$('pcode').textContent=net.code;const ro=net.host?net.lob:net.ro,ul=$('plist');ul.textContent='';
@@ -6129,7 +6219,7 @@ function hostTick(now){if(net.phase!=='game'||now-net.sent<33)return;net.sent=no
 function buildSnap(){NETQ=NETQ.filter(e=>clk-e[1]<.4&&clk>=e[1]);
   const r2=v=>Math.round(v*100)/100,ki=o=>o?KIND.indexOf(o.kind):-1,r=[],sh=[],it=[];
   for(const o of rocks){if(o.x>W+40)continue;const f=((Math.floor(o.a/TAU*12)%12)+12)%12,kd=o.comet?2:o.hot?1:0;r.push(o.x|0,o.y|0,f+12*(o.size+3*(kd+3*((o.v|0)+3*(o.hit>0?1:0)))))}
-  for(const o of shots){const sty=o.tlas===2?8:o.tlas===1?7:o.rk?4:o.bnc?9:o.rico?10:o.bd?5:o.t?6:(o.o?o.o.id:0);sh.push(o.x|0,o.y|0,sty*16+(Math.round(Math.atan2(o.vy,o.vx)/TAU*16)&15))}
+  for(const o of shots){const sty=o.tlas===2?8:o.tlas===1?7:o.am?11:o.rk?4:o.bnc?9:o.rico?10:o.bd?5:o.t?6:(o.o?o.o.id:0);sh.push(o.x|0,o.y|0,sty*16+(Math.round(Math.atan2(o.vy,o.vx)/TAU*16)&15))}
   for(const o of items)it.push(o.x|0,o.y|0,PW.indexOf(o.type),o.t*10|0);
   const s={q:++snapSeq,dm:[W,H],g:[st==='dying'?1:0,level,score|0,heat?1:0,EVS.indexOf(evt),voidK*100|0,nebI,flash*100|0,shake>0?1:0,warpK*10|0,VSL.indexOf(vs),vsT*10|0,vsRound,vsWait>0?1:0,TS[0],TS[1]],
     bg:[ki(bgA),bgA.x|0,bgA.y|0,ki(bgB),bgB?bgB.x|0:0,bgB?bgB.y|0:0],
@@ -6149,7 +6239,7 @@ function buildSnap(){NETQ=NETQ.filter(e=>clk-e[1]<.4&&clk>=e[1]);
   if(vs==='tennis')s.tb=[TEN.bub[0]*10|0,TEN.bub[1]*10|0];
   if(vs==='wall')s.hw=[HIW.shrink*1000|0,(HIW.ev.speed>0?1:0)|(HIW.ev.hole>0?2:0)|(HIW.ev.gold>0?4:0)|(HIW.ev.dpush>0?8:0),HIW.warn?[HIW.warn.dir,HIW.warn.gap|0]:0];
   if(vs==='guard')s.gd=[GD.deaths[0],GD.deaths[1],GD.coins.map(c=>[c.x|0,c.y|0])];
-  if(PS.some(p=>p.beam>0||p.chg>.14||p.sup||(p.orbs||0)>0))s.su=PS.map(p=>[p.beam*100|0,p.beamM*100|0,p.chg*100|0,SUPKEYS.indexOf(p.sup),p.supT*100|0,p.supM*100|0,Math.round((p.orbs||0)*20)]);
+  if(PS.some(p=>p.beam>0||p.chg>.14||p.sup||(p.orbs||0)>0||p.amT>0||p.amCd>0))s.su=PS.map(p=>[p.beam*100|0,p.beamM*100|0,p.chg*100|0,SUPKEYS.indexOf(p.sup),p.supT*100|0,p.supM*100|0,Math.round((p.orbs||0)*20),Math.round((p.amT||0)*10),Math.round((p.amCd||0)*10)]);
   if(magma.length)s.mg=magma.slice(0,36).flatMap(m=>[m.x|0,m.y|0,Math.round(cl(m.R,1.5,6)*10)+(m.obs?100+Math.round(cl(m.cool||0,0,1)*10)*100:0)]);
   if(flares.length)s.fl=flares.slice(0,25).flatMap(f=>[f.x|0,f.y|0,f.pul?1:0,f.gid&255,f.idx]);
   if(timeScale<.99)s.ts=timeScale*1000|0;
@@ -6170,7 +6260,7 @@ async function partyJoin(){if(net)return;const code=String($('pcodeIn').value).t
     const rm=await ns.join('sp-'+code.toLowerCase(),{host:false});
     const ar0=Math.round(myAr*1000)/1000;
     net={host:false,lv:1,hr:0,room:rm,code,phase:'wait',ro:[],wn:0,mySlot:-1,me:null,nick,hostPeer:null,lastQ:0,lastFx:-1,playing:false,ep:0,ship:{x:48,y:H/2,vx:0,vy:0},sent:0,sentK:'',sentAr:ar0,aw:0,ah:0,hz:new Map(),last:null};
-    const mine=net;rm.onPeers(guestPeers,()=>{if(net===mine)partyEnd('The party connection was lost.')});rm.presence({r:'g',n:nick,sk:myShip(0),su:mySuper(0),ar:ar0}).catch(()=>{});
+    const mine=net;rm.onPeers(guestPeers,()=>{if(net===mine)partyEnd('The party connection was lost.')});rm.presence({r:'g',n:nick,sk:myShip(0),su:mySuper(0),ex:myEx(0),ar:ar0}).catch(()=>{});
     setTimeout(()=>{if(net===mine&&!net.hostPeer)partyEnd(`No party found with code ${code}. Check the code and try again.`)},6000)}
   catch(e){pstat(e&&e.code==='not_found'?`No party found with code ${code}. Check the code and try again.`:e&&e.code==='timeout'?`Couldn't connect to party ${code}. Check the code or try another network.`:e&&e.code==='load_failed'?"Couldn't load multiplayer. Check your connection and try again.":e&&e.code==='not_permitted'?NOROOM:"Couldn't join right now. Try again in a moment.")}
   finally{$('pjoin').disabled=false}}
@@ -6209,7 +6299,7 @@ function applySnap(s){if(!s||typeof s!=='object'||!(s.q>net.lastQ))return;net.la
     if(Array.isArray(b))p.bal={x:num(b[0],0,W),y:num(b[1],0,H),r:num(b[2],0,400)/10,t:num(b[3],0,1e5)/10,vx:0,vy:0,hx:Math.sign(b[4]|0),hy:Math.sign(b[5]|0),prog:num(b[6],0,100,0)/100};
     p.pts=num(a[7+MET.length],0,1e9);p.wins=num(a[8+MET.length],0,99)|0;p.ks=Array.isArray(a[9+MET.length])?[+a[9+MET.length][0]||0,+a[9+MET.length][1]||0]:null;p.out=num(a[10+MET.length],0,600)/10;p.ship=(SHIPDEF[a[11+MET.length]|0]||SHIPDEF[0])[0];p.pushCd=num(a[12+MET.length],0,100)/10;
     const su=Array.isArray(s.su)&&Array.isArray(s.su[i])?s.su[i]:null;
-    p.beam=su?num(su[0],0,200)/100:0;p.beamM=su?num(su[1],1,200,78)/100:.78;p.chg=su?num(su[2],0,300)/100:0;p.sup=su&&SUPKEYS[su[3]]?SUPKEYS[su[3]]:'';p.supT=su?num(su[4],0,4000)/100:0;p.supM=su?num(su[5],1,4000,100)/100:1;p.orbs=su?num(su[6],0,100)/20:0;
+    p.beam=su?num(su[0],0,200)/100:0;p.beamM=su?num(su[1],1,200,78)/100:.78;p.chg=su?num(su[2],0,300)/100:0;p.sup=su&&SUPKEYS[su[3]]?SUPKEYS[su[3]]:'';p.supT=su?num(su[4],0,4000)/100:0;p.supM=su?num(su[5],1,4000,100)/100:1;p.orbs=su?num(su[6],0,100)/20:0;p.amT=su?num(su[7],0,100)/10:0;p.amM=AM_DUR;p.amCd=su?num(su[8],0,100)/10:0;
     if(Array.isArray(bo))p.bot={x:num(bo[0],-50,W+50),y:num(bo[1],-50,H+50),hp:num(bo[2],0,3)|0,carry:PW[bo[3]]||null,hitT:bo[4]?1:-1};
     return p});
   timeScale=s.ts!=null?num(s.ts,15,1000,1000)/1000:1;tdT=s.td!=null?num(s.td,0,300)/10:0;timeFocus=null;
@@ -6218,7 +6308,7 @@ function applySnap(s){if(!s||typeof s!=='object'||!(s.q>net.lastQ))return;net.la
   rocks=[];const r=Array.isArray(s.r)?s.r:[];for(let i=0;i+2<r.length;i+=3){let c=num(r[i+2],0,1e4)|0;const f=c%12;c=(c-f)/12;const size=c%3;c=(c-size)/3;const kind=c%3;c=(c-kind)/3;const v=c%3,hit=(c-v)/3;
     rocks.push({x:+r[i]||0,y:+r[i+1]||0,a:(f+.5)/12*TAU,size,v,comet:kind===2,hot:kind===1,hit:hit?1:0,R:SZ[size].R,vx:0,vy:0})}
   shots=[];const sh=Array.isArray(s.s)?s.s:[];for(let i=0;i+2<sh.length;i+=3){const c=num(sh[i+2],0,255)|0,sty=c>>4,a=(c&15)/16*TAU;
-    shots.push({x:+sh[i]||0,y:+sh[i+1]||0,vx:Math.cos(a),vy:Math.sin(a),rk:sty===4,bd:sty===5,t:sty===6,bnc:sty===9,rico:sty===10?1:0,tlas:sty===8?2:sty===7?1:0,o:{id:sty<4?sty:0}})}
+    shots.push({x:+sh[i]||0,y:+sh[i+1]||0,vx:Math.cos(a),vy:Math.sin(a),rk:sty===4,bd:sty===5,t:sty===6,bnc:sty===9,rico:sty===10?1:0,am:sty===11?1:0,tlas:sty===8?2:sty===7?1:0,o:{id:sty<4?sty:0}})}
   magma=[];const mg=Array.isArray(s.mg)?s.mg:[];for(let i=0;i+2<mg.length;i+=3){const v=mg[i+2]|0,obs=v>=100?1:0,cool=obs?cl(((v/100|0)-1)/10,0,1):0;magma.push({x:+mg[i]||0,y:+mg[i+1]||0,R:num(v%100,15,60,30)/10,vx:0,vy:0,obs,cool,ang:(i*1.7+clk*4)%TAU})}
   flares=[];const fl=Array.isArray(s.fl)?s.fl:[];for(let i=0;i+4<fl.length;i+=5)flares.push({x:+fl[i]||0,y:+fl[i+1]||0,R:4.0,pul:fl[i+2]?1:0,gid:fl[i+3]|0,idx:fl[i+4]|0,vx:0,vy:0});
   const seen=new Set();haz=[];for(const e of Array.isArray(s.h)?s.h:[]){if(!Array.isArray(e))continue;const ty=e[0],id=e[1]|0;let h=net.hz.get(id);
