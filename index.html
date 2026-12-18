@@ -267,7 +267,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
       <p class="bfoot">Normal mode only. Runs that start at level 1 with no warps, level skips or test keys can be posted. Solo and 2-player runs have their own sections, each split by the Heat Rush switch (Random or Always). One entry per account on each board: your best. Teams post with both names.</p>
     </div>
   </div>
-  <p class="foot"><b>How it works:</b> big rocks take three hits and split. Red-hot rocks arrive at level 3, small <b>stars</b> that can't be shot down at level 5, <b>dwarf planets</b> at level 10 (a red bracket warns where; about one in five carries up to four mini volcanoes that spray lava across the screen, and 1 to 4 hits knock each one out), <b>comets</b> at 15 (a blue arrow warns), <b>pulsars</b> at 20 (a dotted line comes before each blast) and <b>black holes</b> at 25. Power-ups recolour Zorp: red heart (extra life), blue shield (blocks one hit), yellow triple-shot, purple anti-gravity, orange rockets (exploding shots — careful: hitting stars or pulsars unleashes a dangerous solar flare!), mint cash (triple asteroid points) and pink buddies (three helper saucers). Hearts and power-up timers sit in the bottom-left corner. Every level hops to a new backdrop, and rarely, about one level in 33, a <b>Heat Rush</b> doubles the danger and the points. Special event levels: <b>Supervoid</b> (30, 65, 101, 149, 250), a short empty break among nebulas; <b>Asteroid Belt</b> (35, 40, 60, 90, 190, 290), nothing but a flood of asteroids; and <b>Supernova</b> (50, 80, 100, 200, 300), a boss fight against a supermassive black hole that pulls you in, then turns into a white hole and spits out rocks. Shoot it while it's black. After level 300 the events come back at random. No Heat Rush happens during an event. <b>Custom game</b> has no levels and no high scores: pick the obstacles, difficulty, heat rushes, lives, which power-ups drop and how often, and twists such as Supernova, Aimbot, Infinity, Asteroid terrorism and Black-hole Zorp.</p>
+  <p class="foot"><b>How it works:</b> big rocks take three hits and split. Red-hot rocks arrive at level 3, small <b>stars</b> that can't be shot down at level 5, <b>dwarf planets</b> at level 10 (a red bracket warns where; about one in five carries up to four mini volcanoes that spray lava across the screen, and 1 to 4 hits knock each one out), <b>comets</b> at 15 (a blue arrow warns), <b>pulsars</b> at 20 (a dotted line comes before each blast) and <b>black holes</b> at 25. Power-ups recolour Zorp: red heart (extra life), blue shield (blocks one hit), yellow triple-shot, purple anti-gravity, orange rockets (exploding shots — careful: hitting stars or pulsars unleashes a dangerous solar flare!), mint cash (triple asteroid points) and pink buddies (three helper saucers). Hearts and power-up timers sit in the bottom-left corner. Every level hops to a new backdrop, and rarely, about one level in 33, a <b>Heat Rush</b> doubles the danger and the points. Special event levels happen at <b>random</b>: <b>Supervoid</b>, a short empty break among nebulas that heals you back to 3 hearts; <b>Asteroid Belt</b>, nothing but a flood of asteroids; and (only after level 50) <b>Supernova</b>, a boss battle against a supermassive black hole that pulls you in, then turns into a white hole and spits out rocks — shoot it while it's black. No Heat Rush happens during an event. <b>Custom game</b> has no levels and no high scores: pick the obstacles, difficulty, heat rushes, lives, which power-ups drop and how often, and twists such as Supernova, Aimbot, Infinity, Asteroid terrorism and Black-hole Zorp.</p>
 </main>
 <script>
 {
@@ -650,7 +650,7 @@ let ponr=false,ponrT=0,ponrGwT=6;
 const ponrK=()=>ponr?1+Math.min(2.5,ponrT/45):1;
 const deepL=()=>Math.max(0,level-57),ramp=()=>(1+Math.min(.8,Math.max(0,level-25)*.025)+.85*Math.log2(1+deepL()/45))*(ponr?2.85*ponrK():1),
   rampS=()=>ponr?Math.min(3.45,2.25+.38*ponrK()):Math.min(2.9,1+Math.min(.8,Math.max(0,level-25)*.025)+.3*Math.log2(1+deepL()/45)),
-  beltK=()=>Math.max(evN.belt-1,Math.floor((level-35)/55));
+  beltK=()=>Math.max(0,evN.belt-1,Math.floor((level-35)/55));
 /* custom-mode multipliers for each obstacle: how often it spawns, how fast it moves */
 const spnM=k=>mode==='custom'?(SPN[cfg.spn[k]]||SPN[2])[1]:1,spdM=k=>mode==='custom'?(SPD[cfg.spd[k]]||SPD[2])[1]:1;
 const capM=(k,n)=>mode==='custom'?Math.max(1,Math.min(9,Math.ceil(n*spnM(k)))):n;
@@ -660,10 +660,23 @@ function rockMix(hc){if(mode!=='custom')return{rate:1,pHot:hc};const h0=Math.max
 const cust=()=>mode==='custom',tw=k=>mode==='custom'&&!!cfg.tw[k];
 const obsOn=(k,lv)=>cust()?!!cfg.obs[k]:(ponr||level>=lv);
 const fmtT=t=>`${t/60|0}:${String(t%60|0).padStart(2,'0')}`;
-/* ---------- level events (normal mode) ---------- */
-const EV={30:'void',35:'belt',40:'belt',50:'nova',60:'belt',65:'void',80:'nova',90:'belt',100:'nova',101:'void',149:'void',190:'belt',200:'nova',250:'void',290:'belt',300:'nova'};
-let evN={belt:0,nova:0,void:0},evt=null,boss=null,voidK=0,nebI=0;
-const pickEvent=(lv,prev)=>cust()||ponr?null:EV[lv]||(lv>300&&!prev&&R()<.07?pick(['belt','belt','void','void','nova']):null);
+/* ---------- level events (normal mode: guarded random!) ---------- */
+let evN={belt:0,nova:0,void:0},evt=null,lastEv='',evGap=0,boss=null,voidK=0,nebI=0;
+function pickEvent(lv,prev){
+  if(cust()||ponr||vs||prev||lv<6||evGap<4)return null;
+  const p=Math.min(.38,.11+(evGap-4)*.025);
+  if(R()>=p)return null;
+  const pool=[];
+  const add=(k,w)=>{pool.push([k,k===lastEv?w*.45:w])};
+  add('belt',3);
+  if(lv>=8)add('void',2);
+  /* Supermassive Black Hole Battle ('nova') only happens after level 50! */
+  if(lv>50)add('nova',2);
+  let tot=0;for(const[,w]of pool)tot+=w;
+  let roll=R()*tot;
+  for(const[k,w]of pool){if((roll-=w)<=0)return k}
+  return pool[0][0];
+}
 const NEWS={3:'Red-hot rocks: fast, worth double',5:"Stars ahead: they can't be shot",10:'Dwarf planets incoming',15:'Comets! Fast, with blazing tails',20:'Pulsars! Dodge the beams',25:"Black holes! Don't get pulled in"};
 let st='title',P,PS=[],rocks=[],shots=[],magma=[],flares=[],flareGid=0,knovas=[],gwWaves=[],nebulas=[],placeables=[],placeArcs=[],starPairs=new Map(),hazUid=0,parts=[],pops=[],items=[],haz=[],cw=[],warn=null,dpT=4,stT=3,puT=3,bhT=3,coT=2,flashCol='255,0,77',
   score=0,level=1,lvlT=0,spawnT=.5,shake=0,flash=0,banner={t:0,txt:'',sub:''},dieT=0,clk=0,lastToggle=0;
@@ -734,7 +747,7 @@ const tgt=()=>{const a=PS.filter(p=>!p.dead);return a.length?pick(a):PS[0]};
 /* revive pressure: the longer a downed partner waits, the harder the game gets (1x up to 3.5x) */
 const gk=()=>Math.max(0,...PS.map(p=>p.bal?cl(p.bal.t/BPOP,0,1):0)),grief=()=>1+2.5*gk();
 function reset(lv=1){P=mkP(0,H/2);P.ship=myShip(0);P.superId=mySuper(0);P.exId=myEx(0);PS=[P];ponr=false;ponrT=0;ponrGwT=6;if(typeof scr!=='undefined'&&scr)scr.classList.remove('ponr');timeScale=1;timeFocus=null;tdT=0;tdM=22;tdRoll=rr(45,65);supFreeze=0;supBurst=null;cw=[];rocks=[];shots=[];magma=[];flares=[];knovas=[];gwWaves=[];nebulas=[];placeables=[];placeArcs=[];starPairs.clear();ligoStopAll();parts=[];pops=[];items=[];haz=[];warn=null;
-  dpT=cust()&&cfg.obs.volcs?1.5:4;stT=2.5;puT=3;bhT=3;coT=2;runT=0;evN={belt:0,nova:0,void:0};aimT=2;mines=[];score=0;level=lv;lvlT=0;spawnT=1.2;evt=null;boss=null;shake=0;flash=0;banner={t:0,txt:'',sub:''}}
+  dpT=cust()&&cfg.obs.volcs?1.5:4;stT=2.5;puT=3;bhT=3;coT=2;runT=0;evN={belt:0,nova:0,void:0};lastEv='';evGap=0;aimT=2;mines=[];score=0;level=lv;lvlT=0;spawnT=1.2;evt=null;boss=null;shake=0;flash=0;banner={t:0,txt:'',sub:''}}
 const newRock=(size,x,y,vx,vy,hot)=>({size,x,y,vx,vy,hot,hp:SZ[size].hp,R:SZ[size].R,v:R()*3|0,a:R()*TAU,spin:rr(-3,3)*(size?.7:1),hit:0});
 const hitP=(x,y,rad)=>{const dx=x-P.x,dy=y-P.y-2.5;if((dx/(10+rad))**2+(dy/(3.5+rad))**2<1)return true;return Math.hypot(x-P.x,y-P.y+3)<5.5+rad};
 const count=t=>haz.filter(h=>h.type===t).length;
@@ -4046,7 +4059,7 @@ function bossUpdate(dt,live){const b=boss;b.t+=dt;b.pt+=dt;b.hitT-=dt;
 function heatRoll(was){if(cust()){const p=HEATS[cfg.heat][1];return p>=1||(!was&&R()<p)}return forceHeat||(!was&&R()<HEAT_P)}
 const poof=(x,y)=>{for(let i=0;i<6;i++)parts.push({x,y,vx:rr(-30,30),vy:rr(-30,30),l:.4,m:.4,c:pick(['#c2c3c7','#83769c']),s:1})};
 /* events clear the field; Heat Rush is switched off while one runs */
-function startEvent(ev,fromBegin){evt=ev;boss=null;evN[ev]++;for(const h of haz)poof(h.x,h.y);haz=[];cw=[];warn=null;mines=[];magma=[];flares=[];knovas=[];gwWaves=[];nebulas=[];placeables=[];placeArcs=[];starPairs.clear();ligoStopAll();
+function startEvent(ev,fromBegin){evt=ev;lastEv=ev;evGap=0;boss=null;evN[ev]++;for(const h of haz)poof(h.x,h.y);haz=[];cw=[];warn=null;mines=[];magma=[];flares=[];knovas=[];gwWaves=[];nebulas=[];placeables=[];placeArcs=[];starPairs.clear();ligoStopAll();
   if(ev==='void'){for(const r of rocks)poof(r.x,r.y);rocks=[]}
   if(ev==='belt'){heat=false;scr.classList.remove('hot');beltVar=pickBeltVar();setBG('belt')}
   else if(!fromBegin){heat=false;scr.classList.remove('hot');setBG(nextPlanet())}
@@ -4063,7 +4076,7 @@ function startEvent(ev,fromBegin){evt=ev;boss=null;evN[ev]++;for(const h of haz)
   if(ev==='belt'){banner={t:3,txt:'ASTEROID BELT!',sub:beltVar===BELT_EARTH_ID?'Wait... why does Earth have rings?!':'Nothing but rocks. So many rocks.'};spawnT=.4;sfx.warn()}
   if(ev==='nova'){boss=newBoss();banner={t:2.6,txt:'WARNING',sub:'A giant star is about to blow!'};sfx.warn()}}
 function levelUp(){lvlT=0;const c=cust();if(!c||cfg.ramp)level++;const prevEv=evt;
-  if(!c){const ev=pickEvent(level,evt);if(ev){startEvent(ev);return}evt=null;boss=null}
+  if(!c){const ev=pickEvent(level,evt);if(ev){startEvent(ev);return}evt=null;boss=null;evGap++}
   const was=heat,now=heatRoll(was);if(!(now&&was))setHeat(now);
   if(c){banner=now&&!was?{t:2.8,txt:'HEAT RUSH!',sub:'Double danger, double points'}:{t:2,txt:cfg.ramp?'FASTER!':'',sub:was&&!now?'Heat Rush over':''};
     if(now&&!was)tone(200,900,.6,'sawtooth',.08);else if(cfg.ramp)sfx.level();return}
@@ -4845,7 +4858,7 @@ function rollBG(allowHeat,instant){setHeat(allowHeat&&heatRoll(false),instant)}
 function begin(m,lv=1,v=null){passNote({txt:''});if(st!=='title'&&st!=='over'&&st!=='setup'&&st!=='party')return;mode=m;vs=(m==='duo'||m==='party')&&VSM[v]?v:null;vsEnd=null;$('ovOver').querySelector('h2').textContent='GAME OVER';$('modes2').hidden=true;audioInit();const c=m==='custom',two=m==='duo',hasBot=two&&botMode!=null;ranked=!c&&lv===1&&m!=='party'&&!vs&&!hasBot;runBoard=two?(forceHeat?'duoheat':'duo'):(forceHeat?'heat':'scores');
   reset(c?DIFF[cfg.diff][1]:lv);if(two||c&&cfg.players===1){P.y=H*.35;PS=[P,mkP(1,H*.65)];PS[1].ship=hasBot?['chrome','neon','void'][botMode]||'chrome':myShip(1);PS[1].superId=mySuper(1);PS[1].exId=hasBot?'laser':myEx(1);if(hasBot){PS[1].ai=1;PS[1].aiD=botMode;PS[1].aiS={t:0,jx:0,jy:0,sy:H/2,st:0,sw:1,ft:0}}
     if(two&&vs==='guard'){const d2=hasBot?botMode:1;for(const id of[2,3]){const vp=mkP(id,H/2);vp.ship=id===2?'gold':'disco';vp.ai=1;vp.aiD=d2;vp.aiS={t:0,jx:0,jy:0,sy:H/2,st:0,sw:1,ft:0};PS.push(vp)}}}
-  if(m==='party'){const n=net.roster.length;PS=net.roster.map(([pe,nm,sk,su,ex],i)=>{const p=i?mkP(i,0):P;p.y=H*(i+1)/(n+1);p.nick=nm;p.ship=SHIPART[sk]?sk:'saucer';p.superId=SUPKEYS.includes(su)?su:'nova';p.exId=EXKEYS.includes(ex)?ex:'laser';return p});P=PS[0];netIn=[]}if(c){for(const p of PS){p.lives=LIVES[cfg.lives][1];if(tw('infSup'))p.orbs=5}const tdOpt=TDF[cfg.tdFreq]||TDF[1];if(tdOpt[1]>=1){tdT=Infinity;tdM=1}else if(tdOpt[1]<=0){tdT=0;tdRoll=1e9}else if(tdOpt[2]<30)tdRoll=rr(10,18)}const ev=c||vs?null:EV[lv];
+  if(m==='party'){const n=net.roster.length;PS=net.roster.map(([pe,nm,sk,su,ex],i)=>{const p=i?mkP(i,0):P;p.y=H*(i+1)/(n+1);p.nick=nm;p.ship=SHIPART[sk]?sk:'saucer';p.superId=SUPKEYS.includes(su)?su:'nova';p.exId=EXKEYS.includes(ex)?ex:'laser';return p});P=PS[0];netIn=[]}if(c){for(const p of PS){p.lives=LIVES[cfg.lives][1];if(tw('infSup'))p.orbs=5}const tdOpt=TDF[cfg.tdFreq]||TDF[1];if(tdOpt[1]>=1){tdT=Infinity;tdM=1}else if(tdOpt[1]<=0){tdT=0;tdRoll=1e9}else if(tdOpt[2]<30)tdRoll=rr(10,18)}const ev=null;
   const ntw=c?TW.filter(([k])=>cfg.tw[k]).length:0;
   const launchPlay=()=>{
     PS.forEach((pl,i)=>{pl.x=48;pl.y=PS.length===2?(i?H*.65:H*.35):H*(i+1)/(PS.length+1);pl.vx=pl.vy=0});
