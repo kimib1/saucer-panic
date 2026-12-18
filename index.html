@@ -1130,17 +1130,65 @@ function spawnDwarf(D,y,peer){
     }
   }
   haz.push(h)}
-/* Complete planetary accretion: fuse two colliding dwarf planets into one larger hybrid world (3D volume & momentum conserved!) */
+/* Trace a smooth 40-vertex deformed fluid circle (quadrupole/octupole molten lava sloshing!) */
+function traceFluidBlob(cx,cy,R,phi,wob,sAng,sK){
+  const N=40;g.beginPath();
+  for(let i=0;i<=N;i++){
+    const th=i/N*TAU;
+    let d=1+wob*(.16*Math.cos(2*(th-phi))+.08*Math.sin(3*(th+1.25*phi))+.05*Math.cos(4*(th-1.9*phi)));
+    if(sK>0)d+=sK*Math.cos(2*(th-sAng));
+    const px=cx+Math.cos(th)*R*d,py=cy+Math.sin(th)*R*d;
+    if(i===0)g.moveTo(px,py);else g.lineTo(px,py);
+  }
+  g.closePath();
+}
+/* Draw swirling incandescent molten lava body for two dwarf planets actively liquefying & merging together! */
+function drawMergingMolten(mg){
+  const{a,b,xcm,ycm,ang,spinDir}=mg,k=cl(mg.t/mg.dur,0,1);
+  const heatA=cl(.28+k*1.15,0,1),phi=clk*3.6*(spinDir||1)+ang,wob=.45+.65*k;
+  const dist=Math.hypot(b.x-a.x,b.y-a.y),midR=Math.max(a.R,b.R)*(.72+.36*k);
+  g.save();
+  /* Searing red-orange thermal corona surrounding the liquefying pair */
+  const gr=g.createRadialGradient(xcm,ycm,midR*.3,xcm,ycm,midR*1.65+dist*.45);
+  gr.addColorStop(0,`rgba(255,120,25,${(.48*heatA).toFixed(3)})`);
+  gr.addColorStop(.55,`rgba(230,30,15,${(.30*heatA).toFixed(3)})`);
+  gr.addColorStop(1,'rgba(120,10,20,0)');
+  g.fillStyle=gr;g.beginPath();g.arc(xcm,ycm,midR*1.65+dist*.45,0,TAU);g.fill();
+  /* Deformed molten lava envelopes over Planet A, Planet B, and the unified sloshing synestia bridge */
+  const layers=[
+    {sc:1.05,col:'#7e0c14',a:.88*heatA},
+    {sc:.96,col:'#e82414',a:.92*heatA},
+    {sc:.76,col:'#ff7a1a',a:.86*heatA},
+    {sc:.50,col:'#ffec27',a:.82*k},
+    {sc:.26,col:'#fff1e8',a:.72*k}
+  ];
+  for(const L of layers){
+    g.globalAlpha=L.a;g.fillStyle=L.col;
+    traceFluidBlob(a.x,a.y,a.R*L.sc,phi,wob*.85,ang,.12*k);g.fill();
+    traceFluidBlob(b.x,b.y,b.R*L.sc,phi+1.4,wob*.85,ang,.12*k);g.fill();
+    traceFluidBlob(xcm,ycm,midR*L.sc,phi*.9,wob,ang,cl(dist/(midR*2.2),0,.48));g.fill();
+  }
+  /* Swirling incandescent lava arcs spinning around the deformed molten rim */
+  g.globalAlpha=.85*heatA;g.lineWidth=2;
+  for(let i=0;i<5;i++){
+    const a0=phi*1.25+i*(TAU/5),r0=midR*(.52+.34*(i%2));
+    g.strokeStyle=i%2?'#ffec27':'#ff7a1a';
+    g.beginPath();g.arc(xcm,ycm,r0,a0,a0+1.05);g.stroke();
+  }
+  g.restore();
+}
+/* Complete planetary accretion: fuse two liquefied dwarf planets into one larger deformed molten protoplanet that slowly cools to reveal the merged hybrid world! */
 function finishDwarfMerge(mg){
-  const{a,b,xcm,ycm,vxcm,vycm,ang,mA,mB}=mg;
+  const{a,b,xcm,ycm,vxcm,vycm,ang,mA,mB,spinDir}=mg;
   a.merging=b.merging=null;
   if(a.dead||b.dead)return;
   const palA=a.pal||DWT[0],palB=b.pal||DWT[1];
   const newD=cl(Math.round(Math.cbrt(mA+mB))&~1,Math.min(144,Math.max(a.D,b.D)+10),144);
   const seed=R()*1e9|0,dom=mA>=mB?palA:palB,sec=mA>=mB?palB:palA;
   const ny=cl(ycm,Math.max(24,newD/2-12),Math.min(H-24,H-newD/2+12));
-  const nh={type:'dwarf',uid:++hazUid,x:xcm,y:ny,vx:vxcm,vy:vycm,R:newD/2,D:newD,seed,pal:dom,pal2:sec,
-    img:mergedDwarf(newD,seed,palA,palB,ang),vols:[],meltT:5.5,meltAng:ang,merged:1,whackCd:1.6,popCd:1.8,lavaCd:.3};
+  const slowVx=cl(vxcm*.85,-32,-11);
+  const nh={type:'dwarf',uid:++hazUid,x:xcm,y:ny,vx:slowVx,vy:vycm*.7,R:newD/2,D:newD,seed,pal:dom,pal2:sec,
+    img:mergedDwarf(newD,seed,palA,palB,ang),vols:[],meltT:7.5,meltM:7.5,meltAng:ang,meltSpin:(spinDir||1)*2.4,merged:1,whackCd:2.0,popCd:2.0,lavaCd:.3};
   initDwarfMask(nh);
   /* Carry over surviving volcanoes from both worlds (up to 4) + spark an impact-born volcano along the molten seam! */
   const carried=[...(a.vols||[]),...(b.vols||[])].filter(v=>!v.dead).slice(0,4);
@@ -1151,18 +1199,18 @@ function finishDwarfMerge(mg){
   }
   a.dead=1;b.dead=1;
   haz.push(nh);
-  /* Massive planetary accretion burst: shockwave, molten lava->obsidian spray & dual-planet rocky ejecta! */
+  /* Massive planetary coalescence burst: shockwave, molten lava->obsidian spray & dual-planet rocky ejecta! */
   const canDrop=(!net||net.host),tx=-Math.sin(ang),ty=Math.cos(ang),nx=Math.cos(ang),ny2=Math.sin(ang);
   if(canDrop){
     for(let k=0;k<8&&magma.length<72;k++){
       const side=k%2?1:-1,tSp=rr(52,126)*side,nSp=rr(-48,48);
-      magma.push({x:xcm+tx*side*(newD*.22)+rr(-4,4),y:ny+ty*side*(newD*.22)+rr(-4,4),vx:vxcm*.4+tx*tSp+nx*nSp,vy:vycm*.4+ty*tSp+ny2*nSp,
+      magma.push({x:xcm+tx*side*(newD*.22)+rr(-4,4),y:ny+ty*side*(newD*.22)+rr(-4,4),vx:slowVx*.4+tx*tSp+nx*nSp,vy:vycm*.4+ty*tSp+ny2*nSp,
         R:rr(2.3,3.6),life:rr(4.8,6.8),src:nh,age:0,obs:1,cool:0,coolT:rr(.6,.98),ang:R()*TAU,spin:rr(-7,7)});
     }
     const pIdxA=Math.max(0,DWT.indexOf(palA)),pIdxB=Math.max(0,DWT.indexOf(palB));
     for(let k=0;k<5&&rocks.length<95;k++){
       const a0=R()*TAU,sp=rr(42,96),ex=xcm+Math.cos(a0)*(newD*.44),ey=ny+Math.sin(a0)*(newD*.44);
-      const nr=newRock(0,ex,ey,vxcm*.5+Math.cos(a0)*sp,vycm*.5+Math.sin(a0)*sp,R()<.35);
+      const nr=newRock(0,ex,ey,slowVx*.5+Math.cos(a0)*sp,vycm*.5+Math.sin(a0)*sp,R()<.35);
       nr.dwPal=k%2?pIdxA:pIdxB;nr.calveSrc=nh;nr.calveT=.75;nr.calveShotInv=.22;rocks.push(nr);
     }
   }
@@ -1172,19 +1220,85 @@ function finishDwarfMerge(mg){
   shake=Math.max(shake,.56);flash=Math.max(flash,.22);flashCol='255,163,40';
   recOff++;explosion(.85);tone(92,34,.45,'sawtooth',.12);recOff--;
 }
-/* Glowing incandescent magma fissures cooling over ~5.5s on a freshly merged dwarf planet */
+/* Glowing incandescent magma fissures & slow cooling reveal on a freshly merged dwarf planet */
 function drawDwarfMelt(h){
-  const k=cl(h.meltT/5.5,0,1);if(k<=.02)return;
-  const ca=Math.cos(h.meltAng||0),sa=Math.sin(h.meltAng||0),tx=-sa,ty=ca,R0=h.R*.84,step=4;
+  const hot=cl(h.meltT/(h.meltM||7.5),0,1);if(hot<=.02)return;
+  const ca=Math.cos(h.meltAng||0),sa=Math.sin(h.meltAng||0),tx=-sa,ty=ca,R0=h.R*.86,step=4;
   g.save();
+  /* Glowing tectonic lava seam along the collision suture (clipped to solid rock!) */
+  const seamA=cl(hot*1.5,0,1);
   for(let s=-R0;s<=R0;s+=step){
     const wv=Math.sin(s*.16+h.seed)*5.5,bx=h.x+tx*s+ca*wv,by=h.y+ty*s+sa*wv;
     if(!dwarfSolid(h,bx,by))continue;
-    g.globalAlpha=.45*k;g.fillStyle='#ff3b1a';g.fillRect(Math.round(bx-2),Math.round(by-2),5,5);
-    g.globalAlpha=.88*k;g.fillStyle=k>.45?'#ffa300':'#ff3b1a';g.fillRect(Math.round(bx-1),Math.round(by-1),3,3);
-    if(k>.32){g.fillStyle='#ffec27';g.fillRect(Math.round(bx),Math.round(by),1,1)}
+    g.globalAlpha=.45*seamA;g.fillStyle='#ff3b1a';g.fillRect(Math.round(bx-2),Math.round(by-2),5,5);
+    g.globalAlpha=.9*seamA;g.fillStyle=hot>.35?'#ffa300':'#ff3b1a';g.fillRect(Math.round(bx-1),Math.round(by-1),3,3);
+    if(hot>.25){g.fillStyle='#ffec27';g.fillRect(Math.round(bx),Math.round(by),1,1)}
   }
   g.restore();
+}
+/* Render a dwarf planet: supports red-hot melting during merger AND deformed sloshing molten lava cooling slowly into the merged hybrid world! */
+function drawDwarfBody(h,drawnMergers){
+  if(h.merging){
+    const mg=h.merging,k=cl(mg.t/mg.dur,0,1);
+    /* Parent planet turns fiery red-hot and fades as its solid crust melts into lava */
+    const rockA=cl(1-k*1.2,0,1);
+    if(rockA>.02){g.save();g.globalAlpha=rockA;g.drawImage(h.img,Math.round(h.x-h.img.width/2),Math.round(h.y-h.img.height/2));g.restore()}
+    if(!drawnMergers.has(mg)){drawnMergers.add(mg);drawMergingMolten(mg)}
+    return;
+  }
+  if(h.meltT>0){
+    const hot=cl(h.meltT/(h.meltM||7.5),0,1),wob=hot*hot,phi=clk*(h.meltSpin||2.6)+(h.meltAng||0);
+    /* Reveal underlying merged hybrid planet slowly as molten lava cools from hot=1 -> 0! */
+    const rockA=cl((.76-hot)/.48,0,1);
+    const lavaA=cl((hot-.14)/.52,0,1);
+    g.save();
+    /* Red-hot outer thermal aura fading as the protoplanet cools */
+    if(hot>.12){
+      const gr=g.createRadialGradient(h.x,h.y,h.R*.55,h.x,h.y,h.R*(1.15+.45*hot));
+      gr.addColorStop(0,`rgba(255,95,20,${(.40*hot).toFixed(3)})`);
+      gr.addColorStop(1,'rgba(140,12,20,0)');
+      g.fillStyle=gr;g.beginPath();g.arc(h.x,h.y,h.R*(1.15+.45*hot),0,TAU);g.fill();
+    }
+    /* Solid merged hybrid planet fading in beneath the cooling magma crust */
+    if(rockA>.02){
+      g.save();g.globalAlpha=rockA;
+      if(wob>.06){
+        g.translate(h.x,h.y);g.rotate(phi*.5);
+        const sq=1+.08*wob*Math.cos(clk*6+h.seed);g.scale(sq,1/sq);
+        g.drawImage(h.img,-h.img.width/2,-h.img.height/2);
+      }else g.drawImage(h.img,Math.round(h.x-h.img.width/2),Math.round(h.y-h.img.height/2));
+      g.restore();
+    }
+    /* Deformed sloshing liquid-lava circle cooling from yellow-white -> orange -> deep fiery red -> crusting away! */
+    if(lavaA>.02){
+      g.globalAlpha=.92*lavaA;g.fillStyle='#7e0c14';traceFluidBlob(h.x,h.y,h.R*1.02,phi,wob,0,0);g.fill();
+      g.globalAlpha=.90*lavaA;g.fillStyle=hot>.32?'#e82414':'#a81418';traceFluidBlob(h.x,h.y,h.R*.94,phi,wob,0,0);g.fill();
+      if(hot>.34){
+        const oA=cl((hot-.34)/.45,0,1);
+        g.globalAlpha=.86*oA;g.fillStyle='#ff7a1a';traceFluidBlob(h.x,h.y,h.R*.74,phi*1.1,wob*.9,0,0);g.fill();
+      }
+      if(hot>.54){
+        const yA=cl((hot-.54)/.38,0,1);
+        g.globalAlpha=.82*yA;g.fillStyle='#ffec27';traceFluidBlob(h.x,h.y,h.R*.46,phi*1.3,wob*.8,0,0);g.fill();
+        g.globalAlpha=.68*yA;g.fillStyle='#fff1e8';traceFluidBlob(h.x,h.y,h.R*.22,phi*1.5,wob*.7,0,0);g.fill();
+      }
+      /* Swirling liquid-magma convection currents while molten */
+      if(hot>.28){
+        g.globalAlpha=.75*cl((hot-.28)/.5,0,1);g.lineWidth=1.8;
+        for(let i=0;i<5;i++){
+          const a0=phi*1.15+i*(TAU/5),r0=h.R*(.34+.38*(i%2));
+          g.strokeStyle=hot>.55?(i%2?'#ffec27':'#ffa300'):(i%2?'#ff7a1a':'#ff3b1a');
+          g.beginPath();g.arc(h.x,h.y,r0,a0,a0+1.15);g.stroke();
+        }
+      }
+    }
+    g.restore();
+    if(rockA>.25)drawDwarfMelt(h);
+    if(h.vols&&hot<.55)for(const v of h.vols)drawVolcano(h,v);
+    return;
+  }
+  g.drawImage(h.img,Math.round(h.x-h.img.width/2),Math.round(h.y-h.img.height/2));
+  if(h.vols)for(const v of h.vols)drawVolcano(h,v);
 }
 /* Dwarf planet vs dwarf planet mutual gravity & collision: nearby planets gently pull toward each other to whack;
    usually the colliding parts fracture cleanly into mini rocks & lava->obsidian, with a slightly rare (~22%) chance to accrete and merge into one bigger hybrid planet! */
@@ -1197,28 +1311,34 @@ function updateDwarfCollisions(dt){
     if(h.whackCd>0)h.whackCd=Math.max(0,h.whackCd-dt);
     if(h.popCd>0)h.popCd=Math.max(0,h.popCd-dt);
     if(h.lavaCd>0)h.lavaCd=Math.max(0,h.lavaCd-dt);
-    if(h.meltT>0)h.meltT=Math.max(0,h.meltT-dt);
+    if(h.meltT>0){
+      h.meltT=Math.max(0,h.meltT-dt);
+      const hot=cl(h.meltT/(h.meltM||7.5),0,1);
+      if(hot>.3&&R()<.45*hot){const a0=R()*TAU,rd=h.R*rr(.75,1.02);parts.push({x:h.x+Math.cos(a0)*rd,y:h.y+Math.sin(a0)*rd,vx:h.vx*.4+Math.cos(a0)*rr(10,36),vy:h.vy*.4+Math.sin(a0)*rr(10,36),l:rr(.18,.42),m:.42,c:pick(hot>.55?['#fff1e8','#ffec27','#ffa300','#ff3b1a']:['#ffa300','#ff3b1a','#7e0c14']),s:R()<.4?2:1})}
+    }
     if(h.merging)activeMergers.add(h.merging);
   }
-  /* Advance active planetary accretion mergers: crush smoothly into shared center of mass, then coalesce! */
+  /* Advance active planetary accretion mergers: both planets turn molten red-hot, revolve in a deformed swirling lava blob, and coalesce! */
   for(const mg of activeMergers){
     const{a,b}=mg;
     if(a.dead||b.dead){a.merging=b.merging=null;continue}
     mg.t+=dt;
     mg.xcm+=mg.vxcm*dt;mg.ycm=cl(mg.ycm+mg.vycm*dt,32,H-32);
-    const k=cl(mg.t/mg.dur,0,1),pull=1-k*k*.88,jit=k*2;
+    const k=cl(mg.t/mg.dur,0,1),pull=Math.pow(1-k,1.25),jit=k*1.6;
+    mg.ang+=(mg.spinDir||1)*(1.6+2.8*k)*dt;
+    const ca=Math.cos(mg.ang),sa=Math.sin(mg.ang);
     a.vx=b.vx=mg.vxcm;a.vy=b.vy=mg.vycm;
-    a.x=mg.xcm+mg.ax0*pull+rr(-jit,jit);a.y=mg.ycm+mg.ay0*pull+rr(-jit,jit);
-    b.x=mg.xcm+mg.bx0*pull+rr(-jit,jit);b.y=mg.ycm+mg.by0*pull+rr(-jit,jit);
-    if(R()<.85){
-      const ca=Math.cos(mg.ang),sa=Math.sin(mg.ang),tx=-sa,ty=ca,sp=rr(-1,1)*Math.min(a.R,b.R)*.6;
-      parts.push({x:mg.xcm+tx*sp+rr(-3,3),y:mg.ycm+ty*sp+rr(-3,3),vx:mg.vxcm*.3+tx*rr(-85,85)+ca*rr(-28,28),vy:mg.vycm*.3+ty*rr(-85,85)+sa*rr(-28,28),
-        l:rr(.2,.5),m:.5,c:pick(['#fff1e8','#ffec27','#ffa300','#ff3b1a',(a.pal||DWT[0])[2],(b.pal||DWT[1])[2]]),s:R()<.45?2:1});
+    a.x=mg.xcm-ca*mg.ra0*pull+rr(-jit,jit);a.y=mg.ycm-sa*mg.ra0*pull+rr(-jit,jit);
+    b.x=mg.xcm+ca*mg.rb0*pull+rr(-jit,jit);b.y=mg.ycm+sa*mg.rb0*pull+rr(-jit,jit);
+    if(R()<.9){
+      const tx=-sa,ty=ca,sp=rr(-1,1)*Math.max(a.R,b.R)*.75;
+      parts.push({x:mg.xcm+tx*sp+rr(-4,4),y:mg.ycm+ty*sp+rr(-4,4),vx:mg.vxcm*.3+tx*rr(-90,90)+ca*rr(-34,34),vy:mg.vycm*.3+ty*rr(-90,90)+sa*rr(-34,34),
+        l:rr(.22,.52),m:.52,c:pick(['#fff1e8','#ffec27','#ffa300','#ff3b1a','#e82414']),s:R()<.45?2:1});
     }
     if((!net||net.host)&&(mg.lavaT-=dt)<=0&&magma.length<72){
-      mg.lavaT=.15;const side=R()<.5?1:-1,tx=-Math.sin(mg.ang),ty=Math.cos(mg.ang);
-      magma.push({x:mg.xcm+rr(-4,4),y:mg.ycm+rr(-4,4),vx:mg.vxcm*.35+tx*rr(50,110)*side+rr(-24,24),vy:mg.vycm*.35+ty*rr(50,110)*side+rr(-24,24),
-        R:rr(2.1,3.2),life:rr(4.5,6.2),src:a,src2:b,age:0,obs:1,cool:0,coolT:rr(.55,.9),ang:R()*TAU,spin:rr(-7,7)});
+      mg.lavaT=.18;const side=R()<.5?1:-1,tx=-sa,ty=ca;
+      magma.push({x:mg.xcm+rr(-5,5),y:mg.ycm+rr(-5,5),vx:mg.vxcm*.35+tx*rr(52,112)*side+rr(-24,24),vy:mg.vycm*.35+ty*rr(52,112)*side+rr(-24,24),
+        R:rr(2.1,3.3),life:rr(4.5,6.2),src:a,src2:b,age:0,obs:1,cool:0,coolT:rr(.55,.9),ang:R()*TAU,spin:rr(-7,7)});
     }
     if(mg.t>=mg.dur)finishDwarfMerge(mg);
   }
@@ -1263,11 +1383,12 @@ function updateDwarfCollisions(dt){
         if(R()<.22){
           const mA=Math.pow(a.D,3)*cl(a.rem/Math.max(1,a.tot),.2,1),mB=Math.pow(b.D,3)*cl(b.rem/Math.max(1,b.tot),.2,1),mTot=mA+mB;
           const xcm=(mA*a.x+mB*b.x)/mTot,ycm=cl((mA*a.y+mB*b.y)/mTot,32,H-32);
-          const vxcm=cl((mA*a.vx+mB*b.vx)/mTot,-75,-16),vycm=cl((mA*a.vy+mB*b.vy)/mTot,-18,18);
-          const mg={a,b,t:0,dur:.56,xcm,ycm,vxcm,vycm,ax0:a.x-xcm,ay0:a.y-ycm,bx0:b.x-xcm,by0:b.y-ycm,ang:Math.atan2(dy,dx),mA,mB,lavaT:.06};
+          const vxcm=cl(((mA*a.vx+mB*b.vx)/mTot)*.68,-38,-12),vycm=cl((mA*a.vy+mB*b.vy)/mTot,-14,14);
+          const spinDir=(dx*(b.vy-a.vy)-dy*(b.vx-a.vx))>=0?1:-1;
+          const mg={a,b,t:0,dur:1.45,xcm,ycm,vxcm,vycm,ra0:d*(mB/mTot),rb0:d*(mA/mTot),ang:Math.atan2(dy,dx),spinDir,mA,mB,lavaT:.08};
           a.merging=b.merging=mg;
-          pops.push({x:cl(xcm,52,W-52),y:cl(ycm-12,14,H-14),txt:'ACCRETION MERGER!',l:1.1,c:'#ff9c38'});
-          shake=Math.max(shake,.32);recOff++;noise(.32,.2,780);tone(98,42,.38,'sawtooth',.1);recOff--;
+          pops.push({x:cl(xcm,52,W-52),y:cl(ycm-12,14,H-14),txt:'ACCRETION MERGER!',l:1.3,c:'#ff9c38'});
+          shake=Math.max(shake,.36);recOff++;noise(.36,.22,740);tone(98,42,.42,'sawtooth',.11);recOff--;
           continue;
         }
       }
@@ -4234,9 +4355,8 @@ function draw(){
   drawVoid();if(voidK<1){g.globalAlpha=1-voidK;drawStars(false);drawBG();drawStars(true);g.globalAlpha=1}
   for(const h of haz)if(h.type==='star'||h.type==='pulsar')drawSun(h);
   for(const h of haz)if(h.type==='neutron')drawNeutron(h);
-  for(const h of haz)if(h.type==='dwarf'){g.drawImage(h.img,Math.round(h.x-h.img.width/2),Math.round(h.y-h.img.height/2));
-    if(h.meltT>0)drawDwarfMelt(h);
-    if(h.vols)for(const v of h.vols)drawVolcano(h,v)}
+  const drawnMergers=new Set();
+  for(const h of haz)if(h.type==='dwarf')drawDwarfBody(h,drawnMergers);
   drawNebulas();
   for(const it of items){const I=ITEM[it.type],x=Math.round(it.x),y=Math.round(it.y+Math.sin(it.t*5)*2);
     g.fillStyle=(it.t*6|0)%2?'#fff1e8':I.col;g.fillRect(x-6,y-6,13,13);g.fillStyle='#140c22';g.fillRect(x-5,y-5,11,11);
