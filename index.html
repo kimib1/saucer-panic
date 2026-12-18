@@ -679,7 +679,7 @@ const PCOL=['#00e436','#ffa300','#29adff','#ff77a8'],MET=['shield','tri','anti',
 const LCOL=PCOL.map((c,i)=>{const G=TINT[i?'p'+(i+1):'base'].G;return['#fff1e8','#fff1e8',c,c,c,G,G]});
 const EXDEF=[
   ['laser','Laser Burst','#7fd0ff',0,'STARTER · Spend 1 orb for a piercing beam that carves big craters into dwarf planets and curves around black holes!'],
-  ['dyson','Dyson Harvester','#ffe14d',12000,'Spend 1 orb to deploy a timed (16s) golden solar collector — stack multiple! Consuming objects extends its timer, and the more solar fuel it has, the more bonus time it gains!'],
+  ['dyson','Dyson Harvester','#ffe14d',12000,'Spend 1 orb to deploy a timed golden solar collector — stack multiple! Consuming objects extends its timer, and the more solar fuel it has, the more bonus time it gains!'],
   ['antimat','Antimatter Rounds','#ff38c8',22000,'Spend 1 orb for 5s of heavy magenta chain-annihilation bolts that wipe tight clusters — 8s cooldown after firing!']];
 const EXKEYS=EXDEF.map(d=>d[0]);
 const exOK=id=>{const d=EXDEF.find(x=>x[0]===id);return!!d&&store.get('sp-xp',0)>=d[3]};
@@ -2833,7 +2833,7 @@ function updatePlaceables(dt,live){
     if(pl.dead)continue;
     pl.ph+=dt;
     if(Number.isFinite(pl.life)){
-      pl.life-=dt;
+      pl.life-=(pl.type==='dyson'?2:1)*dt;
       if(pl.life<=0){
         pl.dead=1;
         if(pl.type==='roche'){if(pl.host){pl.host.rocheHost=null;pl.host=null}rocheFling(pl,false)}
@@ -3081,6 +3081,7 @@ function updatePlaceables(dt,live){
           tone(780,1480,.07,'triangle',.045);
         }
       }
+      if(!pl.siphons.length&&pl.charge>24)pl.charge=Math.max(24,pl.charge-6*dt);
       /* Direct contact consumption: asteroids, magma/obsidian & mines touching the Dyson collector are absorbed into fuel & time! */
       for(const r of rocks){
         if(r.dead||r.ally||r.ball)continue;
@@ -3120,7 +3121,7 @@ function updatePlaceables(dt,live){
         if(tgtObj){
           const k=cl(pl.charge/100,0,1);
           pl.fireCd=cl(.58-.44*k,.14,.58);
-          if(pl.charge>24)pl.charge=Math.max(24,pl.charge-4.0);
+          if(pl.charge>24)pl.charge=Math.max(24,pl.charge-8.0);
           const tx=tgtObj.x,ty=tgtObj.y;
           placeArcs.push({x1:pl.x,y1:pl.y,x2:tx,y2:ty,c:k>=.65?'#fff1e8':'#ffe14d',c2:'#ffa300',t:.15,m:.15,w:1.5+k*1.8,jag:0});
           parts.push({ring:1,x:tx,y:ty,R:9+k*7,l:.18,m:.18,c:'#ffe14d'});
