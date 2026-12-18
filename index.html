@@ -266,7 +266,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
 </main>
 <script>
 {
-let W=320,H=180;const TAU=Math.PI*2;
+let W=320,H=180,CW=320,CH=180,vpX=0,vpY=0;const TAU=Math.PI*2;
 const $=id=>document.getElementById(id);
 const cv=$('game'),g=cv.getContext('2d');g.imageSmoothingEnabled=false;
 const R=Math.random,rr=(a,b)=>a+R()*(b-a),pick=a=>a[R()*a.length|0],pad=n=>String(n).padStart(6,'0'),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -1594,20 +1594,20 @@ function drawKilonovas(){
 function drawGWWaves(){
   const active=gwWaves.filter(w=>w.r>0&&w.r-w.w*1.9<w.maxR);
   if(!active.length)return;
-  const srcImg=g.getImageData(0,0,W,H),sd=srcImg.data,outImg=g.createImageData(W,H),od=outImg.data;
+  const srcImg=g.getImageData(0,0,CW,CH),sd=srcImg.data,outImg=g.createImageData(CW,CH),od=outImg.data;
   od.set(sd);
   for(let wi=0;wi<active.length;wi++){
     if(wi>0)sd.set(od);
     const w=active[wi];
-    const cx=w.x+shX,cy=w.y+shY,R0=w.r,hw=w.w,rIn=Math.max(2,R0-hw*1.9),rOut=R0+hw*1.9;
+    const cx=w.x+vpX+shX,cy=w.y+vpY+shY,R0=w.r,hw=w.w,rIn=Math.max(2,R0-hw*1.9),rOut=R0+hw*1.9;
     const rIn2=rIn*rIn,rOut2=rOut*rOut;
     /* 1/sqrt(r) 2D wave amplitude decay — stays unmistakable across the screen via pure spacetime warping */
     const distFade=cl(Math.sqrt(72/(R0+36)),.42,1)*cl(1-(R0/w.maxR)*.52,.38,1);
     const amp=w.amp*distFade;
     if(amp<.45)continue;
     const c2p=Math.cos(2*w.phi),s2p=Math.sin(2*w.phi);
-    const x0=Math.max(0,Math.floor(cx-rOut)),x1=Math.min(W-1,Math.ceil(cx+rOut));
-    const y0=Math.max(0,Math.floor(cy-rOut)),y1=Math.min(H-1,Math.ceil(cy+rOut));
+    const x0=Math.max(0,Math.floor(cx-rOut)),x1=Math.min(CW-1,Math.ceil(cx+rOut));
+    const y0=Math.max(0,Math.floor(cy-rOut)),y1=Math.min(CH-1,Math.ceil(cy+rOut));
     const magK=w.bh?.30:.20,glintK=w.bh?9:5;
     for(let y=y0;y<=y1;y++){
       const dy=y-cy,dy2=dy*dy;
@@ -1625,8 +1625,8 @@ function drawGWWaves(){
         /* Subtle tangential quadrupole shear perpendicular to radial wavefront */
         const dispT=amp*.28*env*Math.cos(u*Math.PI)*q2;
         const ddx=ux*dispR-uy*dispT,ddy=uy*dispR+ux*dispT;
-        const sx=cl(Math.round(x-ddx),0,W-1),sy=cl(Math.round(y-ddy),0,H-1);
-        const si=(sy*W+sx)*4,oi=(y*W+x)*4;
+        const sx=cl(Math.round(x-ddx),0,CW-1),sy=cl(Math.round(y-ddy),0,CH-1);
+        const si=(sy*CW+sx)*4,oi=(y*CW+x)*4;
         /* Purely achromatic lensing magnification (equal R=G=B, zero color tint or rainbow split!) */
         const mg=cl(1+env*wave*quad*distFade*magK,.78,1.38);
         const sheen=Math.pow(env*Math.abs(wave),3)*quad*distFade*glintK;
@@ -2907,15 +2907,15 @@ function drawSuperDrama(){
   let maxK=0,cp=null;
   for(const p of PS)if(!p.dead&&canSuper(p)&&p.chg>.16){const k=cl((p.chg-.16)/(SUP_HOLD-.16),0,1);if(k>maxK){maxK=k;cp=p}}
   if(cp&&maxK>0){
-    const gr=g.createRadialGradient(cp.x,cp.y,16,cp.x,cp.y,Math.max(W,H)*.75);
+    const gr=g.createRadialGradient(cp.x,cp.y,16,cp.x,cp.y,Math.max(CW,CH)*.75);
     gr.addColorStop(0,'rgba(11,7,24,0)');gr.addColorStop(1,`rgba(5,3,12,${(.58*maxK).toFixed(3)})`);
-    g.fillStyle=gr;g.fillRect(-3,-3,W+6,H+6);
+    g.fillStyle=gr;g.fillRect(-vpX-3,-vpY-3,CW+6,CH+6);
   }
   /* dramatic starburst rays + spotlight flash right when a Super unleashes */
   if(supBurst&&supBurst.t>0){
-    const k=cl(supBurst.t/supBurst.m,0,1),cx=supBurst.x,cy=supBurst.y,maxL=Math.hypot(W,H);
+    const k=cl(supBurst.t/supBurst.m,0,1),cx=supBurst.x,cy=supBurst.y,maxL=Math.hypot(CW,CH);
     g.save();
-    g.globalAlpha=.42*k;g.fillStyle='#05030c';g.fillRect(-3,-3,W+6,H+6);
+    g.globalAlpha=.42*k;g.fillStyle='#05030c';g.fillRect(-vpX-3,-vpY-3,CW+6,CH+6);
     g.globalAlpha=.88*k;
     for(let i=0;i<16;i++){const a=i/16*TAU+(1-k)*.35,w=(i%2?.045:.022)*k;
       g.fillStyle=i%3===0?'#fff1e8':i%2?supBurst.col:'#ffec27';
@@ -3034,7 +3034,7 @@ function drawZorp618(p){const el=p.supM-p.supT,s=el<.55?0:el<6.55?cl((el-.55)/.2
   drawDiskR(p.x,p.y,R2+5,false,false,null,R2);const w2=Math.max(1,Math.round(bhImg.width*s));g.drawImage(bhImg,Math.round(p.x-w2/2),Math.round(p.y-w2/2),w2,w2);drawDiskR(p.x,p.y,R2+5,true,false,null,R2)}
 function drawTimeFX(){if(!(tdT>0)&&timeScale>.99)return;
   const k=cl(1-timeScale,0,1);
-  if(k>.05){const gr=g.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,W*.65);gr.addColorStop(0,'rgba(41,173,255,0)');gr.addColorStop(1,`rgba(127,208,255,${(.22*k).toFixed(3)})`);g.fillStyle=gr;g.fillRect(-3,-3,W+6,H+6)}
+  if(k>.05){const gr=g.createRadialGradient(W/2,H/2,CH*.25,W/2,H/2,CW*.65);gr.addColorStop(0,'rgba(41,173,255,0)');gr.addColorStop(1,`rgba(127,208,255,${(.22*k).toFixed(3)})`);g.fillStyle=gr;g.fillRect(-vpX-3,-vpY-3,CW+6,CH+6)}
   if(timeFocus&&!timeFocus.dead&&k>.12){const rad=(timeFocus.R||10)+6+Math.sin(clk*8)*2,n=Math.max(16,rad*3|0);
     for(let i=0;i<n;i+=2){const a=i/n*TAU-clk*2;g.fillStyle=i%4?'#7fd0ff':'#fff1e8';g.fillRect(Math.round(timeFocus.x+Math.cos(a)*rad),Math.round(timeFocus.y+Math.sin(a)*rad),1,1)}}
   const infTD=!Number.isFinite(tdT);
@@ -3630,12 +3630,12 @@ function update(dt){
   if(parts.length>700)parts.splice(0,parts.length-700);
   shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
   if(st==='dying'&&(dieT-=dt)<=0)gameOver()}
-function bg(dt){const bdt=st==='play'&&!vs?dt*timeScale:dt;bgMove(bdt);voidK=cl(voidK+(evt==='void'?dt:-dt)/1.5,0,1);const k=(st==='play'?1+Math.min(level,15)*.06:1)*warpK;for(const s of stars){s.x-=[5,12,28][s.l]*k*bdt;if(s.x<0){s.x+=W;s.y=R()*H}}}
+function bg(dt){const bdt=st==='play'&&!vs?dt*timeScale:dt;bgMove(bdt);voidK=cl(voidK+(evt==='void'?dt:-dt)/1.5,0,1);const k=(st==='play'?1+Math.min(level,15)*.06:1)*warpK;for(const s of stars){s.x-=[5,12,28][s.l]*k*bdt;if(s.x<-vpX){s.x+=CW;s.y=-vpY+R()*CH}}}
 const bgScale=k=>k==='belt'?Math.max(1.36,H/132):1,bgW=k=>BGI[k].width*bgScale(k);
 function bgMove(dt){
   if(bgT>0){bgT=Math.max(0,bgT-dt);const k=1-bgT/BGD;bgA.x=bgA.x0+(-bgW(bgA.kind)/2-6-bgA.x0)*k*k;bgB.x=bgB.x0+(bgB.tx-bgB.x0)*(1-(1-k)**2);
     warpK=1+5*Math.sin(Math.PI*k);if(bgT===0){bgA=bgB;bgB=null;warpK=1}}
-  else{const bw=bgW(bgA.kind)/2;bgA.x-=(bgA.kind==='belt'?.28:heat?.6:1.5)*dt;if(bgA.x<-bw)bgA.x=W+bw}}
+  else{const bw=bgW(bgA.kind)/2;bgA.x-=(bgA.kind==='belt'?.28:heat?.6:1.5)*dt;if(bgA.x<-bw-vpX)bgA.x=W+vpX+bw}}
 
 /* ---------- drawing ---------- */
 let camPy=0;
@@ -3648,7 +3648,7 @@ function drawPlanet(o){const bv=o.v!=null?o.v:beltVar,img=o.kind==='belt'?beltIm
   if(o.kind==='belt'){g.save();g.imageSmoothingEnabled=true;g.drawImage(img,x-(dw>>1),y-(dh>>1),dw,dh);g.restore()}
   else g.drawImage(img,x-(img.width>>1),y-(img.height>>1))}
 function drawStars(near){for(const s of stars){if((s.l===2)!==near)continue;if(near&&(clk*2+s.tw)%5<.25)continue;
-  const py=s.y-camPy*(s.l===0?1.5:s.l===1?4.5:9),yy=((py%H)+H)%H;
+  const py=s.y-camPy*(s.l===0?1.5:s.l===1?4.5:9)+vpY,yy=((py%CH)+CH)%CH-vpY;
   g.fillStyle=(heat?['#3a1418','#8a3a2a','#ffccaa']:['#2e2850','#6b6290','#fff1e8'])[s.l];
   g.fillRect(s.x|0,yy|0,warpK>2?Math.round(warpK*(s.l+1)):(s.l===2&&!RM?1:1),1)}}
 /* Black hole accretion disk & photon ring blackbody temperature tiers (bigger radius = higher temperature!):
@@ -3680,8 +3680,8 @@ function lensTable(E,Rmax){const key=E+'|'+Rmax;let T=LENS.get(key);if(T)return 
     for(let m=0;m<3;m++){const bb=b+(m-1)*.5*foot;off[k*6+m*2]=Math.round(ux*bb);off[k*6+m*2+1]=Math.round(uy*bb)}
     mag[k]=1+.9*Math.exp(-b*b/9)*wt}
   T={Rm,n,off,mag};LENS.set(key,T);return T}
-function lens(cx,cy,E,Rmax){if(E<1)return;const T=lensTable(Math.round(E*10)/10,Math.round(Rmax)),Rm=T.Rm,n=T.n,off=T.off,x=Math.round(cx+shX),y=Math.round(cy+shY),
-    ix0=Math.max(0,x-Rm),iy0=Math.max(0,y-Rm),ix1=Math.min(W,x+Rm+1),iy1=Math.min(H,y+Rm+1);
+function lens(cx,cy,E,Rmax){if(E<1)return;const T=lensTable(Math.round(E*10)/10,Math.round(Rmax)),Rm=T.Rm,n=T.n,off=T.off,x=Math.round(cx+vpX+shX),y=Math.round(cy+vpY+shY),
+    ix0=Math.max(0,x-Rm),iy0=Math.max(0,y-Rm),ix1=Math.min(CW,x+Rm+1),iy1=Math.min(CH,y+Rm+1);
   if(ix1-ix0<2||iy1-iy0<2)return;const w=ix1-ix0,h=iy1-iy0,sd=g.getImageData(ix0,iy0,w,h).data,out=g.createImageData(w,h),od=out.data,E2=E*E;
   for(let j=0;j<h;j++){const tj=(iy0+j-y+Rm)*n;for(let i=0;i<w;i++){const k=tj+ix0+i-x+Rm,o=(j*w+i)*4;od[o+3]=255;
     if(off[k*6]===-32768){od[o]=sd[o];od[o+1]=sd[o+1];od[o+2]=sd[o+2];continue}
@@ -3710,7 +3710,7 @@ function drawBoss(b){
   if(white){g.fillStyle='#fff1e8';for(let i=0;i<16;i++){const a=i/16*TAU+clk*.8,L=8+6*Math.sin(clk*6+i);for(let t=R2+4;t<R2+4+L;t+=2)g.fillRect(Math.round(b.x+Math.cos(a)*t),Math.round(b.y+Math.sin(a)*t),1,1)}}
   if(b.phase==='die')for(let i=0;i<10;i++){const a=R()*TAU,rd=R2+rr(0,10);g.fillStyle=pick(['#fff1e8','#ff77a8']);g.fillRect(Math.round(b.x+Math.cos(a)*rd),Math.round(b.y+Math.sin(a)*rd),1,1)}
   if(b.hitT>0){g.fillStyle='#ff77a8';for(let i=0;i<40;i+=2){const a=i/40*TAU;g.fillRect(Math.round(b.x+Math.cos(a)*(R2+1)),Math.round(b.y+Math.sin(a)*(R2+1)),1,1)}}}
-function drawVoid(){if(voidK<=0)return;g.globalAlpha=voidK;const img=NEB[nebI],iw=img.width,ox=Math.round(clk*3)%iw;for(let x=-ox;x<W;x+=iw)g.drawImage(img,x,0,iw,H);g.globalAlpha=1}
+function drawVoid(){if(voidK<=0)return;g.globalAlpha=voidK;const img=NEB[nebI],iw=img.width,ox=Math.round(clk*3)%iw;for(let x=-vpX-ox;x<W+vpX;x+=iw)g.drawImage(img,x,-vpY,iw,CH);g.globalAlpha=1}
 function drawHole(h){const R0=h.R||10,sc=R0/10,s=Math.round(26*sc),img=HOLE_T[bhTempIdx(R0)];drawDisk(h,false);g.drawImage(img,Math.round(h.x-s/2),Math.round(h.y-s/2),s,s);drawDisk(h,true)}
 function drawOrb(cx,cy,fill,all5,supCol,i){
   g.fillStyle=all5&&((clk*10+i|0)%2)?'#ffec27':fill>=1?'#29adff':'#3d3470';
@@ -3914,8 +3914,9 @@ function draw(){
   if(st==='intro'){INTRO.draw();return}
   if(MENU.st.has(st)&&!(net&&net.playing)){const now=performance.now(),dt=Math.min(.1,(now-(draw.ml||now))/1000);draw.ml=now;MENU.draw(dt);return}MENU.reset();draw.ml=0;
   g.save();
-  shX=shY=0;if(shake>0&&!RM){shX=Math.round(rr(-2,2));shY=Math.round(rr(-2,2));g.translate(shX,shY)}
-  g.fillStyle=heat?'#16060c':'#0b0718';g.fillRect(-3,-3,W+6,H+6);
+  shX=shY=0;if(shake>0&&!RM){shX=Math.round(rr(-2,2));shY=Math.round(rr(-2,2))}
+  if(vpX||vpY||shX||shY)g.translate(vpX+shX,vpY+shY);
+  g.fillStyle=heat?'#16060c':'#0b0718';g.fillRect(-vpX-3,-vpY-3,CW+6,CH+6);
   drawVoid();if(voidK<1){g.globalAlpha=1-voidK;drawStars(false);drawBG();drawStars(true);g.globalAlpha=1}
   for(const h of haz)if(h.type==='star'||h.type==='pulsar')drawSun(h);
   for(const h of haz)if(h.type==='neutron')drawNeutron(h);
@@ -3942,8 +3943,8 @@ function draw(){
     for(let k=C3.length-1;k>=0;k--){g.fillStyle=C3[k];g.fillRect(Math.round(s.x-ux*k),Math.round(s.y-uy*k),sz,sz)}
     if(s.rk){g.fillStyle='#ffa300';for(const q of[-1,1])g.fillRect(Math.round(s.x-ux*5-uy*q),Math.round(s.y-uy*5+ux*q),1,1)}}
   if(vs)drawVsField();
-  if(PS.some(p=>p.bal)){const k=gk(),a=.12+.45*k,pu=RM?1:.85+.15*Math.sin(clk*(3+5*k)),gr=g.createRadialGradient(W/2,H/2,H*.2,W/2,H/2,W*.62);
-    gr.addColorStop(0,`rgba(255,0,77,${(a*.4*pu).toFixed(3)})`);gr.addColorStop(1,`rgba(255,0,77,${(a*pu).toFixed(3)})`);g.fillStyle=gr;g.fillRect(-3,-3,W+6,H+6)}
+  if(PS.some(p=>p.bal)){const k=gk(),a=.12+.45*k,pu=RM?1:.85+.15*Math.sin(clk*(3+5*k)),gr=g.createRadialGradient(W/2,H/2,CH*.2,W/2,H/2,CW*.62);
+    gr.addColorStop(0,`rgba(255,0,77,${(a*.4*pu).toFixed(3)})`);gr.addColorStop(1,`rgba(255,0,77,${(a*pu).toFixed(3)})`);g.fillStyle=gr;g.fillRect(-vpX-3,-vpY-3,CW+6,CH+6)}
   if(vs==='wall'&&HIW.trails.length){for(const tr of HIW.trails){g.globalAlpha=cl(tr.l/tr.m,0,1)*.55;drawUFO(shipUF(tr.ship)[tr.id?'p'+(tr.id+1):'base'][0][0],Math.round(tr.x-11),Math.round(tr.y-7),tr.f)}g.globalAlpha=1}
   drawSuperDrama();
   for(const pl of PS){P=pl;drawBalloon(pl);drawBot(pl);
@@ -3983,6 +3984,16 @@ function draw(){
   for(const c of cw)if((clk*10|0)%2){g.fillStyle='#7fd0ff';const y=Math.round(c.y);const f=c.side<0?-1:1;for(let k=0;k<2;k++){const x=f>0?W-6-k*5:5+k*5;g.fillRect(x,y,1,1);g.fillRect(x+f,y-1,1,3);g.fillRect(x+2*f,y-2,1,5)}}
   drawGWWaves();
   drawTimeFX();
+  /* Full-screen Party Mode overscan frame: live space fills different monitors edge-to-edge while keeping the shared 320x180 arena clearly framed! */
+  if(vpX>1||vpY>1){
+    g.save();
+    g.fillStyle='rgba(6,3,14,0.26)';
+    if(vpX>0){g.fillRect(-vpX-3,-vpY-3,vpX+3,CH+6);g.fillRect(W,-vpY-3,CW-vpX-W+3,CH+6)}
+    if(vpY>0){g.fillRect(0,-vpY-3,W,vpY+3);g.fillRect(0,H,W,CH-vpY-H+3)}
+    g.strokeStyle='rgba(127,208,255,0.34)';g.lineWidth=1;g.setLineDash([4,4]);
+    g.strokeRect(.5,.5,W-1,H-1);g.setLineDash([]);
+    g.restore();
+  }
   g.textAlign='center';g.textBaseline='middle';
   if(vs)drawVsHeader();
   if(boss&&boss.phase!=='star'&&!vs){const bw=150,bx=(W-bw)/2|0,wh=boss.phase==='white';g.font='8px "Press Start 2P",monospace';
@@ -3998,7 +4009,7 @@ function draw(){
   /* status corners: P1 bottom-left, P2 bottom-right: hearts with power-up timers stacked above */
   if(st==='play'||st==='paused'||st==='dying'){PS.forEach((p,i)=>{if(i<4)drawStatus(p,i%2===1,i>1)})}
   g.restore();
-  if(flash>0){g.fillStyle=`rgba(${flashCol},${(flash*(RM?.4:.8)).toFixed(2)})`;g.fillRect(0,0,W,H)}}
+  if(flash>0){g.fillStyle=`rgba(${flashCol},${(flash*(RM?.4:.8)).toFixed(2)})`;g.fillRect(0,0,CW,CH)}}
 
 /* ---------- HUD and screens ---------- */
 let hudKey='';
@@ -4079,7 +4090,7 @@ addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=false;if(e.code
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;ptr=null;ptrFire=false;ptrSpec=false;INTRO.setPtr(false);tch.clear();if(st==='play'&&mode!=='party'&&!fsOn())togglePause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&st==='play'&&mode!=='party')togglePause()});
 const scr=$('screen');
-const toG=e=>{const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)/b.width*W,y:(e.clientY-b.top)/b.height*H-(e.pointerType==='touch'?20:0)}};
+const toG=e=>{const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)/b.width*CW-vpX,y:(e.clientY-b.top)/b.height*CH-vpY-(e.pointerType==='touch'?20:0)}};
 /* pointer: mouse steers, left-click fires, right-click triggers Plasma Orbs (EX/Super);
    on touch: 1st finger steers, 2nd finger fires, 3rd finger triggers Plasma Orbs */
 let ptrFire=false,ptrSpec=false;const tch=new Map(),updT=()=>{const a=[...tch.values()];ptr=a[0]||null;ptrFire=tch.size>1;ptrSpec=tch.size>2};
@@ -5769,7 +5780,7 @@ function playFx(e){const n=i=>+e[i]||0;switch(e[1]){
   case'm':smashFx(n(2),n(3),num(n(4),0,30),String(e[5]));break;
   case'k':{const h=net.hz.get(e[2]|0);if(h&&h.type==='dwarf'){const bg=num(n(5),1,8,1);dChip(h,n(3),n(4),bg,bg>=5?'laser':'noCalve')}}}}
 /* the guest flies its own saucer here (so it feels instant), with the same black hole pulls the host applies */
-function guestFrame(dt){clk+=dt;const k=(1+Math.min(level,15)*.06)*warpK;for(const s of stars){s.x-=[5,12,28][s.l]*k*dt;if(s.x<0){s.x+=W;s.y=R()*H}}
+function guestFrame(dt){clk+=dt;const k=(1+Math.min(level,15)*.06)*warpK;for(const s of stars){s.x-=[5,12,28][s.l]*k*dt;if(s.x<-vpX){s.x+=CW;s.y=-vpY+R()*CH}}
   banner.t-=dt;flash=Math.max(0,flash-dt);shake=Math.max(0,shake-dt);if(boss)boss.pt+=dt;for(const it of items)it.t+=dt;
   const me=PS[net.mySlot],sh=net.ship,alive=me&&!me.dead&&st==='play';let fire=false,spec=false;
   if(alive){let ax=k2('arrowright','d')-k2('arrowleft','a'),ay=k2('arrowdown','s')-k2('arrowup','w');fire=!!(keys[' ']||keys.z||keys.j||ptrFire);spec=!!(keys.e||keys.shift||keys.x||keys.k||ptrSpec);
@@ -5802,7 +5813,7 @@ function guestFrame(dt){clk+=dt;const k=(1+Math.min(level,15)*.06)*warpK;for(con
   const now=performance.now(),key=alive?`${sh.x|0},${sh.y|0},${fire?1:0},${spec?1:0},${net.ep}`:`d,${bix},${biy}`;
   if(key!==net.sentK&&now-net.sent>=33){net.sent=now;net.sentK=key;net.room.presence(alive?{x:Math.round(sh.x*10)/10,y:Math.round(sh.y*10)/10,f:fire?1:0,sp:spec?1:0,e:net.ep}:{f:0,sp:0,bx:bix,by:biy}).catch(()=>{})}}
 function guestOverlay(){if(net.mySlot>=0||(clk*2|0)%2)return;const t='WATCHING · YOU PLAY NEXT ROUND';g.font='8px "Press Start 2P",monospace';g.textAlign='center';g.textBaseline='middle';
-  g.fillStyle='#140c22';g.fillText(t,W/2+1,H-7);g.fillStyle='#ffec27';g.fillText(t,W/2,H-8)}
+  g.fillStyle='#140c22';g.fillText(t,vpX+W/2+1,vpY+H-7);g.fillStyle='#ffec27';g.fillText(t,vpX+W/2,vpY+H-8)}
 $('partyBtn').addEventListener('click',partyOpen);$('pback').addEventListener('click',partyClose);$('pmake').addEventListener('click',partyMake);
 $('pjoinV').addEventListener('click',()=>{myNick();pview('Join');pstat('');$('pcodeIn').focus()});$('pback2').addEventListener('click',()=>{pview('Home');pstat('')});
 $('pjoinF').addEventListener('submit',e=>{e.preventDefault();partyJoin()});$('pnameF').addEventListener('submit',e=>e.preventDefault());
@@ -5816,20 +5827,22 @@ if(document.fonts)document.fonts.load('16px "Press Start 2P"').catch(()=>{});
 reset();rollBG(false,true);setSoundLabel();lbInit();setBtn('pz','Pause','pause','P');setBtn('skip','Skip level','skip','N');setBtn('fs','Full screen','fs','F');
 const topEl=$('top');
 let fitBusy=false;
-function resizeGame(nw,nh){
+function resizeGame(nw,nh,cw=nw,ch=nh){
   nw=Math.max(180,Math.round(nw));nh=Math.max(160,Math.round(nh));
-  if(nw===W&&nh===H&&cv.width===nw&&cv.height===nh)return;
+  cw=Math.max(nw,Math.round(cw));ch=Math.max(nh,Math.round(ch));
+  const nvx=Math.floor((cw-nw)/2),nvy=Math.floor((ch-nh)/2);
+  if(nw===W&&nh===H&&cw===CW&&ch===CH&&nvx===vpX&&nvy===vpY&&cv.width===cw&&cv.height===ch)return;
   const ox=W||320,oy=H||180,sx=nw/ox,sy=nh/oy;
-  W=nw;H=nh;cv.width=W;cv.height=H;g.imageSmoothingEnabled=false;
+  W=nw;H=nh;CW=cw;CH=ch;vpX=nvx;vpY=nvy;cv.width=CW;cv.height=CH;g.imageSmoothingEnabled=false;
   for(const p of PS){p.x=cl(p.x*sx,12,W-12);p.y=cl(p.y*sy,9,H-8);
     if(p.bal){p.bal.x=cl(p.bal.x*sx,12,W-12);p.bal.y=cl(p.bal.y*sy,12,H-12)}
     if(p.bot){p.bot.x=cl(p.bot.x*sx,8,W-8);p.bot.y=cl(p.bot.y*sy,8,H-8)}}
   if(bgA){bgA.x*=sx;bgA.y*=sy}if(bgB){bgB.x*=sx;bgB.y*=sy;if(bgB.tx!=null)bgB.tx*=sx}
   if(boss){boss.x=W*.74;boss.y=cl(boss.y*sy,24,H-24)}
   for(const fl of CTF.f)if(fl.cid<0){fl.x=fl===CTF.f[0]?16:W-16;fl.y=H/2}
-  const needStars=Math.max(60,Math.round(90*W*H/(320*180)));
-  for(const s of stars){s.x*=sx;s.y*=sy}
-  while(stars.length<needStars)stars.push({x:R()*W,y:R()*H,l:stars.length%3,tw:R()*6});
+  const needStars=Math.max(60,Math.round(90*CW*CH/(320*180)));
+  for(const s of stars){s.x=-vpX+R()*CW;s.y=-vpY+R()*CH}
+  while(stars.length<needStars)stars.push({x:-vpX+R()*CW,y:-vpY+R()*CH,l:stars.length%3,tw:R()*6});
   if(stars.length>needStars)stars.length=needStars;
   MENU.resize();
 }
@@ -5839,36 +5852,29 @@ function fitScreen(){
     const fs=fsOn(),partyLock=!!(net&&(net.playing||net.phase==='game')),vv=!fs&&window.visualViewport,
       vw=Math.floor(fs?(cab.clientWidth||window.innerWidth||1280):(vv?vv.width:window.innerWidth||1280)),
       vh=Math.floor(fs?(cab.clientHeight||window.innerHeight||720):(vv?vv.height:window.innerHeight||720));
-    cab.classList.toggle('party-lock',partyLock);
+    /* Never letterbox Party Mode: always fill 100% of every player's monitor! */
+    cab.classList.remove('party-lock');
     const apply=topH=>{
       root.setProperty('--top',topH+'px');
-      if(partyLock){
-        if(fs){
-          const maxW=Math.max(250,vw-16),maxH=Math.max(145,vh-topH-18);
-          const cw=Math.floor(Math.min(maxW-6,(maxH-6)*16/9)),ch=Math.floor(cw*9/16);
-          root.setProperty('--fsw',(cw+6)+'px');root.setProperty('--fsh',(ch+6)+'px');
-        }else{
-          root.removeProperty('--fsw');root.removeProperty('--fsh');
-          const maxW=Math.max(250,vw-34),maxH=Math.max(145,vh-topH-38);
-          const cw=Math.floor(Math.min(maxW-10,(maxH-10)*16/9)),ch=Math.floor(cw*9/16);
-          root.setProperty('--psw',(cw+10)+'px');root.setProperty('--psh',(ch+10)+'px');
-        }
-      }else{
-        root.removeProperty('--fsw');root.removeProperty('--fsh');root.removeProperty('--psw');root.removeProperty('--psh');
-        if(!fs)root.setProperty('--sh',Math.max(180,vh-topH-38)+'px');
-      }
+      root.removeProperty('--fsw');root.removeProperty('--fsh');root.removeProperty('--psw');root.removeProperty('--psh');
+      if(!fs)root.setProperty('--sh',Math.max(180,vh-topH-38)+'px');
     };
     let topH=topEl.offsetHeight||58;apply(topH);
     const topH2=topEl.offsetHeight||topH;if(Math.abs(topH2-topH)>2){topH=topH2;apply(topH)}
     const bdr=fs?6:10,rect=scr.getBoundingClientRect&&scr.getBoundingClientRect();
     const sw=rect&&rect.width>40?Math.max(160,Math.round(rect.width-bdr)):Math.max(240,vw-(fs?16:34)-bdr);
     const sh=rect&&rect.height>40?Math.max(120,Math.round(rect.height-bdr)):Math.max(160,vh-topH-(fs?18:38)-bdr);
-    let nw=320,nh=180;
-    if(!partyLock){
+    let nw=320,nh=180,cw=320,ch=180;
+    if(partyLock){
+      /* Keep shared 320x180 arena identical on all devices while expanding CWxCH to fill each player's own monitor! */
+      if(sw/sh>=320/180){ch=180;cw=cl(Math.round(180*sw/sh)&~1,320,900)}
+      else{cw=320;ch=cl(Math.round(320*sh/sw)&~1,180,640)}
+    }else{
       if(sw>=sh){nh=180;nw=cl(Math.round(180*sw/sh)&~1,220,900)}
       else{nw=200;nh=cl(Math.round(200*sh/sw)&~1,180,460)}
+      cw=nw;ch=nh;
     }
-    resizeGame(nw,nh);
+    resizeGame(nw,nh,cw,ch);
   }finally{fitBusy=false}
 }
 const topRO=new ResizeObserver(()=>fitScreen());topRO.observe(topEl);topRO.observe(cab);topRO.observe(scr);
