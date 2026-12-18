@@ -140,15 +140,13 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
 .ctl{display:flex;gap:8px;margin-left:auto}
 .ib{display:flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0 10px;font:19px/1 "VT323",monospace;color:var(--ink);background:#0a0816;border:2px solid var(--edge);border-bottom-width:4px;border-radius:6px;cursor:pointer;white-space:nowrap}
 .ib svg{width:18px;height:18px;flex:none;fill:currentColor;shape-rendering:crispEdges}
-#pz svg{color:var(--yellow)}#skip svg{color:var(--red)}#ponrSkip svg{color:#ff38c8}#snd svg{color:#29adff}#fs svg{color:var(--green)}
+#pz svg{color:var(--yellow)}#skip svg{color:var(--red)}#snd svg{color:#29adff}#fs svg{color:var(--green)}
 .ib:hover:not(:disabled){border-color:var(--green)}
 .ib:disabled{opacity:.4;cursor:default}
 .heatchip{color:#ff7a1a}
 .ponrchip{color:#ff2a6d;text-shadow:0 0 8px #ff004d;animation:bl .55s steps(2) infinite}
 .screen.hot{box-shadow:0 0 0 3px #ff7a1a,0 0 28px #ff4d1a66}
 .screen.ponr{box-shadow:0 0 0 3px #ff004d,0 0 38px #ff004d99}
-.ponr-btn{border-color:#ff004d;color:#ff77a8}
-.ponr-btn:hover{border-color:#ffec27;color:#ffec27}
 .hb[aria-pressed=true]{border-color:#ff7a1a;color:#ff7a1a}
 .cb[aria-pressed=true]{border-color:#7fd0ff;color:#7fd0ff}
 .cb[aria-pressed=false]{opacity:.72}
@@ -178,7 +176,6 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
       <div class="ctl">
         <button class="ib" id="pz" disabled><svg viewBox="0 0 8 8" aria-hidden="true"><path/></svg><span class="lb"></span></button>
         <button class="ib" id="skip" disabled><svg viewBox="0 0 8 8" aria-hidden="true"><path/></svg><span class="lb"></span></button>
-        <button class="ib" id="ponrSkip" disabled><svg viewBox="0 0 8 8" aria-hidden="true"><path/></svg><span class="lb"></span></button>
         <button class="ib" id="snd"><svg viewBox="0 0 8 8" aria-hidden="true"><path/></svg><span class="lb"></span></button>
         <button class="ib" id="fs"><svg viewBox="0 0 8 8" aria-hidden="true"><path/></svg><span class="lb"></span></button>
       </div>
@@ -190,8 +187,8 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
         <h2>READY, ZORP?</h2>
         <p class="intro">An asteroid storm is heading straight for your saucer. Dodge it, blast it, survive.</p>
         <div class="brow"><button class="btn blink" id="go">PRESS START</button><button class="btn alt" id="botBtn">VS BOT</button><button class="btn alt" id="duoBtn">2 PLAYERS</button><button class="btn alt" id="partyBtn">PARTY</button><button class="btn alt" id="custom">CUSTOM GAME</button><button class="btn alt" id="lb1">LEADERBOARD</button><button class="btn alt" id="passBtn">SPACE PASS</button></div>
-        <div class="warp">Warp to level <button class="wb" data-lv="5">5</button><button class="wb" data-lv="10">10</button><button class="wb" data-lv="15">15</button><button class="wb" data-lv="20">20</button><button class="wb" data-lv="25">25</button><button class="wb" data-lv="30">30</button><button class="wb" data-lv="35">35</button><button class="wb" data-lv="50">50</button><button class="wb ponr-btn" data-ponr="1">1M+ NO RETURN</button><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
-        <p class="keys"><span class="only-kb">Arrows/WASD fly · Space fire · Laser button (E / Shift / Right-Click): tap for Laser Burst (1 orb), hold 1.4s at 5 orbs for SUPER! · P pause · N skip · 0 test 1M · M sound · F full screen. 2P: P1 arrows + / (Laser: Shift or .), P2 WASD + T (Laser: E)</span><span class="only-touch">Drag one finger to fly · second finger fires · third finger: tap for Laser Burst (1 orb), hold 1.4s at 5 orbs for SUPER!</span></p>
+        <div class="warp">Warp to level <button class="wb" data-lv="5">5</button><button class="wb" data-lv="10">10</button><button class="wb" data-lv="15">15</button><button class="wb" data-lv="20">20</button><button class="wb" data-lv="25">25</button><button class="wb" data-lv="30">30</button><button class="wb" data-lv="35">35</button><button class="wb" data-lv="50">50</button><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
+        <p class="keys"><span class="only-kb">Arrows/WASD fly · Space fire · Laser button (E / Shift / Right-Click): tap for Laser Burst (1 orb), hold 1.4s at 5 orbs for SUPER! · P pause · N skip · M sound · F full screen. 2P: P1 arrows + / (Laser: Shift or .), P2 WASD + T (Laser: E)</span><span class="only-touch">Drag one finger to fly · second finger fires · third finger: tap for Laser Burst (1 orb), hold 1.4s at 5 orbs for SUPER!</span></p>
       </div>
       <div class="ov hide" id="ovPause">
         <h2 id="pauseH">PAUSED</h2>
@@ -247,7 +244,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
         <p class="pnote" id="pnote" hidden></p>
         <p class="pnote" id="passNote" hidden></p>
         <div class="brow"><button class="btn" id="again">PLAY AGAIN</button><button class="btn alt" id="lb2">LEADERBOARD</button><button class="btn alt" id="custom2">CUSTOM GAME</button><button class="btn alt" id="normal" hidden>NORMAL GAME</button><button class="btn alt" id="modes2" hidden>2P MODES</button><button class="btn alt" id="toTitle">TITLE SCREEN</button></div>
-        <div class="warp" id="overWarp">Warp to level <button class="wb" data-lv="5">5</button><button class="wb" data-lv="10">10</button><button class="wb" data-lv="15">15</button><button class="wb" data-lv="20">20</button><button class="wb" data-lv="25">25</button><button class="wb" data-lv="30">30</button><button class="wb" data-lv="35">35</button><button class="wb" data-lv="50">50</button><button class="wb ponr-btn" data-ponr="1">1M+ NO RETURN</button><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
+        <div class="warp" id="overWarp">Warp to level <button class="wb" data-lv="5">5</button><button class="wb" data-lv="10">10</button><button class="wb" data-lv="15">15</button><button class="wb" data-lv="20">20</button><button class="wb" data-lv="25">25</button><button class="wb" data-lv="30">30</button><button class="wb" data-lv="35">35</button><button class="wb" data-lv="50">50</button><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
       </div>
     </div>
     <div class="cpanel hide" id="ovCustom" role="dialog" aria-labelledby="ctitle">
@@ -647,7 +644,7 @@ let cfg=loadCfg(),mode='normal',runT=0,aimT=2,mines=[],prevSt='title';
 /* difficulty: climbs to level 57 as before, then keeps rising forever, a little more slowly:
    spawn rates about 2.6x at level 100, 4x at 300, 4.6x at 600; rock speed rises more gently (capped at 2.9x) */
 const PONR_SCORE=1e6;
-let ponr=false,ponrT=0,ponrGwT=6,ponrTest=false;
+let ponr=false,ponrT=0,ponrGwT=6;
 const ponrK=()=>ponr?1+Math.min(2.5,ponrT/45):1;
 const deepL=()=>Math.max(0,level-57),ramp=()=>(1+Math.min(.8,Math.max(0,level-25)*.025)+.85*Math.log2(1+deepL()/45))*(ponr?2.85*ponrK():1),
   rampS=()=>ponr?Math.min(3.45,2.25+.38*ponrK()):Math.min(2.9,1+Math.min(.8,Math.max(0,level-25)*.025)+.3*Math.log2(1+deepL()/45)),
@@ -730,7 +727,7 @@ function eachP(fn){for(const p of PS){if(p.dead)continue;P=p;fn(p)}P=PS[0]}
 const tgt=()=>{const a=PS.filter(p=>!p.dead);return a.length?pick(a):PS[0]};
 /* revive pressure: the longer a downed partner waits, the harder the game gets (1x up to 3.5x) */
 const gk=()=>Math.max(0,...PS.map(p=>p.bal?cl(p.bal.t/BPOP,0,1):0)),grief=()=>1+2.5*gk();
-function reset(lv=1){P=mkP(0,H/2);P.ship=myShip(0);P.superId=mySuper(0);PS=[P];ponr=false;ponrT=0;ponrGwT=6;ponrTest=false;if(typeof scr!=='undefined'&&scr)scr.classList.remove('ponr');timeScale=1;timeFocus=null;tdT=0;tdM=22;tdRoll=rr(45,65);supFreeze=0;supBurst=null;cw=[];rocks=[];shots=[];magma=[];flares=[];knovas=[];gwWaves=[];nebulas=[];placeables=[];placeArcs=[];starPairs.clear();ligoStopAll();parts=[];pops=[];items=[];haz=[];warn=null;
+function reset(lv=1){P=mkP(0,H/2);P.ship=myShip(0);P.superId=mySuper(0);PS=[P];ponr=false;ponrT=0;ponrGwT=6;if(typeof scr!=='undefined'&&scr)scr.classList.remove('ponr');timeScale=1;timeFocus=null;tdT=0;tdM=22;tdRoll=rr(45,65);supFreeze=0;supBurst=null;cw=[];rocks=[];shots=[];magma=[];flares=[];knovas=[];gwWaves=[];nebulas=[];placeables=[];placeArcs=[];starPairs.clear();ligoStopAll();parts=[];pops=[];items=[];haz=[];warn=null;
   dpT=cust()&&cfg.obs.volcs?1.5:4;stT=2.5;puT=3;bhT=3;coT=2;runT=0;evN={belt:0,nova:0,void:0};aimT=2;mines=[];score=0;level=lv;lvlT=0;spawnT=1.2;evt=null;boss=null;shake=0;flash=0;banner={t:0,txt:'',sub:''}}
 const newRock=(size,x,y,vx,vy,hot)=>({size,x,y,vx,vy,hot,hp:SZ[size].hp,R:SZ[size].R,v:R()*3|0,a:R()*TAU,spin:rr(-3,3)*(size?.7:1),hit:0});
 const hitP=(x,y,rad)=>{const dx=x-P.x,dy=y-P.y-2.5;if((dx/(10+rad))**2+(dy/(3.5+rad))**2<1)return true;return Math.hypot(x-P.x,y-P.y+3)<5.5+rad};
@@ -4474,13 +4471,12 @@ function draw(){
 /* ---------- HUD and screens ---------- */
 let hudKey='';
 function hud(){const sc=Math.floor(score),c=cust(),L=Math.max(0,P.lives),L2=duo()?(PS[1].dead?0:PS[1].lives):-1,key=[sc,level,L,L2,PS.filter(p=>!p.dead).length,PS[0].dead,hi,hi2,st,heat,ponr,mode,runT|0,vs,vsT|0,vsRound,TS.join(),GD.deaths.join(),PS.map(p=>(p.pts|0)+'.'+(p.wins|0)+'.'+p.dead).join()].join('|');if(key===hudKey)return;hudKey=key;
-  $('score').textContent=pad(sc);$('lvlab').textContent=c?'TIME':'LV';$('lvl').textContent=c?fmtT(runT):level;$('hiwrap').hidden=c||mode==='party';$('hi').textContent=pad(Math.max(mode==='duo'?hi2:hi,ponrTest?0:sc));
+  $('score').textContent=pad(sc);$('lvlab').textContent=c?'TIME':'LV';$('lvl').textContent=c?fmtT(runT):level;$('hiwrap').hidden=c||mode==='party';$('hi').textContent=pad(Math.max(mode==='duo'?hi2:hi,sc));
   $('lives').textContent=mode==='party'?`${PS.filter(p=>!p.dead).length} of ${PS.length} players flying`:L2>=0?`P1 ${PS[0].dead?'down':L+' lives'}, ${pTag(PS[1])} ${PS[1].dead?'down':L2+' lives'}`:L===Infinity?'unlimited lives':L+(L===1?' life':' lives');
   $('heat').hidden=!heat||st==='title'||st==='setup'||st==='board';$('ponrChip').hidden=!ponr||st==='title'||st==='setup'||st==='board';
-  $('pz').disabled=!(st==='play'||st==='paused');$('skip').disabled=st!=='play'||c||!!vs||(mode==='party'&&!(net&&net.host));$('ponrSkip').disabled=st!=='play'||!!vs||ponr||(mode==='party'&&!(net&&net.host));if(vs)vsHud()}
+  $('pz').disabled=!(st==='play'||st==='paused');$('skip').disabled=st!=='play'||c||!!vs||(mode==='party'&&!(net&&net.host));if(vs)vsHud()}
 const OVS=['ovStart','ovPause','ovDuo','ovPass','ovParty','ovOver','ovCustom','ovBoard'];
 const ICON={pause:'M1 1h2v6H1zM5 1h2v6H5z',play:'M2 1h1v6H2zM3 2h1v4H3zM4 2h1v4H4zM5 3h1v2H5z',skip:'M0 1h1v6H0zM1 2h1v4H1zM2 3h1v2H2zM3 1h1v6H3zM4 2h1v4H4zM5 3h1v2H5zM7 1h1v6H7z',
-  ponr:'M4 0h2v2H5v1h2v1H5v1H4v3H2V5h1V4H1V3h2V2h1V0z',
   son:'M0 3h2v2H0zM2 2h1v4H2zM3 1h1v6H3zM5 2h1v1H5zM5 5h1v1H5zM6 3h1v2H6z',soff:'M0 3h2v2H0zM2 2h1v4H2zM3 1h1v6H3zM5 2h1v1H5zM7 2h1v1H7zM6 3h1v1H6zM5 4h1v1H5zM7 4h1v1H7z',
   fs:'M0 0h3v1H1v2H0zM5 0h3v3H7V1H5zM0 5h1v2h2v1H0zM7 5h1v3H5V7h2z',fsx:'M2 0h1v3H0V2h2zM5 0h1v2h2v1H5zM0 5h3v3H2V6H0zM5 5h3v1H6v2H5z'};
 const setBtn=(id,label,icon,key)=>{const b=$(id);b.querySelector('.lb').textContent=label;b.querySelector('path').setAttribute('d',ICON[icon]);b.title=`${label} (${key})`;b.setAttribute('aria-label',label)};
@@ -4505,9 +4501,8 @@ function begin(m,lv=1,v=null){passNote({txt:''});if(st!=='title'&&st!=='over'&&s
     if(vs)vsSetup();else if(ev)startEvent(ev,true);show(null);musicStart();if(heat)tone(200,900,.6,'sawtooth',.08);else if(!ev)sfx.level()};
   if(cutsceneOn&&!c&&!vs&&m!=='party'&&lv===1){rollBG(!ev&&!vs,true);INTRO.start(launchPlay)}else launchPlay()}
 function skip(){if(st==='play'&&(mode!=='party'||(net&&net.host))&&!vs&&PS.some(p=>!p.dead)&&!cust()){ranked=false;levelUp()}}
-function skipToPONR(){if(st==='play'&&(mode!=='party'||(net&&net.host))&&!vs&&PS.some(p=>!p.dead)){ranked=false;if(score<PONR_SCORE){ponrTest=true;score=PONR_SCORE}if(!ponr)triggerPONR()}}
-function gameOver(){if(mode==='party'&&net){partyOver();return}if(vs){passNote(addXP(2000));vsOverScreen();return}passNote(addXP(ponrTest?Math.max(0,score-PONR_SCORE):score));st='over';const sc=Math.floor(score),c=cust(),two=duo(),best=two?hi2:hi,nh=!c&&!ponrTest&&sc>best;if(nh){if(two){hi2=sc;store.set('sp-hi2',hi2)}else{hi=sc;store.set('sp-hi',hi)}}
-  $('final').textContent=c?`Score ${pad(sc)} · Survived ${fmtT(runT)}`:`${two?'Team score':'Score'} ${pad(sc)} · Best ${pad(Math.max(best,ponrTest?0:sc))} · Reached level ${level}`;$('newhi').hidden=!nh;
+function gameOver(){if(mode==='party'&&net){partyOver();return}if(vs){passNote(addXP(2000));vsOverScreen();return}passNote(addXP(score));st='over';const sc=Math.floor(score),c=cust(),two=duo(),best=two?hi2:hi,nh=!c&&sc>best;if(nh){if(two){hi2=sc;store.set('sp-hi2',hi2)}else{hi=sc;store.set('sp-hi',hi)}}
+  $('final').textContent=c?`Score ${pad(sc)} · Survived ${fmtT(runT)}`:`${two?'Team score':'Score'} ${pad(sc)} · Best ${pad(Math.max(best,sc))} · Reached level ${level}`;$('newhi').hidden=!nh;
   $('overWarp').hidden=c;$('modes2').hidden=!two;$('modes2').textContent=botMode!=null?'BOT MODES':'2P MODES';$('normal').hidden=!(c||two);$('normal').textContent=two?'1 PLAYER':'NORMAL GAME';$('custom2').textContent=c?'CHANGE SETTINGS':'CUSTOM GAME';show('ovOver');
   lastRun={score:sc,level,board:runBoard};const canPost=lbAfterRun();(canPost?$('pname'):$('again')).focus({preventScroll:true})}
 function togglePause(){const now=performance.now();if(now-lastToggle<250)return;
@@ -4547,7 +4542,6 @@ addEventListener('keydown',e=>{
   if(k==='p'||k==='escape')togglePause();
   else if(k==='m'){audioInit();toggleSound()}
   else if(k==='n')skip();
-  else if(k==='0')skipToPONR();
   else if(k==='f')toggleFS();
   else if(k===' '||(k==='enter'&&!onBtn)){if(st==='title')begin('normal',1);else if(st==='over')begin(mode,1,vs);else if(st==='paused')togglePause()}});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=false;if(e.code==='Slash'||k==='/'||k==='?')keys.slash=false;if(e.code==='Period'||k==='.'||k==='>')keys['.']=false});
@@ -4569,7 +4563,6 @@ scr.addEventListener('pointerleave',e=>{INTRO.setPtr(false);if(e.pointerType==='
 addEventListener('pointerup',e=>{INTRO.setPtr(false);if(e.pointerType==='mouse'){if(e.button===0)ptrFire=false;else if(e.button===2)ptrSpec=false;else{ptrFire=false;ptrSpec=false}}});
 $('go').addEventListener('click',()=>begin('normal',1));$('botBtn').addEventListener('click',()=>duoOpen(true));$('duoBtn').addEventListener('click',()=>duoOpen(false));$('again').addEventListener('click',()=>begin(mode,1,vs));$('resume').addEventListener('click',togglePause);
 for(const b of document.querySelectorAll('.wb[data-lv]'))b.addEventListener('click',()=>begin(mode==='duo'&&st==='over'?'duo':'normal',+b.dataset.lv));
-for(const b of document.querySelectorAll('.wb[data-ponr]'))b.addEventListener('click',()=>{begin(mode==='duo'&&st==='over'?'duo':'normal',36);ranked=false;ponrTest=true;score=PONR_SCORE;triggerPONR()});
 for(const b of document.querySelectorAll('.hb'))b.addEventListener('click',()=>{forceHeat=!forceHeat;
   for(const x of document.querySelectorAll('.hb')){x.textContent='HEAT RUSH: '+(forceHeat?'ALWAYS':'RANDOM');x.setAttribute('aria-pressed',String(forceHeat))}
   if(net&&net.host){net.room.presence({hr:forceHeat?1:0}).catch(()=>{});lobbyRender()}});
@@ -4666,7 +4659,7 @@ for(const row of document.querySelectorAll('.btabs'))row.addEventListener('keydo
   if(row.id==='bsec')LB.sec=LB.sec==='solo'?'duo':'solo';else LB.sub=LB.sub==='r'?'a':'r';renderBoard();row.querySelector('.tab[aria-selected=true]').focus()});$('lb2').addEventListener('click',openBoard);$('bback').addEventListener('click',closeBoard);
 $('post').addEventListener('submit',e=>{e.preventDefault();postScore()});
 const deckBtn=(id,fn)=>$(id).addEventListener('click',e=>{fn();e.currentTarget.blur()});
-deckBtn('pz',togglePause);deckBtn('skip',skip);deckBtn('ponrSkip',skipToPONR);deckBtn('snd',()=>{audioInit();toggleSound()});deckBtn('fs',toggleFS);
+deckBtn('pz',togglePause);deckBtn('skip',skip);deckBtn('snd',()=>{audioInit();toggleSound()});deckBtn('fs',toggleFS);
 
 /* ---------- versus modes (2 players or a party) ----------
    duel: lasers hit each other, last saucer flying takes the round, first to 3 rounds
@@ -6130,7 +6123,7 @@ function partyStart(){if(!net||!net.host||net.phase!=='lobby')return;
   net.roster=net.lob.map(r=>[...r]);if(!net.roster[0][0])net.roster[0][0]=net.me||'';
   net.phase='game';fitScreen();NETQ=[];netIn=[];const v=net.roster.length>1?net.vs:null,lv=v?1:(PWARPS.includes(net.lv|0)?(net.lv|0):1);
   net.room.presence({ph:'game',ro:net.roster,last:null,vs:VSL.indexOf(v),lv,hr:forceHeat?1:0,aw:W,ah:H}).catch(()=>{});begin('party',lv,v)}
-function partyOver(){const sc=Math.floor(score),xr=addXP(vs?2000:ponrTest?Math.max(0,sc-PONR_SCORE):sc);net.last=[sc,level,vsEnd?vsEnd.txt:''];vs=null;net.phase='lobby';net.lobK='';fitScreen();musicStop();mode='normal';reset();setHeat(false,true);st='party';
+function partyOver(){const sc=Math.floor(score),xr=addXP(vs?2000:sc);net.last=[sc,level,vsEnd?vsEnd.txt:''];vs=null;net.phase='lobby';net.lobK='';fitScreen();musicStop();mode='normal';reset();setHeat(false,true);st='party';
   net.room.presence({ph:'lobby',s:null,last:net.last,lv:net.lv||1,hr:forceHeat?1:0}).catch(()=>{});lobbyUpdate(net.room.peers());if(xr.got.length)pstat(xr.txt);pview('Lobby');show('ovParty');$('pstart').focus({preventScroll:true})}
 function hostTick(now){if(net.phase!=='game'||now-net.sent<33)return;net.sent=now;net.room.presence({s:buildSnap()}).catch(()=>{})}
 function buildSnap(){NETQ=NETQ.filter(e=>clk-e[1]<.4&&clk>=e[1]);
@@ -6298,7 +6291,7 @@ for(const b of document.querySelectorAll('#pwarp .wb[data-plv]'))b.addEventListe
 const root=document.documentElement.style;
 $('mq').src=UF.base[0][0].toDataURL();
 if(document.fonts)document.fonts.load('16px "Press Start 2P"').catch(()=>{});
-reset();rollBG(false,true);setSoundLabel();lbInit();setBtn('pz','Pause','pause','P');setBtn('skip','Skip level','skip','N');setBtn('ponrSkip','Skip to 1M','ponr','0');setBtn('fs','Full screen','fs','F');
+reset();rollBG(false,true);setSoundLabel();lbInit();setBtn('pz','Pause','pause','P');setBtn('skip','Skip level','skip','N');setBtn('fs','Full screen','fs','F');
 const topEl=$('top');
 let fitBusy=false,myAr=16/9;
 function arToDim(ar){ar=cl(ar||16/9,.45,4.5);return ar>=1?[cl(Math.round(180*ar)&~1,220,900),180]:[200,cl(Math.round(200/ar)&~1,180,460)]}
