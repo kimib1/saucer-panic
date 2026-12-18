@@ -352,18 +352,16 @@ function dwarf(D,seed,T){const r=mul(seed),Rd=D/2,S=D+2,cr=Array.from({length:8}
     let l=(-.55*nx-.6*ny+.58*nz)*.9+.12+.08*Math.sin(nx*7+ph+Math.sin(ny*5)*1.5)*Math.cos(ny*6-ph);
     for(const q of cr){const ex=dx-q.x,ey=dy-q.y,e2=ex*ex+ey*ey;if(e2<q.s*q.s)l+=(ex*.55+ey*.6)/q.s>.4?.1:-.22;else if(e2<(q.s+1.5)**2&&ex*.55+ey*.6<0)l+=.1}
     return T[cl(Math.floor((l+dith(i,j)*.3)*5),0,4)]})}
-/* Merged hybrid dwarf planet: blends both parent worlds' palettes across a marbled impact suture seam with charred volcanic crust! */
+/* Merged hybrid dwarf planet: smoothly marbles both parent worlds' palettes together with no dividing seam line */
 function mergedDwarf(D,seed,T1,T2,ang){const r=mul(seed),Rd=D/2,S=D+2,ca=Math.cos(ang),sa=Math.sin(ang),ph=r()*6,
   cr=Array.from({length:10},()=>({x:(r()*2-1)*Rd*.72,y:(r()*2-1)*Rd*.72,s:Rd*(.06+r()*.16)}));
   return paint(S,S,(i,j)=>{const dx=i+.5-S/2,dy=j+.5-S/2,d=Math.hypot(dx,dy);if(d>=Rd)return 0;if(d>Rd-1.3)return '#140c22';
     const nx=dx/Rd,ny=dy/Rd,nz=Math.sqrt(Math.max(0,1-nx*nx-ny*ny));
     let l=(-.55*nx-.6*ny+.58*nz)*.9+.12+.09*Math.sin(nx*7+ph+Math.sin(ny*5)*1.5)*Math.cos(ny*6-ph);
     for(const q of cr){const ex=dx-q.x,ey=dy-q.y,e2=ex*ex+ey*ey;if(e2<q.s*q.s)l+=(ex*.55+ey*.6)/q.s>.4?.1:-.22;else if(e2<(q.s+1.5)**2&&ex*.55+ey*.6<0)l+=.1}
-    /* Signed distance across the swirled impact suture between Planet A (T1) and Planet B (T2) */
-    const u=nx*ca+ny*sa,v=-nx*sa+ny*ca,swirl=.22*Math.sin(v*5.5+ph)+.11*Math.cos(u*8-v*4+ph);
-    const seam=u+swirl,idx=cl(Math.floor((l+dith(i,j)*.3)*5),0,4);
-    if(Math.abs(seam)<.09){return idx>2?'#5a2224':'#261018'}
-    const T=seam<0?T1:T2;
+    const u=nx*ca+ny*sa,v=-nx*sa+ny*ca,swirl=.26*Math.sin(v*5.5+ph)+.14*Math.cos(u*8-v*4+ph);
+    const idx=cl(Math.floor((l+dith(i,j)*.3)*5),0,4);
+    const T=(u+swirl+dith(i,j)*.14)<0?T1:T2;
     return T[idx]})}
 /* dwarf planet colours: tan, icy blue, grey, rust, moss, violet, gold */
 const DWT=[['#2a1a22','#5a3a3a','#9a6a52','#d4a37a','#f3dcc0'],['#1d2340','#3b4f7a','#7f9cc0','#c2d6ea','#fff1e8'],['#1e1c26','#3e3a48','#6e6878','#a8a2b0','#dcd6e0'],
@@ -1245,22 +1243,6 @@ function finishDwarfMerge(mg){
   shake=Math.max(shake,.56);flash=Math.max(flash,.22);flashCol='255,163,40';
   recOff++;explosion(.85);tone(92,34,.45,'sawtooth',.12);recOff--;
 }
-/* Glowing incandescent magma fissures & slow cooling reveal on a freshly merged dwarf planet */
-function drawDwarfMelt(h){
-  const hot=cl(h.meltT/(h.meltM||7.5),0,1);if(hot<=.02)return;
-  const ca=Math.cos(h.meltAng||0),sa=Math.sin(h.meltAng||0),tx=-sa,ty=ca,R0=h.R*.86,step=4;
-  g.save();
-  /* Glowing tectonic lava seam along the collision suture (clipped to solid rock!) */
-  const seamA=cl(hot*1.5,0,1);
-  for(let s=-R0;s<=R0;s+=step){
-    const wv=Math.sin(s*.16+h.seed)*5.5,bx=h.x+tx*s+ca*wv,by=h.y+ty*s+sa*wv;
-    if(!dwarfSolid(h,bx,by))continue;
-    g.globalAlpha=.45*seamA;g.fillStyle='#ff3b1a';g.fillRect(Math.round(bx-2),Math.round(by-2),5,5);
-    g.globalAlpha=.9*seamA;g.fillStyle=hot>.35?'#ffa300':'#ff3b1a';g.fillRect(Math.round(bx-1),Math.round(by-1),3,3);
-    if(hot>.25){g.fillStyle='#ffec27';g.fillRect(Math.round(bx),Math.round(by),1,1)}
-  }
-  g.restore();
-}
 /* Render a dwarf planet: supports red-hot melting during merger AND deformed sloshing molten lava cooling slowly into the merged hybrid world! */
 function drawDwarfBody(h,drawnMergers){
   if(h.merging){
@@ -1318,7 +1300,6 @@ function drawDwarfBody(h,drawnMergers){
       }
     }
     g.restore();
-    if(rockA>.25)drawDwarfMelt(h);
     if(h.vols&&hot<.55)for(const v of h.vols)drawVolcano(h,v);
     return;
   }
