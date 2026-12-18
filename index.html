@@ -715,7 +715,7 @@ const SUPDEF=[
   ['nova','Supernova','#ffec27',0,'STARTER · Swell up and explode, vaporizing everything on screen (even dwarf planets; heavily damages bosses).'],
   ['whrep','White Hole Repulsor','#7fd0ff',4000,'Unleash 3 white-hole shockwaves that slingshot every asteroid & comet outward as allied hyper-projectiles!'],
   ['clone','Quantum Clone','#8dffb0',10000,'Split into 3 synced saucers with triple firepower — lasts indefinitely, slides safely around dwarf planets, and can be renewed once a clone falls!'],
-  ['nebula','Nebula Cloud','#d66bff',14000,'Place an infinite Nebula Cloud that dissolves debris, slowly charges Super batteries & summons lots of 1-UPs — only black holes & lasers can destroy it!'],
+  ['nebula','Nebula Cloud','#d66bff',14000,'Place a 26s Nebula Cloud that dissolves debris, slowly charges Super batteries & summons lots of 1-UPs — black holes & lasers can destroy or slice it!'],
   ['swarm','Wormhole Swarm','#29adff',18000,'Tear open a cyan wormhole summoning 7 mini Zorp saucers for 16s that auto-fire star-destroying plasma & rockets at threats!'],
   ['meteor','Meteor Rain','#00e436',28000,'Call down a diagonal barrage of allied neon-blue comets for 6.5s that shatter rocks, stars, pulsars & volcanoes!'],
   ['gamma','Gamma Ray Cannon','#ff004d',38000,'Charge 0.55s then fire a screen-tall mega-beam for 3.6s that vaporizes everything in its path (carving straight through dwarf planets)!'],
@@ -2459,7 +2459,7 @@ function spawnNebula(p){
     const r=i<5?rr(14,19):i<14?rr(11,16):rr(8,13);
     lobes.push({ox,oy,r,c:NEB_PAL[(i+((R()*2)|0))%NEB_PAL.length],ph:R()*TAU,sp:rr(1.2,2.4),st:R()<.45?1:0});
   }
-  const nb={x:cx,y:cy,vx:0,vy:0,R:44,life:Infinity,max:Infinity,hp:100,maxHp:100,puCd:1.2,sliceCd:0,gwShimmer:0,gwPhi:0,sears:[],lobes,o:p,dead:0};
+  const nb={x:cx,y:cy,vx:0,vy:0,R:44,life:26.0,max:26.0,hp:100,maxHp:100,puCd:1.2,sliceCd:0,gwShimmer:0,gwPhi:0,sears:[],lobes,o:p,dead:0};
   nebulas.push(nb);
   parts.push({ring:1,x:cx,y:cy,R:52,l:.45,m:.45,c:'#d66bff'},{ring:1,x:cx,y:cy,R:32,l:.32,m:.32,c:'#7fd0ff'});
   for(let i=0;i<32;i++){const a=R()*TAU,v=rr(18,75);parts.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.35,.85),m:.85,c:pick(['#d66bff','#a35bff','#7fd0ff','#ff77a8','#fff1e8']),s:R()<.45?2:1})}
@@ -2561,6 +2561,15 @@ function updateNebulas(dt,live){
   const spawned=[];
   for(const nb of nebulas){
     if(nb.dead)continue;
+    if(Number.isFinite(nb.life)){
+      nb.life-=dt;
+      if(nb.life<=0){
+        nb.dead=1;
+        parts.push({ring:1,x:nb.x,y:nb.y,R:nb.R,l:.38,m:.38,c:'#d66bff'});
+        for(let i=0;i<16;i++){const a=R()*TAU,v=rr(14,50);parts.push({x:nb.x+rr(-nb.R*.5,nb.R*.5),y:nb.y+rr(-nb.R*.5,nb.R*.5),vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.25,.6),m:.6,c:pick(['#d66bff','#a35bff','#7fd0ff','#fff1e8']),s:1})}
+        continue;
+      }
+    }
     if(nb.sliceCd>0)nb.sliceCd-=dt;
     if(nb.gwShimmer>0)nb.gwShimmer=Math.max(0,nb.gwShimmer-dt*1.4);
     for(const sr of nb.sears)sr.t-=dt;
@@ -2679,7 +2688,7 @@ function drawNebulas(){
   if(!nebulas.length)return;
   g.save();
   for(const nb of nebulas){
-    const fade=cl(Math.min(nb.hp/30,1),0,1);
+    const fade=cl(Math.min(nb.hp/30,Number.isFinite(nb.life)?nb.life/2:1,1),0,1);
     const sh=nb.gwShimmer||0,cp=Math.cos(nb.gwPhi||0),sp=Math.sin(nb.gwPhi||0);
     /* Outer soft ionized halo */
     for(const lb of nb.lobes){
@@ -2707,6 +2716,12 @@ function drawNebulas(){
       g.beginPath();g.moveTo(nb.x+sr.x1,nb.y+sr.y1);g.lineTo(nb.x+sr.x2,nb.y+sr.y2);g.stroke();
       g.globalAlpha=.95*k*fade;g.strokeStyle='#fff1e8';g.lineWidth=1.2;
       g.beginPath();g.moveTo(nb.x+sr.x1,nb.y+sr.y1);g.lineTo(nb.x+sr.x2,nb.y+sr.y2);g.stroke();
+    }
+    if(Number.isFinite(nb.life)&&nb.max>0){
+      const tk=cl(nb.life/nb.max,0,1),bw=26,bx=Math.round(nb.x-bw/2),by=Math.round(nb.y+Math.min(nb.R*.65,24));
+      g.globalAlpha=.88*fade;g.fillStyle='#140c22';g.fillRect(bx-1,by-1,bw+2,4);
+      g.fillStyle='#2e2850';g.fillRect(bx,by,bw,2);
+      g.fillStyle=tk<.2?'#ff77a8':'#d66bff';g.fillRect(bx,by,Math.ceil(bw*tk),2);
     }
   }
   g.restore();
@@ -4773,11 +4788,11 @@ function draw(){
   shX=shY=0;if(shake>0&&!RM){shX=Math.round(rr(-2,2));shY=Math.round(rr(-2,2));g.translate(shX,shY)}
   g.fillStyle=ponr?'#12020c':heat?'#16060c':'#0b0718';g.fillRect(-3,-3,W+6,H+6);
   drawVoid();if(voidK<1){g.globalAlpha=1-voidK;drawStars(false);drawBG();drawStars(true);g.globalAlpha=1}
+  drawNebulas();
   for(const h of haz)if(h.type==='star'||h.type==='pulsar')drawSun(h);
   for(const h of haz)if(h.type==='neutron')drawNeutron(h);
   const drawnMergers=new Set();
   for(const h of haz)if(h.type==='dwarf')drawDwarfBody(h,drawnMergers);
-  drawNebulas();
   for(const it of items){const I=ITEM[it.type],x=Math.round(it.x),y=Math.round(it.y+Math.sin(it.t*5)*2);
     g.fillStyle=(it.t*6|0)%2?'#fff1e8':I.col;g.fillRect(x-6,y-6,13,13);g.fillStyle='#140c22';g.fillRect(x-5,y-5,11,11);
     g.drawImage(I.img,x-(I.img.width>>1),y-(I.img.height>>1))}
