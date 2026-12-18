@@ -679,7 +679,7 @@ const PCOL=['#00e436','#ffa300','#29adff','#ff77a8'],MET=['shield','tri','anti',
 const LCOL=PCOL.map((c,i)=>{const G=TINT[i?'p'+(i+1):'base'].G;return['#fff1e8','#fff1e8',c,c,c,G,G]});
 const EXDEF=[
   ['laser','Laser Burst','#7fd0ff',0,'STARTER · Spend 1 orb for a piercing beam that carves big craters into dwarf planets and curves around black holes!'],
-  ['dyson','Dyson Harvester','#ffe14d',12000,'Spend 1 orb to deploy a timed (16s) golden solar collector — stack multiple! Supercharges into overdrive & extends its timer near stars or solar flares!'],
+  ['dyson','Dyson Harvester','#ffe14d',12000,'Spend 1 orb to deploy a timed (16s) golden solar collector — stack multiple! Consuming objects extends its timer, and the more solar fuel it has, the more bonus time it gains!'],
   ['antimat','Antimatter Rounds','#ff38c8',22000,'Spend 1 orb for 5s of heavy magenta chain-annihilation bolts that wipe tight clusters — 8s cooldown after firing!']];
 const EXKEYS=EXDEF.map(d=>d[0]);
 const exOK=id=>{const d=EXDEF.find(x=>x[0]===id);return!!d&&store.get('sp-xp',0)>=d[3]};
@@ -3047,9 +3047,16 @@ function updatePlaceables(dt,live){
     }
 
     /* 4. DYSON HARVESTER (1-Orb EX): Timed (16s) stackable solar collector firing golden defense beams —
-       supercharges into rapid overdrive & extends its timer whenever stars, pulsars or solar flares pass nearby! */
+       consuming objects extends its timer, and the more fuel (pl.charge) it holds, the more bonus time it gains! */
     else if(pl.type==='dyson'){
       pl.siphons=[];
+      const addDysonTime=base=>{
+        const fMul=.55+1.95*cl((pl.charge||0)/100,0,1);
+        const gain=base*fMul;
+        pl.life=Math.min(45,pl.life+gain);
+        if(pl.life>pl.max)pl.max=pl.life;
+        return gain;
+      };
       /* Self-sustaining baseline capacitor so Dyson Harvester always works on its own */
       if(pl.charge<32)pl.charge=Math.min(32,pl.charge+9*dt);
       for(const h of haz){
@@ -3057,21 +3064,49 @@ function updatePlaceables(dt,live){
         if(Math.hypot(h.x-pl.x,h.y-pl.y)<pl.drainR+h.R){
           pl.siphons.push({x:h.x,y:h.y});
           pl.charge=cl(pl.charge+40*dt,0,100);
-          pl.life=Math.min(pl.max,pl.life+1.2*dt);
+          addDysonTime(1.1*dt);
           h.dysonDrain=(h.dysonDrain||0)+dt;
           if(R()<.45){const dx=pl.x-h.x,dy=pl.y-h.y,d=Math.hypot(dx,dy)||1;parts.push({x:h.x+rr(-4,4),y:h.y+rr(-4,4),vx:dx/d*95,vy:dy/d*95,l:cl(d/95,.1,.32),m:.32,c:pick(['#ffe14d','#fff1e8','#ffa300']),s:1,nod:1})}
           if(h.dysonDrain>=3.0){
-            destroySun(h,true);pl.charge=cl(pl.charge+45,0,100);pl.life=Math.min(pl.max,pl.life+2.5);
-            pops.push({x:cl(h.x,36,W-36),y:Math.max(14,h.y-12),txt:'STAR DRAINED!',l:1.0,c:'#ffe14d'});
+            destroySun(h,true);pl.charge=cl(pl.charge+45,0,100);const gt=addDysonTime(2.6);
+            pops.push({x:cl(h.x,44,W-44),y:Math.max(14,h.y-12),txt:`STAR DRAINED! +${gt.toFixed(1)}s`,l:1.05,c:'#ffe14d'});
           }
         }
       }
       for(const f of flares){
         if(f.dead)continue;
         if(Math.hypot(f.x-pl.x,f.y-pl.y)<pl.drainR){
-          f.dead=1;pl.charge=cl(pl.charge+24,0,100);pl.life=Math.min(pl.max,pl.life+1.2);
+          f.dead=1;pl.charge=cl(pl.charge+24,0,100);addDysonTime(1.1);
           placeArcs.push({x1:f.x,y1:f.y,x2:pl.x,y2:pl.y,c:'#ffe14d',t:.2,m:.2,w:1.6,jag:0});
           tone(780,1480,.07,'triangle',.045);
+        }
+      }
+      /* Direct contact consumption: asteroids, magma/obsidian & mines touching the Dyson collector are absorbed into fuel & time! */
+      for(const r of rocks){
+        if(r.dead||r.ally||r.ball)continue;
+        if(Math.hypot(r.x-pl.x,r.y-pl.y)<pl.R+r.R+4){
+          const sz0=r.size||0,hot0=r.hot||r.comet;
+          r.dead=1;boom(r.x,r.y,r.R*.7,hot0);addScore(SZ[sz0].pts*hm(),pl.o,true);
+          pl.charge=cl(pl.charge+(hot0?14:6+sz0*3),0,100);
+          addDysonTime(hot0?1.1:.6+sz0*.3);
+          parts.push({ring:1,x:pl.x,y:pl.y,R:pl.R+6,l:.18,m:.18,c:'#ffe14d'});
+          tone(860,1360,.055,'triangle',.04);
+        }
+      }
+      for(const m of magma){
+        if(m.dead)continue;
+        if(Math.hypot(m.x-pl.x,m.y-pl.y)<pl.R+m.R+5){
+          m.dead=1;pl.charge=cl(pl.charge+7,0,100);addDysonTime(.65);
+          parts.push({ring:1,x:m.x,y:m.y,R:8,l:.16,m:.16,c:'#ffe14d'});
+          tone(820,1280,.05,'triangle',.035);
+        }
+      }
+      for(const m of mines){
+        if(m.dead)continue;
+        if(Math.hypot(m.x-pl.x,m.y-pl.y)<pl.R+10){
+          m.dead=1;pl.charge=cl(pl.charge+8,0,100);addDysonTime(.7);
+          parts.push({ring:1,x:m.x,y:m.y,R:9,l:.16,m:.16,c:'#ffe14d'});
+          tone(840,1320,.05,'triangle',.035);
         }
       }
       /* Steady single-target defense beams on its own; rapid high-power overdrive when supercharged! */
@@ -3089,10 +3124,10 @@ function updatePlaceables(dt,live){
           const tx=tgtObj.x,ty=tgtObj.y;
           placeArcs.push({x1:pl.x,y1:pl.y,x2:tx,y2:ty,c:k>=.65?'#fff1e8':'#ffe14d',c2:'#ffa300',t:.15,m:.15,w:1.5+k*1.8,jag:0});
           parts.push({ring:1,x:tx,y:ty,R:9+k*7,l:.18,m:.18,c:'#ffe14d'});
-          if(tgtType==='boss')bossHurt(k>=.65?3:2,tx,ty,true);
-          else if(tgtType==='star'){tgtObj.dysonDrain=(tgtObj.dysonDrain||0)+1.2;sparks(tx,ty);if(tgtObj.dysonDrain>=3.0){destroySun(tgtObj,true);pl.charge=cl(pl.charge+45,0,100);pops.push({x:cl(tx,36,W-36),y:Math.max(14,ty-12),txt:'STAR DRAINED!',l:1.0,c:'#ffe14d'})}}
-          else if(tgtType==='vol')hitVolcano(tgtObj.h,tgtObj.v,2,true);
-          else if(tgtType==='rock')destroy(tgtObj,true,true);
+          if(tgtType==='boss'){bossHurt(k>=.65?3:2,tx,ty,true);pl.charge=cl(pl.charge+5,0,100);addDysonTime(.55)}
+          else if(tgtType==='star'){tgtObj.dysonDrain=(tgtObj.dysonDrain||0)+1.2;sparks(tx,ty);addDysonTime(.45);if(tgtObj.dysonDrain>=3.0){destroySun(tgtObj,true);pl.charge=cl(pl.charge+45,0,100);const gt=addDysonTime(2.6);pops.push({x:cl(tx,44,W-44),y:Math.max(14,ty-12),txt:`STAR DRAINED! +${gt.toFixed(1)}s`,l:1.05,c:'#ffe14d'})}}
+          else if(tgtType==='vol'){hitVolcano(tgtObj.h,tgtObj.v,2,true);pl.charge=cl(pl.charge+7,0,100);addDysonTime(.85)}
+          else if(tgtType==='rock'){const sz0=tgtObj.size||0,hot0=tgtObj.hot||tgtObj.comet;destroy(tgtObj,true,true);pl.charge=cl(pl.charge+(hot0?8:4),0,100);addDysonTime(hot0?.85:.42+sz0*.22)}
           tone(1040+k*520,520,.055,'triangle',.04);
         }else pl.fireCd=.12;
       }
