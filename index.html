@@ -694,7 +694,7 @@ const SUPDEF=[
   ['gamma','Gamma Ray Cannon','#ff004d',38000,'Charge 0.55s then fire a screen-tall mega-beam for 3.6s that vaporizes everything in its path (carving straight through dwarf planets)!'],
   ['wgate','Wormhole Gate','#ff9c38',46000,'Infinite two-step portal! Place Blue Intake, then move & tap Special for Orange Exit: warps rocks, flares & your shots at 2x speed — massive hazards ignore it!'],
   ['z618','Zorp 618','#ff77a8',62000,'Collapse into a black hole that devours rocks, stars & even power-ups! Overfeeding burns your timer faster (Hawking limit), dwarf planets only erode, and other black holes clash!'],
-  ['roche','Roche Crusher','#e8b85a',70000,'25s tidal anchor that latches onto a real star on screen & shreds rocks/dwarf planets into 3 layered asteroid rings (big outer!) — only black holes can strip its asteroids; flings all on expiry!']];
+  ['roche','Roche Crusher','#e8b85a',70000,'25s star-anchored crusher — only black holes can steal its rings (or eat its star)! Absorb passing stars to regain time & charge energy to 100%, then catch a black hole to ignite a Quasar Mini Galaxy!']];
 const SUPKEYS=SUPDEF.map(d=>d[0]);
 const supOK=id=>{const d=SUPDEF.find(x=>x[0]===id);return!!d&&store.get('sp-xp',0)>=d[3]};
 const mySuper=i=>{const id=store.get(i?'sp-sup2':'sp-sup','nova');return supOK(id)?id:'nova'};
@@ -1684,7 +1684,7 @@ function updateStarMergers(dt,live){
      the faster they whip around each other while driving the live LIGO gravitational-wave chirp! */
   const groups=[
     {kind:'star',list:haz.filter(h=>!h.dead&&!h.rocheHost&&(h.type==='star'||h.type==='pulsar')),maxD:40,G:7200,Gin:54000,rs:9.5,Rref:28,kr:2.8,kt:.048},
-    {kind:'hole',list:haz.filter(h=>!h.dead&&h.type==='hole'),maxD:155,G:78000,Gin:132000,rs:8.5,Rref:52,kr:2.6,kt:.16}
+    {kind:'hole',list:haz.filter(h=>!h.dead&&!h.rocheHost&&h.type==='hole'),maxD:155,G:78000,Gin:132000,rs:8.5,Rref:52,kr:2.6,kt:.16}
   ];
   for(const grp of groups){
     const arr=grp.list,isBH=grp.kind==='hole';
@@ -1997,7 +1997,7 @@ function spawnHole(){const m=spdM('holes')*(ponr?1.35:1),x=W+40;
   const[rad,mass,gMul,F]=sz;
   let y=rr(Math.max(30,rad+18),H-Math.max(30,rad+18)),vx=-rr(12,20)*m,vy=rr(-3,3)*m;
   /* natural binary BH encounter chance: enter on a parallel offset grazing pass so real gravity curves them into orbit */
-  const peer=haz.find(h=>!h.dead&&h.type==='hole'&&h.x>W*.32&&h.x<W*.94);
+  const peer=haz.find(h=>!h.dead&&!h.rocheHost&&h.type==='hole'&&h.x>W*.32&&h.x<W*.94);
   if(peer&&!vs&&R()<(ponr?.42:.22)){
     const b=(R()<.5?-1:1)*rr(42,58);y=cl(peer.y+b,Math.max(30,rad+18),H-Math.max(30,rad+18));
     const pSp=Math.hypot(peer.vx,peer.vy)||16,sp=Math.max(rr(22,30)*m,pSp+rr(28,42));
@@ -2016,9 +2016,11 @@ function gravity(h,dt,live){
   for(const f of flares)if(!f.dead){const d=pull(f,6000);if(d&&d<h.R+f.R*.5)f.dead=1}
   for(const s of shots)if(!s.dead)bend(s,h.x,h.y,1.15e6*gm,Math.round(160*Math.sqrt(gm)),dt);
   for(const p of parts){if(p.ring||p.ng)continue;const d=pull(p,3600);if(d&&d<h.R-1)p.dead=1}
-  for(const o of haz){if(o===h||o.dead||!isStar(o))continue;const d=pull(o,4800);if(d&&d<h.R+o.R*.5)eat(h,o)}
-  for(const it of items){const dx=h.x-it.x,dy=h.y-it.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=66*gm*(1-d/h.F)**.65;it.x+=dx/d*v*dt;it.y+=dy/d*v*dt;if(d<h.R)it.dead=1}}
-  if(live)eachP(()=>{const dx=h.x-P.x,dy=h.y-P.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=82*gm*(1-d/h.F)**.65;P.x=cl(P.x+dx/d*v*dt,12,W-12);P.y=tw('inf')?P.y+dy/d*v*dt:cl(P.y+dy/d*v*dt,9,H-8)}})}
+  for(const o of haz){if(o===h||o.dead||!isStar(o)||o.rocheHost)continue;const d=pull(o,4800);if(d&&d<h.R+o.R*.5)eat(h,o)}
+  if(!h.rocheHost){
+    for(const it of items){const dx=h.x-it.x,dy=h.y-it.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=66*gm*(1-d/h.F)**.65;it.x+=dx/d*v*dt;it.y+=dy/d*v*dt;if(d<h.R)it.dead=1}}
+    if(live)eachP(()=>{const dx=h.x-P.x,dy=h.y-P.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=82*gm*(1-d/h.F)**.65;P.x=cl(P.x+dx/d*v*dt,12,W-12);P.y=tw('inf')?P.y+dy/d*v*dt:cl(P.y+dy/d*v*dt,9,H-8)}})
+  }}
 function neutronGravity(h,dt){
   /* Tiny hyper-dense neutron stars pack huge mass into R=4.5: bend close bullets & pull nearby debris! */
   const F=h.F||44;
@@ -2156,7 +2158,7 @@ function superStart(p){const id=SUPKEYS.includes(p.superId)?p.superId:'nova';
     banner={t:2.8,txt:'PORTAL 1 PLACED!',sub:'Move & tap SPECIAL (E/Shift) to place Exit Portal!'};pops.push({x:pl.x,y:pl.y-16,txt:'PORTAL 1 SET!',l:1.2,c:'#29adff'})}
   else if(id==='roche'){p.supT=.85;p.supM=.85;p.inv=Math.max(p.inv,1.3);const pl=spawnPlaceable('roche',p);
     tone(150,480,.3,'triangle',.11);[330,494,659].forEach((f,i)=>tone(f,f*.9,.18,'sawtooth',.05,i*.05));
-    banner={t:2.2,txt:'ROCHE CRUSHER!',sub:pl.host?'Star locked (25s)! Only black holes can steal its rings!':'Waiting to latch onto a real star (25s)!'};pops.push({x:p.x,y:p.y-16,txt:pl.host?'STAR LOCKED!':'NEED STAR!',l:1.15,c:'#e8b85a'})}
+    banner={t:2.4,txt:'ROCHE CRUSHER!',sub:pl.host?'Absorb stars to gain time & charge 100%, then catch a black hole!':'Waiting to latch onto a star · absorb stars to evolve!'};pops.push({x:p.x,y:p.y-16,txt:pl.host?'STAR LOCKED!':'NEED STAR!',l:1.15,c:'#e8b85a'})}
   else if(id==='swarm'){p.supT=16;p.supM=16;p.inv=Math.max(p.inv,1.5);
     const px=cl(p.x-26,18,W-18),py=p.y;
     const offs=[[-16,-36],[-8,-24],[-22,-14],[-28,0],[-22,14],[-8,24],[-16,36]];
@@ -2516,7 +2518,7 @@ function updateNebulas(dt,live){
   if(!nebulas.length)return;
   /* Collect all active black holes (regular, merged, boss, Zorp 618) */
   const bhs=[];
-  for(const h of haz)if(!h.dead&&h.type==='hole')bhs.push({x:h.x,y:h.y,R:h.R||10,gMul:h.gMul||1});
+  for(const h of haz)if(!h.dead&&!h.rocheHost&&h.type==='hole')bhs.push({x:h.x,y:h.y,R:h.R||10,gMul:h.gMul||1});
   if(boss&&boss.phase!=='star'&&boss.phase!=='white'&&boss.phase!=='die'&&boss.phase!=='fade')bhs.push({x:boss.x,y:boss.y,R:boss.R,gMul:2.2});
   for(const p of PS)if(!p.dead&&p.sup==='z618'&&(p.supM-p.supT)>=.55&&(p.supM-p.supT)<6.55)bhs.push({x:p.x,y:p.y,R:20,gMul:1.9});
   /* Collect all active lasers (pulsar beams, player laser bursts, Gamma Ray Cannon) */
@@ -2790,6 +2792,32 @@ function rocheFling(pl,keepAlive){
   pl.orbiters=[];
   pl.flingT=0;
 }
+function igniteMiniGalaxy(pl,bh){
+  if(!pl||pl.galaxy||!bh||bh.dead)return;
+  if(pl.host){pl.host.dead=1;pl.host.rocheHost=null;pl.host=null}
+  pl.bhHost=bh;pl.bhR0=bh.R||10;bh.rocheHost=pl;
+  pl.x=cl(pl.x,44,W-44);pl.y=cl(pl.y,38,H-38);
+  bh.x=pl.x;bh.y=pl.y;bh.vx=0;bh.vy=0;
+  const qPow=cl((bh.R||10)/10,.8,2.4);
+  pl.galaxy=1;pl.qPow=qPow;pl.galMass=100;pl.galMax=100;
+  pl.life=Infinity;pl.max=Infinity;
+  pl.galR=Math.round(74+28*qPow);
+  pl.jetAng=R()*TAU;pl.jetCd=0;pl.boltCd=0;pl.galBossCd=0;
+  pl.starSiphons=[];
+  pl.starSeeds=Array.from({length:60},(_,i)=>({
+    arm:i%4,u:Math.pow(R(),.72),off:rr(-.34,.34),sz:R()<.22?2:1,
+    c:pick(['#fff1e8','#ffec27','#d66bff','#7fd0ff','#ff77e8','#ffa300'])
+  }));
+  emitGW(pl.x,pl.y,15+5*qPow,22,R()*TAU,1);
+  flash=.35;shake=Math.max(shake,.45);
+  tone(90,540,.42,'sawtooth',.12);
+  [262,392,523,784].forEach((f,i)=>tone(f,f*1.5,.28,'triangle',.06,i*.055));
+  parts.push({ring:1,x:pl.x,y:pl.y,R:pl.galR,l:.55,m:.55,c:'#d66bff'},{ring:1,x:pl.x,y:pl.y,R:pl.galR*.55,l:.4,m:.4,c:'#ffec27'});
+  for(let i=0;i<36;i++){const a=i/36*TAU,v=rr(40,120);parts.push({x:pl.x,y:pl.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.35,.75),m:.75,c:pick(['#fff1e8','#d66bff','#ffec27','#7fd0ff']),s:i%3?1:2})}
+  const szLbl=qPow>=1.7?'SUPERMASSIVE ':qPow>=1.3?'GIANT ':'';
+  banner={t:2.6,txt:szLbl+'MINI GALAXY!',sub:`Quasar Core ${qPow.toFixed(1)}x Power! Central black hole slowly feeds on the galaxy!`};
+  pops.push({x:cl(pl.x,50,W-50),y:Math.max(16,pl.y-20),txt:`QUASAR GALAXY (${qPow.toFixed(1)}x)!`,l:1.5,c:'#d66bff'});
+}
 function spawnPlaceable(type,p){
   if(type==='dyson'){
     const dys=placeables.filter(o=>!o.dead&&o.type==='dyson');
@@ -2799,7 +2827,11 @@ function spawnPlaceable(type,p){
     if(nonD.length>=6){
       const old=nonD[0],idx=placeables.indexOf(old);
       if(idx>=0)placeables.splice(idx,1);
-      if(old&&old.type==='roche'){if(old.host){old.host.rocheHost=null;old.host=null}rocheFling(old)}
+      if(old&&old.type==='roche'){
+        if(old.host){old.host.rocheHost=null;old.host=null}
+        if(old.bhHost){old.bhHost.rocheHost=null;old.bhHost.vx=-22;old.bhHost.vy=rr(-8,8);old.bhHost=null}
+        rocheFling(old);
+      }
     }
   }
   const f=faceOf(p);
@@ -2811,7 +2843,7 @@ function spawnPlaceable(type,p){
     Object.assign(pl,{R:22,stage:1,ex:cl(p.x+38*f,28,W-28),ey:cl(p.y,26,H-26)});
   }else if(type==='roche'){
     const host=findRocheStar(cx,cy,180);
-    Object.assign(pl,{R:12,rocheR:82,life:25.0,max:25.0,orbiters:[],chipCd:0,flung:0,flingT:0,host:host||null,hadHost:host?1:0});
+    Object.assign(pl,{R:12,rocheR:82,life:25.0,max:25.0,orbiters:[],chipCd:0,flung:0,flingT:0,host:host||null,hadHost:host?1:0,energy:0,maxEnergy:100,readyPop:0,galaxy:0,bhHost:null,bhR0:10,galMass:0,galMax:100,qPow:1,galR:96,jetAng:0,jetCd:0,boltCd:0,galBossCd:0,starSeeds:null,starSiphons:[]});
     if(host){host.rocheHost=pl;pl.x=cl(host.x,32,W-32);pl.y=cl(host.y,26,H-26);host.vx=0;host.vy=0}
   }else if(type==='dyson'){Object.assign(pl,{R:15,drainR:95,life:14.0,max:14.0,charge:22,fireCd:.45,siphons:[]})}
   placeables.push(pl);
@@ -2825,18 +2857,23 @@ function updatePlaceables(dt,live){
   placeArcs=placeArcs.filter(a=>a.t>0);
   if(!placeables.length)return;
   const bhs=[];
-  for(const h of haz)if(!h.dead&&h.type==='hole')bhs.push({x:h.x,y:h.y,R:h.R||10,gMul:h.gMul||1});
-  if(boss&&boss.phase!=='star'&&boss.phase!=='white'&&boss.phase!=='die'&&boss.phase!=='fade')bhs.push({x:boss.x,y:boss.y,R:boss.R,gMul:2.2});
-  for(const p of PS)if(!p.dead&&p.sup==='z618'&&(p.supM-p.supT)>=.55&&(p.supM-p.supT)<6.55)bhs.push({x:p.x,y:p.y,R:20,gMul:1.9});
+  for(const h of haz)if(!h.dead&&!h.rocheHost&&h.type==='hole')bhs.push({x:h.x,y:h.y,R:h.R||10,gMul:h.gMul||1,ref:h});
+  if(boss&&boss.phase!=='star'&&boss.phase!=='white'&&boss.phase!=='die'&&boss.phase!=='fade')bhs.push({x:boss.x,y:boss.y,R:boss.R,gMul:2.2,ref:null});
+  for(const p of PS)if(!p.dead&&p.sup==='z618'&&(p.supM-p.supT)>=.55&&(p.supM-p.supT)<6.55)bhs.push({x:p.x,y:p.y,R:20,gMul:1.9,ref:null});
   const names={wgate:'GATE',roche:'CRUSHER',dyson:'DYSON'};
   for(const pl of placeables){
     if(pl.dead)continue;
     pl.ph+=dt;
     if(Number.isFinite(pl.life)){
-      pl.life-=(pl.type==='dyson'?2:1)*dt;
+      const tRate=pl.type==='dyson'?2:(pl.type==='roche'&&!pl.galaxy&&(pl.energy||0)>=100?.25:1);
+      pl.life-=tRate*dt;
       if(pl.life<=0){
         pl.dead=1;
-        if(pl.type==='roche'){if(pl.host){pl.host.rocheHost=null;pl.host=null}rocheFling(pl,false)}
+        if(pl.type==='roche'){
+          if(pl.host){pl.host.rocheHost=null;pl.host=null}
+          if(pl.bhHost){pl.bhHost.rocheHost=null;pl.bhHost.vx=-22;pl.bhHost.vy=rr(-8,8);pl.bhHost=null}
+          rocheFling(pl,false);
+        }
         else if(pl.type==='dyson'){parts.push({ring:1,x:pl.x,y:pl.y,R:24,l:.28,m:.28,c:'#ffe14d'})}
         continue;
       }
@@ -2857,8 +2894,9 @@ function updatePlaceables(dt,live){
     /* No placeable Super is destroyed by dwarf planets — they smoothly slide across them! */
     slideAroundDwarfs(pl,pl.R*.78,'x','y');
     if(pl.type==='wgate'&&pl.stage===2)slideAroundDwarfs(pl,pl.R*.78,'ex','ey');
-    /* Black holes pull & devour placeables (the only way to destroy them besides lasers on Nebula!) */
-    for(const bh of bhs){
+    /* Black holes pull & devour non-Roche placeables; Roche Crusher handles BHs inside its own block
+       (BHs only steal its orbiting asteroids and ONLY eat the whole Crusher if they actually eat its host star — or ignite a Quasar Mini Galaxy at 100% energy!) */
+    if(pl.type!=='roche')for(const bh of bhs){
       if(pl.dead)break;
       const dx=bh.x-pl.x,dy=bh.y-pl.y,d=Math.hypot(dx,dy)||1;
       const pullR=pl.R+bh.R+70*Math.sqrt(bh.gMul);
@@ -2941,10 +2979,181 @@ function updatePlaceables(dt,live){
       }
     }
 
-    /* 3. ROCHE CRUSHER: Timed (25s) tidal anchor that latches onto a REAL star on screen!
-       Once locked onto a star, builds 3 layered asteroid rings (small inner, bigger middle, BIG outer!) — orbiters are ONLY lost to black holes and fling outward when the timer expires! */
+    /* 3. ROCHE CRUSHER & QUASAR MINI GALAXY:
+       Timed (25s) star-anchored tidal crusher — BHs only steal its orbiting rings and ONLY devour the whole Crusher if they actually eat its host star!
+       Absorbing passing stars/pulsars (Stellar Cannibalism) restores vaporization timer & charges energy to 100%; at 100%, catching a real black hole ignites a Quasar Mini Galaxy! */
     else if(pl.type==='roche'){
+      if(pl.galaxy){
+        const bh=pl.bhHost;
+        if(!bh||bh.dead){pl.dead=1;pl.bhHost=null;rocheFling(pl,false);P=prevP;continue}
+        bh.x=pl.x;bh.y=pl.y;bh.vx=0;bh.vy=0;
+        /* Central quasar black hole slowly eats the Mini Galaxy alive: bigger BH = huge power boost & faster (yet still slow) consumption! */
+        const curQ=cl((bh.R||10)/10,.8,2.5);
+        const eatRate=1.55+1.35*(curQ-.8);
+        pl.galMass-=eatRate*dt;
+        if(pl.galMass<=0){
+          bh.rocheHost=null;bh.vx=-22;bh.vy=rr(-8,8);pl.bhHost=null;
+          emitGW(pl.x,pl.y,12+4*pl.qPow,18,R()*TAU,1);
+          parts.push({ring:1,x:pl.x,y:pl.y,R:pl.galR*.85,l:.45,m:.45,c:'#ff77a8'},{ring:1,x:pl.x,y:pl.y,R:36,l:.3,m:.3,c:'#fff1e8'});
+          tone(190,42,.42,'sine',.13);
+          pops.push({x:cl(pl.x,48,W-48),y:Math.max(16,pl.y-18),txt:'GALAXY CONSUMED!',l:1.35,c:'#ff77a8'});
+          rocheFling(pl,false);
+          pl.dead=1;P=prevP;continue;
+        }
+        const mFrac=cl(pl.galMass/100,0,1);
+        const curR=pl.galR*(.45+.55*Math.sqrt(mFrac));
+        const jetL=(115+75*pl.qPow)*(.55+.45*mFrac);
+        bh.R=Math.min(24,(pl.bhR0||10)+(1-mFrac)*2.5);
+        pl.jetAng=(pl.jetAng||0)+(.55+.32*pl.qPow)*dt;
+        if(pl.chipCd>0)pl.chipCd-=dt;
+        if(pl.jetCd>0)pl.jetCd-=dt;
+        if(pl.boltCd>0)pl.boltCd-=dt;
+        if(pl.galBossCd>0)pl.galBossCd-=dt;
+        /* Visual infall: galactic star-matter spiraling inward into the hungry central black hole */
+        if(R()<.7){
+          const ia=R()*TAU,ir=rr(bh.R+8,curR*.82),sp=rr(45,95);
+          const ix=pl.x+Math.cos(ia)*ir,iy=pl.y+Math.sin(ia)*ir;
+          const vx=(-Math.cos(ia)*.75-Math.sin(ia)*.66)*sp,vy=(-Math.sin(ia)*.75+Math.cos(ia)*.66)*sp;
+          parts.push({x:ix,y:iy,vx,vy,l:rr(.22,.46),m:.46,c:pick(['#fff1e8','#d66bff','#ffec27','#7fd0ff','#ff77e8']),s:R()<.25?2:1,nod:1});
+        }
+        /* Galactic Spiral Vortex: pulls & obliterates rocks, magma, flares, mines & stray stars within curR */
+        for(const r of rocks){
+          if(r.dead||r.ally||r.ball)continue;
+          const dx=pl.x-r.x,dy=pl.y-r.y,d=Math.hypot(dx,dy)||1;
+          if(d<curR+r.R+18){
+            const pull=(220+110*pl.qPow)*(1-d/(curR+r.R+24))*dt;
+            r.vx+=(dx/d*.78-dy/d*.62)*pull;r.vy+=(dy/d*.78+dx/d*.62)*pull;
+            if(d<curR*.85+r.R){destroy(r,true,true);sparks(r.x,r.y)}
+          }
+        }
+        for(const m of magma)if(!m.dead&&Math.hypot(m.x-pl.x,m.y-pl.y)<curR+m.R){m.dead=1;sparks(m.x,m.y)}
+        for(const f of flares)if(!f.dead&&Math.hypot(f.x-pl.x,f.y-pl.y)<curR+f.R){f.dead=1;sparks(f.x,f.y)}
+        for(const m of mines)if(!m.dead&&Math.hypot(m.x-pl.x,m.y-pl.y)<curR+6){m.dead=1;sparks(m.x,m.y)}
+        for(const h of haz){
+          if(h.dead||h.rocheHost)continue;
+          if(isStar(h)){
+            const dx=pl.x-h.x,dy=pl.y-h.y,d=Math.hypot(dx,dy)||1;
+            if(d<curR+h.R+28){
+              const pull=120*pl.qPow*dt;
+              h.vx+=dx/d*pull;h.vy+=dy/d*pull;
+              if(d<curR*.62+h.R){
+                destroySun(h,true);
+                pl.galMass=cl(pl.galMass+4,0,100);
+                parts.push({ring:1,x:h.x,y:h.y,R:26,l:.28,m:.28,c:'#d66bff'});
+              }
+            }
+          }else if(h.type==='dwarf'&&pl.chipCd<=0){
+            const dx=pl.x-h.x,dy=pl.y-h.y,d=Math.hypot(dx,dy)||1;
+            if(d<curR+h.R+8){
+              const sx=h.x+dx/d*Math.min(h.R,d),sy=h.y+dy/d*Math.min(h.R,d);
+              if(dwarfHitCircle(h,sx,sy,14)){
+                pl.chipCd=.14;dChip(h,sx,sy,4,'laser');
+                placeArcs.push({x1:pl.x,y1:pl.y,x2:sx,y2:sy,c:'#d66bff',c2:'#7fd0ff',t:.15,m:.15,w:2.2,jag:1});
+              }
+            }
+          }
+        }
+        /* Twin Relativistic Quasar Polar Jets: sweeping opposing mega-beams scaled by qPow! */
+        if(pl.jetCd<=0){
+          pl.jetCd=.06;
+          const jx=Math.cos(pl.jetAng),jy=Math.sin(pl.jetAng),jw=6+3.5*pl.qPow;
+          const onJet=(px,py,rad)=>{
+            const rx=px-pl.x,ry=py-pl.y,proj=rx*jx+ry*jy;
+            if(Math.abs(proj)>jetL+rad)return false;
+            const perp=Math.abs(rx*(-jy)+ry*jx);
+            return perp<jw+rad;
+          };
+          for(const r of rocks)if(!r.dead&&!r.ally&&!r.ball&&onJet(r.x,r.y,r.R)){destroy(r,true,true);sparks(r.x,r.y)}
+          for(const m of magma)if(!m.dead&&onJet(m.x,m.y,m.R)){m.dead=1;sparks(m.x,m.y)}
+          for(const f of flares)if(!f.dead&&onJet(f.x,f.y,f.R)){f.dead=1;sparks(f.x,f.y)}
+          for(const m of mines)if(!m.dead&&onJet(m.x,m.y,6)){m.dead=1;sparks(m.x,m.y)}
+          for(const h of haz){
+            if(h.dead||h.rocheHost)continue;
+            if(isStar(h)&&onJet(h.x,h.y,h.R)){destroySun(h,true);pl.galMass=cl(pl.galMass+3,0,100)}
+            else if(h.type==='dwarf'){
+              if(h.vols)for(const v of h.vols){const[vx,vy]=volTip(h,v,3);if(onJet(vx,vy,7))hitVolcano(h,v,3,true)}
+              for(const sgn of[-1,1]){
+                for(let stp=bh.R+12;stp<=jetL;stp+=14){
+                  const qx=pl.x+jx*sgn*stp,qy=pl.y+jy*sgn*stp;
+                  if(dwarfHitCircle(h,qx,qy,7)){dChip(h,qx,qy,6,'laser');break}
+                }
+              }
+            }
+          }
+          if(boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade'&&boss.phase!=='white'&&pl.galBossCd<=0&&onJet(boss.x,boss.y,boss.R)){
+            bossHurt(Math.max(1,Math.round(1.5*pl.qPow)),boss.x,boss.y,true);
+            pl.galBossCd=.18;
+          }
+        }
+        /* Galactic Star-Bolts: rapid long-range quasar arcs zapping nearby threats & Boss! */
+        if(pl.boltCd<=0){
+          const rng=curR+95;
+          let tgt=null,tx=0,ty=0,tt='',bd=rng;
+          if(boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade'&&boss.phase!=='white'){
+            const d=Math.hypot(boss.x-pl.x,boss.y-pl.y);
+            if(d<rng+boss.R){bd=d;tgt=boss;tx=boss.x;ty=boss.y;tt='boss'}
+          }
+          if(!tgt)for(const r of rocks){
+            if(r.dead||r.ally||r.ball)continue;
+            const d=Math.hypot(r.x-pl.x,r.y-pl.y);
+            if(d<bd){bd=d;tgt=r;tx=r.x;ty=r.y;tt='rock'}
+          }
+          if(!tgt)for(const h of haz){
+            if(h.dead||!h.vols)continue;
+            for(const v of h.vols){
+              const[vx,vy]=volTip(h,v,3),d=Math.hypot(vx-pl.x,vy-pl.y);
+              if(d<bd){bd=d;tgt={h,v};tx=vx;ty=vy;tt='vol'}
+            }
+          }
+          if(tgt){
+            pl.boltCd=cl(.32/pl.qPow,.10,.32);
+            placeArcs.push({x1:pl.x,y1:pl.y,x2:tx,y2:ty,c:'#ffec27',c2:'#d66bff',t:.17,m:.17,w:1.6+.5*pl.qPow,jag:1});
+            tone(560+180*pl.qPow,1420,.055,'triangle',.04);
+            if(tt==='boss')bossHurt(Math.max(1,Math.round(1.2*pl.qPow)),tx,ty,true);
+            else if(tt==='rock'){destroy(tgt,true,true);sparks(tx,ty)}
+            else if(tt==='vol')hitVolcano(tgt.h,tgt.v,3,true);
+          }
+        }
+        /* Any remaining Roche orbiters whip rapidly around the galactic disk as bonus buzzsaw debris */
+        for(const ob of pl.orbiters){
+          ob.ang+=ob.spd*1.75*dt;ob.a+=ob.spin*1.5*dt;
+          if(ob.bossCd>0)ob.bossCd-=dt;
+          const ox=pl.x+Math.cos(ob.ang)*ob.rad,oy=pl.y+Math.sin(ob.ang)*ob.rad;
+          const hitRad=SZ[ob.size||0].R+3;
+          for(const r of rocks)if(!r.dead&&!r.ally&&!r.ball&&Math.hypot(r.x-ox,r.y-oy)<r.R+hitRad){destroy(r,true,true);sparks(ox,oy)}
+          if(boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade'&&boss.phase!=='white'&&ob.bossCd<=0&&Math.hypot(boss.x-ox,boss.y-oy)<boss.R+hitRad){bossHurt((ob.size||0)+2,ox,oy,true);ob.bossCd=.2}
+        }
+        P=prevP;continue;
+      }
+
+      /* Pre-Galaxy Roche Crusher */
       if(pl.host&&pl.host.dead){pl.host=null;pl.hadHost=0}
+      /* Check black holes:
+         - At 100% energy: capturing a real black hole ignites a Quasar Mini Galaxy!
+         - Otherwise: a black hole ONLY destroys the whole Roche Crusher if it actually touches & eats its host star (passing BHs only strip orbiting asteroids below)! */
+      let bhHandled=false;
+      for(const bh of bhs){
+        const d=Math.hypot(bh.x-pl.x,bh.y-pl.y);
+        if((pl.energy||0)>=100&&bh.ref&&bh.ref.type==='hole'&&!bh.ref.dead&&!bh.ref.rocheHost&&d<bh.R+48){
+          igniteMiniGalaxy(pl,bh.ref);
+          bhHandled=true;break;
+        }
+        const coreR=pl.host?(bh.R+pl.host.R*.85):(bh.R+6);
+        if(d<coreR){
+          if(pl.host){
+            eat(bh.ref||bh,pl.host);
+            pl.host.rocheHost=null;pl.host=null;
+          }else{
+            parts.push({ring:1,x:bh.x,y:bh.y,R:bh.R+20,l:.3,m:.3,c:'#ff77a8'});
+            tone(165,34,.32,'sine',.11);
+          }
+          pl.dead=1;
+          pops.push({x:cl(pl.x,46,W-46),y:Math.max(14,pl.y-14),txt:'CRUSHER STAR EATEN!',l:1.15,c:'#ff77a8'});
+          bhHandled=true;break;
+        }
+      }
+      if(bhHandled){P=prevP;continue}
+
       if(!pl.host){
         const cand=findRocheStar(pl.x,pl.y,140);
         if(cand){
@@ -2957,6 +3166,38 @@ function updatePlaceables(dt,live){
       }
       /* Anchor the captured real star cleanly at the Roche Crusher's center (slides together around dwarf planets!) */
       pl.host.x=pl.x;pl.host.y=pl.y;pl.host.vx=0;pl.host.vy=0;
+      /* Stellar Cannibalism: siphon & absorb other passing stars/pulsars to regain vaporization timer & charge Galaxy Energy (0..100)! */
+      pl.starSiphons=[];
+      for(const h of haz){
+        if(h.dead||!isStar(h)||h===pl.host||h.rocheHost)continue;
+        const dx=pl.x-h.x,dy=pl.y-h.y,d=Math.hypot(dx,dy)||1;
+        const sipR=pl.rocheR+54;
+        if(d<sipR){
+          const prox=1-d/sipR,pull=(55+95*prox)*dt;
+          h.vx+=(dx/d*.82-dy/d*.57)*pull;h.vy+=(dy/d*.82+dx/d*.57)*pull;
+          pl.starSiphons.push({x:h.x,y:h.y});
+          h.rocheEat=(h.rocheEat||0)+dt;
+          pl.energy=cl((pl.energy||0)+18*dt,0,100);
+          pl.life=Math.min(pl.max,pl.life+2.8*dt);
+          if(R()<.5){parts.push({x:h.x+rr(-4,4),y:h.y+rr(-4,4),vx:dx/d*95,vy:dy/d*95,l:cl(d/110,.12,.34),m:.34,c:pick(['#ffec27','#d66bff','#fff1e8']),s:1,nod:1})}
+          if(d<22||h.rocheEat>=1.6){
+            const eGain=h.type==='pulsar'?48:h.type==='neutron'?24:38;
+            const tGain=h.type==='pulsar'?11:h.type==='neutron'?6:9.5;
+            destroySun(h,true);
+            pl.energy=cl((pl.energy||0)+eGain,0,100);
+            pl.life=Math.min(pl.max,pl.life+tGain);
+            parts.push({ring:1,x:pl.x,y:pl.y,R:46,l:.36,m:.36,c:'#d66bff'});
+            tone(380,960,.2,'triangle',.09);
+            if(pl.energy<100)pops.push({x:cl(pl.x,44,W-44),y:Math.max(14,pl.y-18),txt:`STAR ABSORBED! +${tGain.toFixed(0)}s`,l:1.15,c:'#ffec27'});
+          }
+        }
+      }
+      if((pl.energy||0)>=100&&!pl.readyPop){
+        pl.readyPop=1;
+        parts.push({ring:1,x:pl.x,y:pl.y,R:64,l:.48,m:.48,c:'#d66bff'},{ring:1,x:pl.x,y:pl.y,R:42,l:.34,m:.34,c:'#ffec27'});
+        [440,659,880].forEach((f,i)=>tone(f,f*1.25,.2,'triangle',.07,i*.05));
+        pops.push({x:cl(pl.x,56,W-56),y:Math.max(16,pl.y-24),txt:'GALAXY READY! NEED BLACK HOLE!',l:1.6,c:'#d66bff'});
+      }
       if(pl.chipCd>0)pl.chipCd-=dt;
       const addOrbiter=(dwPal,vIdx,prefSz)=>{
         if(pl.orbiters.length>=12)return;
@@ -3271,30 +3512,53 @@ function drawPlaceables(){
       }
     }
     else if(pl.type==='roche'){
-      const locked=!!(pl.host&&!pl.host.dead);
-      if(!locked){
-        /* Dormant tidal-lock beacon waiting for a real star to enter range */
-        g.globalAlpha=.24*fade;g.strokeStyle='#e8b85a';g.lineWidth=1;g.setLineDash([4,5]);
-        g.beginPath();g.arc(x,y,56,0,TAU);g.stroke();g.setLineDash([]);
-        g.globalAlpha=.75*fade;g.strokeStyle='#e8b85a';g.lineWidth=1.5;
-        g.beginPath();g.arc(x,y,11+Math.sin(clk*5)*1.5,0,TAU);g.stroke();
-        g.fillStyle='#5a3a18';g.beginPath();g.arc(x,y,5,0,TAU);g.fill();
-        g.fillStyle='#e8b85a';g.beginPath();g.arc(x,y,2.5,0,TAU);g.fill();
-        if((clk*3|0)%2){
-          g.globalAlpha=.95;g.font='6px "Press Start 2P",monospace';g.textAlign='center';g.textBaseline='middle';
-          g.fillStyle='#140c22';g.fillText('NEED STAR',Math.round(x)+1,Math.round(y-17)+1);
-          g.fillStyle='#e8b85a';g.fillText('NEED STAR',Math.round(x),Math.round(y-17));
+      if(pl.galaxy){
+        /* QUASAR MINI GALAXY: swirling 4-arm logarithmic spiral galaxy + central black hole core + twin relativistic polar jets! */
+        const mFrac=cl((pl.galMass||0)/100,0,1);
+        const curR=(pl.galR||96)*(.45+.55*Math.sqrt(mFrac));
+        const jetL=(115+75*(pl.qPow||1))*(.55+.45*mFrac);
+        const spin=clk*(1.35+.55*(pl.qPow||1));
+        const gf=cl(mFrac*4,0,1);
+        /* Soft galactic dust halo */
+        const gr=g.createRadialGradient(x,y,6,x,y,curR*1.12);
+        gr.addColorStop(0,'rgba(255,236,120,.38)');
+        gr.addColorStop(.32,'rgba(214,107,255,.32)');
+        gr.addColorStop(.68,'rgba(64,158,255,.16)');
+        gr.addColorStop(1,'rgba(20,12,48,0)');
+        g.globalAlpha=.95*gf;g.fillStyle=gr;
+        g.beginPath();g.arc(x,y,curR*1.12,0,TAU);g.fill();
+        /* 4 curved spiral arms */
+        const armCols=['#d66bff','#7fd0ff','#ff77e8','#ffec27'];
+        for(let arm=0;arm<4;arm++){
+          const baseA=spin+arm*(TAU/4);
+          g.globalAlpha=.34*gf;g.strokeStyle=armCols[arm];g.lineWidth=4.5*(.6+.4*mFrac);
+          g.beginPath();
+          for(let s=0;s<=18;s++){
+            const u=s/18,r0=8+u*(curR-8),a0=baseA+u*2.75;
+            const px=x+Math.cos(a0)*r0,py=y+Math.sin(a0)*r0*.78;
+            if(s===0)g.moveTo(px,py);else g.lineTo(px,py);
+          }
+          g.stroke();
+          g.globalAlpha=.68*gf;g.strokeStyle='#fff1e8';g.lineWidth=1.1;
+          g.beginPath();
+          for(let s=0;s<=14;s++){
+            const u=s/14,r0=9+u*(curR*.85-9),a0=baseA+u*2.75;
+            const px=x+Math.cos(a0)*r0,py=y+Math.sin(a0)*r0*.78;
+            if(s===0)g.moveTo(px,py);else g.lineTo(px,py);
+          }
+          g.stroke();
         }
-      }else{
-        /* Locked onto a REAL star! Draw golden containment halo + 3 layered tidal asteroid rings (small inner, bigger middle, BIG outer!) */
-        const hot=pl.orbiters.length>=12;
-        g.globalAlpha=.3*fade;g.strokeStyle=hot?'#fff1e8':'#ffec27';g.lineWidth=1;g.setLineDash([3,4]);
-        g.beginPath();g.arc(x,y,pl.rocheR,0,TAU);g.stroke();g.setLineDash([]);
-        g.globalAlpha=.22*fade;g.strokeStyle=hot?'#ffec27':'#ffa300';
-        for(const rr0 of[22,34,47]){g.beginPath();g.arc(x,y,rr0,0,TAU);g.stroke()}
-        g.globalAlpha=.7*fade;g.strokeStyle=hot?'#fff1e8':'#ffec27';g.lineWidth=1.3;
-        for(let i=0;i<3;i++){const a0=clk*(hot?6:2.6)+i*(TAU/3);g.beginPath();g.arc(x,y,14,a0,a0+1.1);g.stroke()}
-        g.globalAlpha=fade;
+        /* Glittering stars in the mini galaxy arms */
+        if(pl.starSeeds){
+          for(const st0 of pl.starSeeds){
+            const r0=10+st0.u*(curR-10),a0=spin+st0.arm*(TAU/4)+st0.u*2.75+st0.off;
+            const sx=Math.round(x+Math.cos(a0)*r0),sy=Math.round(y+Math.sin(a0)*r0*.78);
+            g.globalAlpha=(.55+.45*Math.sin(clk*10+st0.u*18))*gf;
+            g.fillStyle=st0.c;g.fillRect(sx,sy,st0.sz,st0.sz);
+          }
+        }
+        /* Remaining asteroid orbiters spinning around the galactic disk */
+        g.globalAlpha=gf;
         for(const ob of pl.orbiters){
           const ox=x+Math.cos(ob.ang)*ob.rad,oy=y+Math.sin(ob.ang)*ob.rad;
           const sz=ob.size||0;
@@ -3302,12 +3566,88 @@ function drawPlaceables(){
           const f=((Math.floor(ob.a/TAU*12)%12)+12)%12;
           g.drawImage(set.c[f],Math.round(ox-set.S/2),Math.round(oy-set.S/2));
         }
-      }
-      if(Number.isFinite(pl.life)&&pl.max>0){
-        const tk=cl(pl.life/pl.max,0,1),bw=24,bx=Math.round(x-bw/2),by=Math.round(y+16);
-        g.globalAlpha=.9*fade;g.fillStyle='#140c22';g.fillRect(bx-1,by-1,bw+2,4);
-        g.fillStyle='#2e2850';g.fillRect(bx,by,bw,2);
-        g.fillStyle=tk<.2?'#ff7a1a':'#e8b85a';g.fillRect(bx,by,Math.ceil(bw*tk),2);
+        /* Re-draw the central quasar black hole crisp & unmistakable on top of the spiral disk */
+        if(pl.bhHost&&!pl.bhHost.dead){g.globalAlpha=1;drawHole(pl.bhHost)}
+        /* Twin Relativistic Quasar Polar Jets blasting from both poles! */
+        const jx=Math.cos(pl.jetAng||0),jy=Math.sin(pl.jetAng||0);
+        const jw=4.5+3*(pl.qPow||1),pulse=.85+.15*Math.sin(clk*24);
+        const x1=x-jx*jetL,y1=y-jy*jetL,x2=x+jx*jetL,y2=y+jy*jetL;
+        g.lineCap='round';
+        g.globalAlpha=.32*gf*pulse;g.strokeStyle='#d66bff';g.lineWidth=jw*2.1;
+        g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
+        g.globalAlpha=.68*gf*pulse;g.strokeStyle='#7fd0ff';g.lineWidth=jw;
+        g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
+        g.globalAlpha=.95*gf;g.strokeStyle='#fff1e8';g.lineWidth=Math.max(1.5,jw*.38);
+        g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
+        g.lineCap='butt';
+        /* Galaxy Integrity / Quasar Consumption bar */
+        const bw=30,bx=Math.round(x-bw/2),by=Math.round(y+(pl.bhHost?pl.bhHost.R:12)+10);
+        g.globalAlpha=.92*gf;g.fillStyle='#140c22';g.fillRect(bx-1,by-1,bw+2,5);
+        g.fillStyle='#2e2850';g.fillRect(bx,by,bw,3);
+        g.fillStyle=mFrac<.22?'#ff38c8':'#d66bff';g.fillRect(bx,by,Math.ceil(bw*mFrac),3);
+      }else{
+        const locked=!!(pl.host&&!pl.host.dead);
+        const eFrac=cl((pl.energy||0)/100,0,1),ready=eFrac>=1;
+        if(!locked){
+          /* Dormant tidal-lock beacon waiting for a real star to enter range */
+          g.globalAlpha=.24*fade;g.strokeStyle='#e8b85a';g.lineWidth=1;g.setLineDash([4,5]);
+          g.beginPath();g.arc(x,y,56,0,TAU);g.stroke();g.setLineDash([]);
+          g.globalAlpha=.75*fade;g.strokeStyle='#e8b85a';g.lineWidth=1.5;
+          g.beginPath();g.arc(x,y,11+Math.sin(clk*5)*1.5,0,TAU);g.stroke();
+          g.fillStyle='#5a3a18';g.beginPath();g.arc(x,y,5,0,TAU);g.fill();
+          g.fillStyle='#e8b85a';g.beginPath();g.arc(x,y,2.5,0,TAU);g.fill();
+          if((clk*3|0)%2){
+            g.globalAlpha=.95;g.font='6px "Press Start 2P",monospace';g.textAlign='center';g.textBaseline='middle';
+            g.fillStyle='#140c22';g.fillText('NEED STAR',Math.round(x)+1,Math.round(y-17)+1);
+            g.fillStyle='#e8b85a';g.fillText('NEED STAR',Math.round(x),Math.round(y-17));
+          }
+        }else{
+          /* Stellar Cannibalism siphon streams from nearby passing stars */
+          if(pl.starSiphons&&pl.starSiphons.length){
+            for(const sf of pl.starSiphons){
+              g.globalAlpha=.48*fade;g.strokeStyle='#d66bff';g.lineWidth=4;g.beginPath();g.moveTo(sf.x,sf.y);g.lineTo(x,y);g.stroke();
+              g.globalAlpha=.92*fade;g.strokeStyle='#fff1e8';g.lineWidth=1.3;g.beginPath();g.moveTo(sf.x,sf.y);g.lineTo(x,y);g.stroke();
+            }
+          }
+          /* Locked onto a REAL star! Draw golden/violet containment halo + 3 layered tidal asteroid rings (small inner, bigger middle, BIG outer!) */
+          const hot=pl.orbiters.length>=12;
+          g.globalAlpha=.3*fade;g.strokeStyle=ready?'#d66bff':hot?'#fff1e8':'#ffec27';g.lineWidth=ready?1.4:1;g.setLineDash([3,4]);
+          g.beginPath();g.arc(x,y,pl.rocheR,0,TAU);g.stroke();g.setLineDash([]);
+          g.globalAlpha=.22*fade;g.strokeStyle=ready?'#ff77e8':hot?'#ffec27':'#ffa300';
+          for(const rr0 of[22,34,47]){g.beginPath();g.arc(x,y,rr0,0,TAU);g.stroke()}
+          g.globalAlpha=.75*fade;g.strokeStyle=ready?'#d66bff':hot?'#fff1e8':'#ffec27';g.lineWidth=1.4;
+          for(let i=0;i<3;i++){const a0=clk*(ready?7.5:hot?6:2.6)+i*(TAU/3);g.beginPath();g.arc(x,y,14,a0,a0+1.1);g.stroke()}
+          if(ready){
+            /* Pulsing black-hole capture beacon when at 100% Galaxy Energy! */
+            g.globalAlpha=(.38+.25*Math.sin(clk*7))*fade;g.strokeStyle='#d66bff';g.lineWidth=1.5;g.setLineDash([5,4]);
+            g.beginPath();g.arc(x,y,48+Math.sin(clk*6)*3,0,TAU);g.stroke();g.setLineDash([]);
+            if((clk*3.5|0)%2){
+              g.globalAlpha=.96;g.font='6px "Press Start 2P",monospace';g.textAlign='center';g.textBaseline='middle';
+              g.fillStyle='#140c22';g.fillText('NEED BLACK HOLE',Math.round(x)+1,Math.round(y-22)+1);
+              g.fillStyle='#d66bff';g.fillText('NEED BLACK HOLE',Math.round(x),Math.round(y-22));
+            }
+          }
+          g.globalAlpha=fade;
+          for(const ob of pl.orbiters){
+            const ox=x+Math.cos(ob.ang)*ob.rad,oy=y+Math.sin(ob.ang)*ob.rad;
+            const sz=ob.size||0;
+            const set=ob.dwPal!=null?dwRockSet(ob.dwPal,sz,ob.v):ROCK[0][sz][ob.v];
+            const f=((Math.floor(ob.a/TAU*12)%12)+12)%12;
+            g.drawImage(set.c[f],Math.round(ox-set.S/2),Math.round(oy-set.S/2));
+          }
+        }
+        /* Vaporization Timer bar (gold) + Galaxy Energy bar (violet) */
+        const bw=26,bx=Math.round(x-bw/2),by=Math.round(y+16);
+        if(Number.isFinite(pl.life)&&pl.max>0){
+          const tk=cl(pl.life/pl.max,0,1);
+          g.globalAlpha=.9*fade;g.fillStyle='#140c22';g.fillRect(bx-1,by-1,bw+2,4);
+          g.fillStyle='#2e2850';g.fillRect(bx,by,bw,2);
+          g.fillStyle=tk<.2?'#ff7a1a':'#e8b85a';g.fillRect(bx,by,Math.ceil(bw*tk),2);
+        }
+        const ey=by+4;
+        g.globalAlpha=.9*fade;g.fillStyle='#140c22';g.fillRect(bx-1,ey-1,bw+2,4);
+        g.fillStyle='#2e2850';g.fillRect(bx,ey,bw,2);
+        g.fillStyle=ready?((clk*8|0)%2?'#fff1e8':'#d66bff'):'#a35bff';g.fillRect(bx,ey,Math.ceil(bw*eFrac),2);
       }
     }
     else if(pl.type==='dyson'){
