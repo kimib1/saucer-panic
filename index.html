@@ -3933,7 +3933,7 @@ function dwarfHitRock(r,h,isAlly){
       if(rocks.length>=110)break;
       const tSp=rr(26,54)*sg,nSp=rr(14,34);
       const nr=newRock(r.size-1,r.x+nx*4+tx*sg*3,r.y+ny*4+ty*sg*3,bvx+tx*tSp+nx*nSp,bvy+ty*tSp+ny*nSp,r.hot);
-      nr.lane=r.lane;nr.spin=rr(-9,9);nr.calveSrc=h;nr.calveT=.28;
+      nr.lane=r.lane;nr.spin=rr(-9,9);nr.calveSrc=h;nr.calveT=.28;nr.colImm=.2;
       if(r.dwPal!=null)nr.dwPal=r.dwPal;
       if(isAlly){nr.ally=1;nr.owner=r.owner}
       rocks.push(nr);
@@ -3950,6 +3950,90 @@ function dwarfHitRock(r,h,isAlly){
     const pal=dwarfPalAt(h,r.x,r.y);
     for(let i=0;i<5;i++)parts.push({x:r.x-nx*r.R*.6,y:r.y-ny*r.R*.6,vx:nx*rr(14,42)+tx*rr(-26,26),vy:ny*rr(14,42)+ty*rr(-26,26),l:rr(.14,.3),m:.3,c:pick([pal[2],pal[3],'#e8c09a','#fff1e8']),s:1});
     recOff++;tone(rr(140,210),rr(70,105),.07,'triangle',.055);recOff--;
+  }
+}
+let rockColSfxT=0;
+const rockColsOf=r=>r.dwPal!=null&&DWT[r.dwPal]?[DWT[r.dwPal][2],DWT[r.dwPal][3],'#fff1e8']:r.comet?['#7fd0ff','#29adff','#fff1e8']:r.hot?['#ffec27','#ffa300','#ff004d']:['#c2c3c7','#83769c','#e8c09a','#fff1e8'];
+function crackRock(r,nx,ny,tx,ty){
+  if(r.dead)return;
+  if(r.size>0&&!r.comet&&!r.wall&&!r.ally&&rocks.length<110){
+    r.dead=1;boom(r.x,r.y,r.R*.75,r.hot);
+    for(const sg of[-1,1]){
+      if(rocks.length>=110)break;
+      const tSp=rr(20,46)*sg,nSp=rr(10,28);
+      const nr=newRock(r.size-1,r.x+tx*sg*3+nx*2,r.y+ty*sg*3+ny*2,r.vx*.85+tx*tSp+nx*nSp,r.vy*.85+ty*tSp+ny*nSp,r.hot);
+      nr.lane=r.lane;nr.spin=rr(-9,9);nr.colImm=.22;
+      if(r.dwPal!=null)nr.dwPal=r.dwPal;
+      rocks.push(nr);
+    }
+  }else{
+    smash(r,r.comet?'beam':'rock');
+  }
+}
+/* 2D rigid-body rock-vs-rock collision physics: mass-weighted momentum conservation, overlap separation,
+   tangential spin transfer, impact sparks/clacks, and high-energy kinetic cracking/shattering! */
+function updateRockCollisions(dt,live){
+  if(rockColSfxT>0)rockColSfxT-=dt;
+  const n=rocks.length;
+  if(n<2)return;
+  const e=.78;
+  for(let i=0;i<n;i++){
+    const a=rocks[i];
+    if(a.dead||a.wall||a.ball||a.ally||a.colImm>0)continue;
+    for(let j=i+1;j<n;j++){
+      const b=rocks[j];
+      if(b.dead||b.wall||b.ball||b.ally||b.colImm>0)continue;
+      if(vs==='storm'&&a.lane!==b.lane)continue;
+      const minD=(a.R+b.R)*.92;
+      const dx=b.x-a.x;if(dx>=minD||dx<=-minD)continue;
+      const dy=b.y-a.y;if(dy>=minD||dy<=-minD)continue;
+      const d2=dx*dx+dy*dy;if(d2>=minD*minD)continue;
+      const d=Math.sqrt(d2);
+      const nx=d>.001?dx/d:1,ny=d>.001?dy/d:0,tx=-ny,ty=nx;
+      const ma=a.R*a.R*(a.comet?1.15:a.hot?1.1:1),mb=b.R*b.R*(b.comet?1.15:b.hot?1.1:1);
+      const invMa=1/ma,invMb=1/mb,invSum=invMa+invMb;
+      /* Positional separation proportional to inverse mass so rocks never stick together */
+      const pen=(minD-d)*1.01;
+      a.x-=nx*pen*(invMa/invSum);a.y-=ny*pen*(invMa/invSum);
+      b.x+=nx*pen*(invMb/invSum);b.y+=ny*pen*(invMb/invSum);
+      /* Relative velocity along contact normal */
+      const rvx=b.vx-a.vx,rvy=b.vy-a.vy,vn=rvx*nx+rvy*ny;
+      if(vn>=0)continue;
+      const impact=-vn;
+      const imp=-(1+e)*vn/invSum;
+      a.vx-=imp*invMa*nx;a.vy-=imp*invMa*ny;
+      b.vx+=imp*invMb*nx;b.vy+=imp*invMb*ny;
+      /* Tangential friction impulse & realistic angular spin kick */
+      const vt=rvx*tx+rvy*ty;
+      const jt=cl(-vt*.14/invSum,-imp*.25,imp*.25);
+      a.vx-=jt*invMa*tx;a.vy-=jt*invMa*ty;
+      b.vx+=jt*invMb*tx;b.vy+=jt*invMb*ty;
+      a.spin=cl((a.spin||0)+(jt*invMa*.16+vt*.035/a.R),-12,12);
+      b.spin=cl((b.spin||0)-(jt*invMb*.16+vt*.035/b.R),-12,12);
+      /* Sparks, flash, and stony clack SFX scaled to impact energy */
+      if(impact>22){
+        const cx=a.x+nx*a.R*.9,cy=a.y+ny*a.R*.9;
+        const cols=rockColsOf(a).concat(rockColsOf(b));
+        const spN=cl(Math.round(impact/22),2,7);
+        for(let k=0;k<spN;k++){
+          const sgn=k%2?1:-1,ts=rr(12,48)*sgn,ns=rr(-18,18);
+          parts.push({x:cx+rr(-1,1),y:cy+rr(-1,1),vx:(a.vx+b.vx)*.35+tx*ts+nx*ns,vy:(a.vy+b.vy)*.35+ty*ts+ny*ns,l:rr(.14,.32),m:.32,c:pick(cols),s:impact>70&&R()<.35?2:1});
+        }
+        if(impact>55){a.hit=.05;b.hit=.05}
+        if(rockColSfxT<=0&&st==='play'){
+          rockColSfxT=.07;
+          const baseF=cl(255-(a.R+b.R)*6.5+rr(-15,15),95,240);
+          const vol=cl(impact/220,.02,.065);
+          recOff++;tone(baseF,baseF*.55,.045,'triangle',vol);recOff--;
+        }
+      }
+      /* Violent kinetic impact can crack or shatter asteroids! */
+      const crushA=impact>108||(impact>78&&mb>=ma*2.4);
+      const crushB=impact>108||(impact>78&&ma>=mb*2.4);
+      if(crushA){a.hp--;a.hit=.07;if(a.hp<=0)crackRock(a,-nx,-ny,tx,ty)}
+      if(crushB){b.hp--;b.hit=.07;if(b.hp<=0)crackRock(b,nx,ny,tx,ty)}
+      if(a.dead)break;
+    }
   }
 }
 function dropType(){let pool=[['shield',2],['tri',2],['anti',1.4],['rocket',1.4],['cash',1.4],['buddy',1.1],['robot',.6],['rico',1.6]];
@@ -4013,7 +4097,7 @@ function destroy(r,scored,noOrb){
     }
     if(ty)items.push({x:r.x,y:r.y,t:0,type:ty})}
   if(tw('terror')&&st==='play')mines.push({x:r.x,y:r.y,vx:r.vx*.3,vy:r.vy*.3,t:.5,m:.5,R:r.R*1.6+9});
-  if(r.size>0&&!r.comet&&!r.wall&&!r.ally)for(const sg of[-1,1]){const nr=newRock(r.size-1,r.x,r.y+sg*2,r.vx*.9+rr(-10,10),r.vy+sg*rr(18,36),r.hot);nr.lane=r.lane;rocks.push(nr)}}
+  if(r.size>0&&!r.comet&&!r.wall&&!r.ally)for(const sg of[-1,1]){const nr=newRock(r.size-1,r.x,r.y+sg*2,r.vx*.9+rr(-10,10),r.vy+sg*rr(18,36),r.hot);nr.lane=r.lane;nr.colImm=.18;if(r.dwPal!=null)nr.dwPal=r.dwPal;rocks.push(nr)}}
 function hurt(){
   if((vs==='guard'&&P.role==='guard')||supInv(P))return;
   if(vs==='rush'){rushHit();return}
@@ -4357,7 +4441,7 @@ function update(dt){
   /* comets: a short warning arrow, then a fast icy rock with a long tail */
   for(const c of cw)if((c.t-=wdt)<=0){c.dead=1;const sp=(34+Math.min(level,12)*5)*2.2*rr(.9,1.1)*spdM('comets')*Math.min(1.5,1+deepL()/400)*(ponr?1.32:1),a0=(T=>leftAng(T.y-c.y,(c.side<0?W-T.x:T.x)-W,.2))(tgt())+rr(-.1,.1),ang=c.side<0?Math.PI-a0:a0,r=newRock(1,c.side<0?-8:W+8,c.y,Math.cos(ang)*sp,Math.sin(ang)*sp,false);r.comet=1;r.hp=2;rocks.push(r)}
   cw=cw.filter(c=>!c.dead);
-  for(const r of rocks){const rdt=r.ally?dt:wdt;r.x+=r.vx*rdt;r.y+=r.vy*rdt;if(r.lane!=null&&vs==='storm'){const t=laneTop(r.lane),b2=t+laneH();if(r.y<t+r.R&&r.vy<0||r.y>b2-r.R&&r.vy>0)r.vy*=-1}r.a+=r.spin*rdt;r.hit-=dt;if(r.ej>0)r.ej-=wdt;if(r.calveT>0)r.calveT-=rdt;if(r.calveShotInv>0)r.calveShotInv-=rdt;
+  for(const r of rocks){const rdt=r.ally?dt:wdt;r.x+=r.vx*rdt;r.y+=r.vy*rdt;if(r.lane!=null&&vs==='storm'){const t=laneTop(r.lane),b2=t+laneH();if(r.y<t+r.R&&r.vy<0||r.y>b2-r.R&&r.vy>0)r.vy*=-1}r.a+=r.spin*rdt;r.hit-=dt;if(r.ej>0)r.ej-=wdt;if(r.calveT>0)r.calveT-=rdt;if(r.calveShotInv>0)r.calveShotInv-=rdt;if(r.colImm>0)r.colImm-=rdt;
     if(r.ally){for(let i=0;i<2;i++)parts.push({x:r.x+rr(-2,2),y:r.y+rr(-2,2),vx:-r.vx*.15+rr(-8,8),vy:-r.vy*.15+rr(-8,8),l:.28,m:.28,c:pick(['#fff1e8','#7fd0ff','#29adff']),s:R()<.4?2:1,nod:1});
       P=r.owner||PS[0];
       for(const o of rocks)if(o!==r&&!o.dead&&!o.ally&&Math.hypot(o.x-r.x,o.y-r.y)<o.R+r.R+2){destroy(o,true,true);parts.push({ring:1,x:o.x,y:o.y,R:18,l:.2,m:.2,c:'#7fd0ff'})}
@@ -4373,6 +4457,7 @@ function update(dt){
     if(r.home>0){const T=r.tgt&&!r.tgt.dead?r.tgt:tgt();if(!T.dead){r.home-=wdt;const dx=T.x-r.x,dy=T.y-r.y,d=Math.hypot(dx,dy)||1,sp=Math.min(130,85+level*2);r.vx+=(dx/d*sp-r.vx)*Math.min(1,wdt*2.2);r.vy+=(dy/d*sp-r.vy)*Math.min(1,wdt*2.2)}}
     if(tw('inf')){if(r.y<-r.R-6&&r.vy<0)r.y+=H+2*r.R+12;else if(r.y>H+r.R+6&&r.vy>0)r.y-=H+2*r.R+12}
     const pad=r.swOrb?95:50;if(r.x<-pad||r.x>W+pad||r.y<-pad||r.y>H+pad)r.dead=1}
+  updateRockCollisions(wdt,live);
   updateSolarComets(wdt,live);
   /* volcano magma balls & dwarf-collision lava bits (which rapidly quench into volcanic obsidian glass!) */
   for(const m of magma){if(m.dead)continue;m.x+=m.vx*wdt;m.y+=m.vy*wdt;m.life-=wdt;m.age=(m.age||0)+wdt;
