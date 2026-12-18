@@ -3171,24 +3171,24 @@ function updatePlaceables(dt,live){
       for(const h of haz){
         if(h.dead||!isStar(h)||h===pl.host||h.rocheHost)continue;
         const dx=pl.x-h.x,dy=pl.y-h.y,d=Math.hypot(dx,dy)||1;
-        const sipR=pl.rocheR+54;
+        const sipR=pl.rocheR+40;
         if(d<sipR){
-          const prox=1-d/sipR,pull=(55+95*prox)*dt;
+          const prox=1-d/sipR,pull=(38+72*prox)*dt;
           h.vx+=(dx/d*.82-dy/d*.57)*pull;h.vy+=(dy/d*.82+dx/d*.57)*pull;
           pl.starSiphons.push({x:h.x,y:h.y});
           h.rocheEat=(h.rocheEat||0)+dt;
-          pl.energy=cl((pl.energy||0)+18*dt,0,100);
-          pl.life=Math.min(pl.max,pl.life+2.8*dt);
+          pl.energy=cl((pl.energy||0)+2.5*dt,0,100);
+          pl.life=Math.min(pl.max,pl.life+2.2*dt);
           if(R()<.5){parts.push({x:h.x+rr(-4,4),y:h.y+rr(-4,4),vx:dx/d*95,vy:dy/d*95,l:cl(d/110,.12,.34),m:.34,c:pick(['#ffec27','#d66bff','#fff1e8']),s:1,nod:1})}
-          if(d<22||h.rocheEat>=1.6){
-            const eGain=h.type==='pulsar'?48:h.type==='neutron'?24:38;
-            const tGain=h.type==='pulsar'?11:h.type==='neutron'?6:9.5;
+          if(d<16||h.rocheEat>=2.6){
+            const eGain=h.type==='pulsar'?12:h.type==='neutron'?6:8;
+            const tGain=h.type==='pulsar'?12:h.type==='neutron'?7:10;
             destroySun(h,true);
             pl.energy=cl((pl.energy||0)+eGain,0,100);
             pl.life=Math.min(pl.max,pl.life+tGain);
             parts.push({ring:1,x:pl.x,y:pl.y,R:46,l:.36,m:.36,c:'#d66bff'});
             tone(380,960,.2,'triangle',.09);
-            if(pl.energy<100)pops.push({x:cl(pl.x,44,W-44),y:Math.max(14,pl.y-18),txt:`STAR ABSORBED! +${tGain.toFixed(0)}s`,l:1.15,c:'#ffec27'});
+            if(pl.energy<100)pops.push({x:cl(pl.x,46,W-46),y:Math.max(14,pl.y-18),txt:`STAR ABSORBED! ${Math.floor(pl.energy)}% (+${tGain}s)`,l:1.15,c:'#ffec27'});
           }
         }
       }
