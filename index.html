@@ -2689,7 +2689,7 @@ function antimatterBurst(x,y,owner,depth=0){
   const rad=depth===0?46:36;
   parts.push({ring:1,x,y,R:rad,l:.28,m:.28,c:'#ff38c8'},{ring:1,x,y,R:rad*.62,l:.2,m:.2,c:'#fff1e8'},{ring:1,x,y,R:rad*.34,l:.15,m:.15,c:'#a35bff'});
   for(let i=0;i<(depth===0?14:8);i++){const a=R()*TAU,v=rr(32,120);parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.18,.42),m:.42,c:pick(['#fff1e8','#ff38c8','#ff77e8','#a35bff']),s:i<4?2:1})}
-  if(depth===0){emitGW(x,y,7.2,13,R()*TAU,0);shake=Math.max(shake,.1);tone(1280,150,.13,'sawtooth',.065)}
+  if(depth===0){shake=Math.max(shake,.1);tone(1280,150,.13,'sawtooth',.065)}
   let jumps=0;const maxJumps=depth===0?3:2;
   for(const r of rocks){
     if(r.dead||r.ally||r.ball)continue;
