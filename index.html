@@ -346,6 +346,19 @@ function dwarf(D,seed,T){const r=mul(seed),Rd=D/2,S=D+2,cr=Array.from({length:8}
     let l=(-.55*nx-.6*ny+.58*nz)*.9+.12+.08*Math.sin(nx*7+ph+Math.sin(ny*5)*1.5)*Math.cos(ny*6-ph);
     for(const q of cr){const ex=dx-q.x,ey=dy-q.y,e2=ex*ex+ey*ey;if(e2<q.s*q.s)l+=(ex*.55+ey*.6)/q.s>.4?.1:-.22;else if(e2<(q.s+1.5)**2&&ex*.55+ey*.6<0)l+=.1}
     return T[cl(Math.floor((l+dith(i,j)*.3)*5),0,4)]})}
+/* Merged hybrid dwarf planet: blends both parent worlds' palettes across a marbled impact suture seam with charred volcanic crust! */
+function mergedDwarf(D,seed,T1,T2,ang){const r=mul(seed),Rd=D/2,S=D+2,ca=Math.cos(ang),sa=Math.sin(ang),ph=r()*6,
+  cr=Array.from({length:10},()=>({x:(r()*2-1)*Rd*.72,y:(r()*2-1)*Rd*.72,s:Rd*(.06+r()*.16)}));
+  return paint(S,S,(i,j)=>{const dx=i+.5-S/2,dy=j+.5-S/2,d=Math.hypot(dx,dy);if(d>=Rd)return 0;if(d>Rd-1.3)return '#140c22';
+    const nx=dx/Rd,ny=dy/Rd,nz=Math.sqrt(Math.max(0,1-nx*nx-ny*ny));
+    let l=(-.55*nx-.6*ny+.58*nz)*.9+.12+.09*Math.sin(nx*7+ph+Math.sin(ny*5)*1.5)*Math.cos(ny*6-ph);
+    for(const q of cr){const ex=dx-q.x,ey=dy-q.y,e2=ex*ex+ey*ey;if(e2<q.s*q.s)l+=(ex*.55+ey*.6)/q.s>.4?.1:-.22;else if(e2<(q.s+1.5)**2&&ex*.55+ey*.6<0)l+=.1}
+    /* Signed distance across the swirled impact suture between Planet A (T1) and Planet B (T2) */
+    const u=nx*ca+ny*sa,v=-nx*sa+ny*ca,swirl=.22*Math.sin(v*5.5+ph)+.11*Math.cos(u*8-v*4+ph);
+    const seam=u+swirl,idx=cl(Math.floor((l+dith(i,j)*.3)*5),0,4);
+    if(Math.abs(seam)<.09){return idx>2?'#5a2224':'#261018'}
+    const T=seam<0?T1:T2;
+    return T[idx]})}
 /* dwarf planet colours: tan, icy blue, grey, rust, moss, violet, gold */
 const DWT=[['#2a1a22','#5a3a3a','#9a6a52','#d4a37a','#f3dcc0'],['#1d2340','#3b4f7a','#7f9cc0','#c2d6ea','#fff1e8'],['#1e1c26','#3e3a48','#6e6878','#a8a2b0','#dcd6e0'],
   ['#2a0e12','#5a1a1e','#9a3a2a','#d06a3e','#f0b08a'],['#0e1e16','#1e3a2a','#3f6a46','#7fa66a','#c8e0a0'],['#1a1030','#33205a','#5a3a8a','#9070c0','#d8c8f0'],
@@ -1117,15 +1130,97 @@ function spawnDwarf(D,y,peer){
     }
   }
   haz.push(h)}
+/* Complete planetary accretion: fuse two colliding dwarf planets into one larger hybrid world (3D volume & momentum conserved!) */
+function finishDwarfMerge(mg){
+  const{a,b,xcm,ycm,vxcm,vycm,ang,mA,mB}=mg;
+  a.merging=b.merging=null;
+  if(a.dead||b.dead)return;
+  const palA=a.pal||DWT[0],palB=b.pal||DWT[1];
+  const newD=cl(Math.round(Math.cbrt(mA+mB))&~1,Math.min(144,Math.max(a.D,b.D)+10),144);
+  const seed=R()*1e9|0,dom=mA>=mB?palA:palB,sec=mA>=mB?palB:palA;
+  const ny=cl(ycm,Math.max(24,newD/2-12),Math.min(H-24,H-newD/2+12));
+  const nh={type:'dwarf',uid:++hazUid,x:xcm,y:ny,vx:vxcm,vy:vycm,R:newD/2,D:newD,seed,pal:dom,pal2:sec,
+    img:mergedDwarf(newD,seed,palA,palB,ang),vols:[],meltT:5.5,meltAng:ang,merged:1,whackCd:1.6,popCd:1.8,lavaCd:.3};
+  initDwarfMask(nh);
+  /* Carry over surviving volcanoes from both worlds (up to 4) + spark an impact-born volcano along the molten seam! */
+  const carried=[...(a.vols||[]),...(b.vols||[])].filter(v=>!v.dead).slice(0,4);
+  for(const v of carried)nh.vols.push({a:v.a,hp:v.hp,max:v.max,ph:R(),off:0,tgt:0,fired:0,shotCd:0,mode:'',hitT:0});
+  if((!cust()||!!cfg.obs.volcs)&&nh.vols.length<2){
+    const va=(ang+(R()<.5?Math.PI/2:-Math.PI/2)+rr(-.25,.25)+TAU)%TAU,hp=2+(R()*3|0);
+    nh.vols.push({a:va,hp,max:hp,ph:R(),off:0,tgt:0,fired:0,shotCd:0,mode:'',hitT:0});
+  }
+  a.dead=1;b.dead=1;
+  haz.push(nh);
+  /* Massive planetary accretion burst: shockwave, molten lava->obsidian spray & dual-planet rocky ejecta! */
+  const canDrop=(!net||net.host),tx=-Math.sin(ang),ty=Math.cos(ang),nx=Math.cos(ang),ny2=Math.sin(ang);
+  if(canDrop){
+    for(let k=0;k<8&&magma.length<72;k++){
+      const side=k%2?1:-1,tSp=rr(52,126)*side,nSp=rr(-48,48);
+      magma.push({x:xcm+tx*side*(newD*.22)+rr(-4,4),y:ny+ty*side*(newD*.22)+rr(-4,4),vx:vxcm*.4+tx*tSp+nx*nSp,vy:vycm*.4+ty*tSp+ny2*nSp,
+        R:rr(2.3,3.6),life:rr(4.8,6.8),src:nh,age:0,obs:1,cool:0,coolT:rr(.6,.98),ang:R()*TAU,spin:rr(-7,7)});
+    }
+    const pIdxA=Math.max(0,DWT.indexOf(palA)),pIdxB=Math.max(0,DWT.indexOf(palB));
+    for(let k=0;k<5&&rocks.length<95;k++){
+      const a0=R()*TAU,sp=rr(42,96),ex=xcm+Math.cos(a0)*(newD*.44),ey=ny+Math.sin(a0)*(newD*.44);
+      const nr=newRock(0,ex,ey,vxcm*.5+Math.cos(a0)*sp,vycm*.5+Math.sin(a0)*sp,R()<.35);
+      nr.dwPal=k%2?pIdxA:pIdxB;nr.calveSrc=nh;nr.calveT=.75;nr.calveShotInv=.22;rocks.push(nr);
+    }
+  }
+  parts.push({ring:1,x:xcm,y:ny,R:newD*.85,l:.45,m:.45,c:'#ffa300'},{ring:1,x:xcm,y:ny,R:newD*.55,l:.3,m:.3,c:'#fff1e8'});
+  for(let k=0;k<28;k++){const a0=R()*TAU,v=rr(32,115);parts.push({x:xcm+rr(-6,6),y:ny+rr(-6,6),vx:Math.cos(a0)*v,vy:Math.sin(a0)*v,l:rr(.28,.85),m:.85,c:pick(['#fff1e8','#ffec27','#ffa300','#ff3b1a',palA[2],palB[2]]),s:R()<.45?2:1})}
+  pops.push({x:cl(xcm,52,W-52),y:cl(ny-16,14,H-14),txt:'PLANETS MERGED!',l:1.5,c:'#ffec27'});
+  shake=Math.max(shake,.56);flash=Math.max(flash,.22);flashCol='255,163,40';
+  recOff++;explosion(.85);tone(92,34,.45,'sawtooth',.12);recOff--;
+}
+/* Glowing incandescent magma fissures cooling over ~5.5s on a freshly merged dwarf planet */
+function drawDwarfMelt(h){
+  const k=cl(h.meltT/5.5,0,1);if(k<=.02)return;
+  const ca=Math.cos(h.meltAng||0),sa=Math.sin(h.meltAng||0),tx=-sa,ty=ca,R0=h.R*.84,step=4;
+  g.save();
+  for(let s=-R0;s<=R0;s+=step){
+    const wv=Math.sin(s*.16+h.seed)*5.5,bx=h.x+tx*s+ca*wv,by=h.y+ty*s+sa*wv;
+    if(!dwarfSolid(h,bx,by))continue;
+    g.globalAlpha=.45*k;g.fillStyle='#ff3b1a';g.fillRect(Math.round(bx-2),Math.round(by-2),5,5);
+    g.globalAlpha=.88*k;g.fillStyle=k>.45?'#ffa300':'#ff3b1a';g.fillRect(Math.round(bx-1),Math.round(by-1),3,3);
+    if(k>.32){g.fillStyle='#ffec27';g.fillRect(Math.round(bx),Math.round(by),1,1)}
+  }
+  g.restore();
+}
 /* Dwarf planet vs dwarf planet mutual gravity & collision: nearby planets gently pull toward each other to whack;
-   on impact, ONLY the colliding parts fracture cleanly (zero ghost outline) and burst into planet-colored mini rocks! */
+   usually the colliding parts fracture cleanly into mini rocks & lava->obsidian, with a slightly rare (~22%) chance to accrete and merge into one bigger hybrid planet! */
 function updateDwarfCollisions(dt){
   const dw=haz.filter(h=>!h.dead&&h.type==='dwarf'&&h.mask);
+  const activeMergers=new Set();
   for(const h of dw){
+    if(!h.uid)h.uid=++hazUid;
     if(h.colCd>0)h.colCd=Math.max(0,h.colCd-dt);
     if(h.whackCd>0)h.whackCd=Math.max(0,h.whackCd-dt);
     if(h.popCd>0)h.popCd=Math.max(0,h.popCd-dt);
     if(h.lavaCd>0)h.lavaCd=Math.max(0,h.lavaCd-dt);
+    if(h.meltT>0)h.meltT=Math.max(0,h.meltT-dt);
+    if(h.merging)activeMergers.add(h.merging);
+  }
+  /* Advance active planetary accretion mergers: crush smoothly into shared center of mass, then coalesce! */
+  for(const mg of activeMergers){
+    const{a,b}=mg;
+    if(a.dead||b.dead){a.merging=b.merging=null;continue}
+    mg.t+=dt;
+    mg.xcm+=mg.vxcm*dt;mg.ycm=cl(mg.ycm+mg.vycm*dt,32,H-32);
+    const k=cl(mg.t/mg.dur,0,1),pull=1-k*k*.88,jit=k*2;
+    a.vx=b.vx=mg.vxcm;a.vy=b.vy=mg.vycm;
+    a.x=mg.xcm+mg.ax0*pull+rr(-jit,jit);a.y=mg.ycm+mg.ay0*pull+rr(-jit,jit);
+    b.x=mg.xcm+mg.bx0*pull+rr(-jit,jit);b.y=mg.ycm+mg.by0*pull+rr(-jit,jit);
+    if(R()<.85){
+      const ca=Math.cos(mg.ang),sa=Math.sin(mg.ang),tx=-sa,ty=ca,sp=rr(-1,1)*Math.min(a.R,b.R)*.6;
+      parts.push({x:mg.xcm+tx*sp+rr(-3,3),y:mg.ycm+ty*sp+rr(-3,3),vx:mg.vxcm*.3+tx*rr(-85,85)+ca*rr(-28,28),vy:mg.vycm*.3+ty*rr(-85,85)+sa*rr(-28,28),
+        l:rr(.2,.5),m:.5,c:pick(['#fff1e8','#ffec27','#ffa300','#ff3b1a',(a.pal||DWT[0])[2],(b.pal||DWT[1])[2]]),s:R()<.45?2:1});
+    }
+    if((!net||net.host)&&(mg.lavaT-=dt)<=0&&magma.length<72){
+      mg.lavaT=.15;const side=R()<.5?1:-1,tx=-Math.sin(mg.ang),ty=Math.cos(mg.ang);
+      magma.push({x:mg.xcm+rr(-4,4),y:mg.ycm+rr(-4,4),vx:mg.vxcm*.35+tx*rr(50,110)*side+rr(-24,24),vy:mg.vycm*.35+ty*rr(50,110)*side+rr(-24,24),
+        R:rr(2.1,3.2),life:rr(4.5,6.2),src:a,src2:b,age:0,obs:1,cool:0,coolT:rr(.55,.9),ang:R()*TAU,spin:rr(-7,7)});
+    }
+    if(mg.t>=mg.dur)finishDwarfMerge(mg);
   }
   if(dw.length<2)return;
   const solidAt=(h,m0,wx,wy)=>{
@@ -1140,9 +1235,9 @@ function updateDwarfCollisions(dt){
     return false;
   };
   for(let i=0;i<dw.length;i++){
-    const a=dw[i];if(a.dead)continue;
+    const a=dw[i];if(a.dead||a.merging)continue;
     for(let j=i+1;j<dw.length;j++){
-      const b=dw[j];if(b.dead)continue;
+      const b=dw[j];if(b.dead||b.merging)continue;
       const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
       const sumR=a.R+b.R;
       /* Mutual dwarf-planet gravity: nearby planets curve toward each other so they tend to whack! */
@@ -1160,10 +1255,25 @@ function updateDwarfCollisions(dt){
         if(dwarfSolid(a,wx,wy)&&dwarfSolid(b,wx,wy))ovPts.push([wx,wy]);
       }
       if(!ovPts.length)continue;
+      /* Slightly rare (~22%) chance per colliding pair for real planetary accretion merger! */
+      const canDrop=(!net||net.host);
+      if(!a.mergeRoll)a.mergeRoll=new Set();if(!b.mergeRoll)b.mergeRoll=new Set();
+      if(canDrop&&!a.mergeRoll.has(b.uid)&&Math.max(a.D,b.D)<140){
+        a.mergeRoll.add(b.uid);b.mergeRoll.add(a.uid);
+        if(R()<.22){
+          const mA=Math.pow(a.D,3)*cl(a.rem/Math.max(1,a.tot),.2,1),mB=Math.pow(b.D,3)*cl(b.rem/Math.max(1,b.tot),.2,1),mTot=mA+mB;
+          const xcm=(mA*a.x+mB*b.x)/mTot,ycm=cl((mA*a.y+mB*b.y)/mTot,32,H-32);
+          const vxcm=cl((mA*a.vx+mB*b.vx)/mTot,-75,-16),vycm=cl((mA*a.vy+mB*b.vy)/mTot,-18,18);
+          const mg={a,b,t:0,dur:.56,xcm,ycm,vxcm,vycm,ax0:a.x-xcm,ay0:a.y-ycm,bx0:b.x-xcm,by0:b.y-ycm,ang:Math.atan2(dy,dx),mA,mB,lavaT:.06};
+          a.merging=b.merging=mg;
+          pops.push({x:cl(xcm,52,W-52),y:cl(ycm-12,14,H-14),txt:'ACCRETION MERGER!',l:1.1,c:'#ff9c38'});
+          shake=Math.max(shake,.32);recOff++;noise(.32,.2,780);tone(98,42,.38,'sawtooth',.1);recOff--;
+          continue;
+        }
+      }
       let cx=0,cy=0;for(const p of ovPts){cx+=p[0];cy+=p[1]}cx/=ovPts.length;cy/=ovPts.length;
       const nx=dx/d,ny=dy/d,tx=-ny,ty=nx;
       const aMask0=new Uint8Array(a.mask),bMask0=new Uint8Array(b.mask);
-      const canDrop=(!net||net.host);
       let anyCut=0;
       for(const[h,other,oMask0,sgn]of[[a,b,bMask0,-1],[b,a,aMask0,1]]){
         if(h.dead)continue;
@@ -4125,6 +4235,7 @@ function draw(){
   for(const h of haz)if(h.type==='star'||h.type==='pulsar')drawSun(h);
   for(const h of haz)if(h.type==='neutron')drawNeutron(h);
   for(const h of haz)if(h.type==='dwarf'){g.drawImage(h.img,Math.round(h.x-h.img.width/2),Math.round(h.y-h.img.height/2));
+    if(h.meltT>0)drawDwarfMelt(h);
     if(h.vols)for(const v of h.vols)drawVolcano(h,v)}
   drawNebulas();
   for(const it of items){const I=ITEM[it.type],x=Math.round(it.x),y=Math.round(it.y+Math.sin(it.t*5)*2);
