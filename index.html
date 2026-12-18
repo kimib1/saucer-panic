@@ -133,7 +133,6 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
 .warp{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;color:var(--mute);font-size:clamp(17px,3.8cqmin,26px)}
 .wb{min-width:44px;min-height:44px;padding:0 8px;font:12px/1 "Press Start 2P",monospace;color:var(--ink);background:#0a0816;border:2px solid var(--edge);border-bottom-width:4px;cursor:pointer}
 .wb:hover{border-color:var(--green);color:var(--green)}
-.warp .wb[data-plv][aria-pressed=true]{border-color:var(--yellow);color:var(--yellow)}
 .blink{animation:bl 1.1s steps(2) infinite}
 @keyframes bl{50%{opacity:.45}}
 @container (max-width:470px){.ov .keys,.ov .intro{display:none}.ov .btn{padding:0 12px}}
@@ -187,7 +186,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
         <h2>READY, ZORP?</h2>
         <p class="intro">An asteroid storm is heading straight for your saucer. Dodge it, blast it, survive.</p>
         <div class="brow"><button class="btn blink" id="go">PRESS START</button><button class="btn alt" id="botBtn">VS BOT</button><button class="btn alt" id="duoBtn">2 PLAYERS</button><button class="btn alt" id="partyBtn">PARTY</button><button class="btn alt" id="custom">CUSTOM GAME</button><button class="btn alt" id="lb1">LEADERBOARD</button><button class="btn alt" id="passBtn">SPACE PASS</button></div>
-        <div class="warp">Warp to level <button class="wb" data-lv="5">5</button><button class="wb" data-lv="10">10</button><button class="wb" data-lv="15">15</button><button class="wb" data-lv="20">20</button><button class="wb" data-lv="25">25</button><button class="wb" data-lv="30">30</button><button class="wb" data-lv="35">35</button><button class="wb" data-lv="50">50</button><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
+        <div class="warp"><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
         <p class="keys"><span class="only-kb">Arrows/WASD fly · Space fire · Special button (E / Shift / Right-Click): tap for 1-Orb Attack, hold 1.4s at 5 orbs for SUPER! · P pause · N skip · M sound · F full screen. 2P: P1 arrows + / (Special: Shift or .), P2 WASD + T (Special: E)</span><span class="only-touch">Drag one finger to fly · second finger fires · third finger: tap for 1-Orb Attack, hold 1.4s at 5 orbs for SUPER!</span></p>
       </div>
       <div class="ov hide" id="ovPause">
@@ -228,7 +227,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
           <p class="keys">Party code</p><div class="pcode" id="pcode"></div>
           <ul class="plist" id="plist" aria-label="Players"></ul>
           <div class="pmodes" id="pmodes" role="group" aria-label="Game mode"></div><p class="keys" id="pmodeTxt" hidden></p>
-          <div class="warp" id="pwarp" hidden>Warp to level <button class="wb" data-plv="1" aria-pressed="true">1</button><button class="wb" data-plv="5" aria-pressed="false">5</button><button class="wb" data-plv="10" aria-pressed="false">10</button><button class="wb" data-plv="15" aria-pressed="false">15</button><button class="wb" data-plv="20" aria-pressed="false">20</button><button class="wb" data-plv="25" aria-pressed="false">25</button><button class="wb" data-plv="30" aria-pressed="false">30</button><button class="wb" data-plv="35" aria-pressed="false">35</button><button class="wb" data-plv="50" aria-pressed="false">50</button><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button></div>
+          <div class="warp" id="pwarp" hidden><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button></div>
           <p id="plast" hidden></p>
           <div class="brow"><button class="btn" id="pstart">START</button><button class="wb" id="pleave">LEAVE PARTY</button></div>
         </div>
@@ -246,7 +245,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
         <p class="pnote" id="pnote" hidden></p>
         <p class="pnote" id="passNote" hidden></p>
         <div class="brow"><button class="btn" id="again">PLAY AGAIN</button><button class="btn alt" id="lb2">LEADERBOARD</button><button class="btn alt" id="custom2">CUSTOM GAME</button><button class="btn alt" id="normal" hidden>NORMAL GAME</button><button class="btn alt" id="modes2" hidden>2P MODES</button><button class="btn alt" id="toTitle">TITLE SCREEN</button></div>
-        <div class="warp" id="overWarp">Warp to level <button class="wb" data-lv="5">5</button><button class="wb" data-lv="10">10</button><button class="wb" data-lv="15">15</button><button class="wb" data-lv="20">20</button><button class="wb" data-lv="25">25</button><button class="wb" data-lv="30">30</button><button class="wb" data-lv="35">35</button><button class="wb" data-lv="50">50</button><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
+        <div class="warp" id="overWarp"><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
       </div>
     </div>
     <div class="cpanel hide" id="ovCustom" role="dialog" aria-labelledby="ctitle">
@@ -264,7 +263,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
       <div class="btabs" id="bsec" role="tablist" aria-label="Players"><button class="wb tab" role="tab" data-s="solo" aria-selected="true">SOLO</button><button class="wb tab" role="tab" data-s="duo" aria-selected="false" tabindex="-1">2 PLAYERS</button></div>
       <div class="btabs sub" id="bsub" role="tablist" aria-label="Heat Rush"><button class="wb tab" role="tab" data-u="r" aria-selected="true">HEAT RUSH: RANDOM</button><button class="wb tab" role="tab" data-u="a" aria-selected="false" tabindex="-1">HEAT RUSH: ALWAYS</button></div>
       <table class="board"><thead><tr><th class="n">#</th><th>Pilot</th><th class="n">Score</th><th class="n">Level</th><th class="mod" hidden></th></tr></thead><tbody id="blist"></tbody></table>
-      <p class="bfoot">Normal mode only. Runs that start at level 1 with no warps, level skips or test keys can be posted. Solo and 2-player runs have their own sections, each split by the Heat Rush switch (Random or Always). One entry per account on each board: your best. Teams post with both names.</p>
+      <p class="bfoot">Normal mode only. Runs that start at level 1 with no level skips or test keys can be posted. Solo and 2-player runs have their own sections, each split by the Heat Rush switch (Random or Always). One entry per account on each board: your best. Teams post with both names.</p>
     </div>
   </div>
   <p class="foot"><b>How it works:</b> big rocks take three hits and split. Red-hot rocks arrive at level 3, small <b>stars</b> that can't be shot down at level 5, <b>dwarf planets</b> at level 10 (a red bracket warns where; about one in five carries up to four mini volcanoes that spray lava across the screen, and 1 to 4 hits knock each one out), <b>comets</b> at 15 (a blue arrow warns), <b>pulsars</b> at 20 (a dotted line comes before each blast) and <b>black holes</b> at 25. Power-ups recolour Zorp: red heart (extra life), blue shield (blocks one hit), yellow triple-shot, purple anti-gravity, orange rockets (exploding shots — careful: hitting stars or pulsars unleashes a dangerous solar flare!), mint cash (triple asteroid points) and pink buddies (three helper saucers). Hearts and power-up timers sit in the bottom-left corner. Every level hops to a new backdrop, and rarely, about one level in 33, a <b>Heat Rush</b> doubles the danger and the points. Special event levels happen at <b>random</b>: <b>Supervoid</b>, a short empty break among nebulas that heals you back to 3 hearts; <b>Asteroid Belt</b>, nothing but a flood of asteroids; and (only after level 50) <b>Supernova</b>, a boss battle against a supermassive black hole that pulls you in, then turns into a white hole and spits out rocks — shoot it while it's black. No Heat Rush happens during an event. <b>Custom game</b> has no levels and no high scores: pick the obstacles, difficulty, heat rushes, lives, which power-ups drop and how often, and twists such as Supernova, Aimbot, Infinity, Asteroid terrorism and Black-hole Zorp.</p>
@@ -351,16 +350,31 @@ function dwarf(D,seed,T){const r=mul(seed),Rd=D/2,S=D+2,cr=Array.from({length:8}
     let l=(-.55*nx-.6*ny+.58*nz)*.9+.12+.08*Math.sin(nx*7+ph+Math.sin(ny*5)*1.5)*Math.cos(ny*6-ph);
     for(const q of cr){const ex=dx-q.x,ey=dy-q.y,e2=ex*ex+ey*ey;if(e2<q.s*q.s)l+=(ex*.55+ey*.6)/q.s>.4?.1:-.22;else if(e2<(q.s+1.5)**2&&ex*.55+ey*.6<0)l+=.1}
     return T[cl(Math.floor((l+dith(i,j)*.3)*5),0,4)]})}
-/* Merged hybrid dwarf planet: smoothly marbles both parent worlds' palettes together with no dividing seam line */
-function mergedDwarf(D,seed,T1,T2,ang){const r=mul(seed),Rd=D/2,S=D+2,ca=Math.cos(ang),sa=Math.sin(ang),ph=r()*6,
+/* Exact spatial palette region lookup shared by mergedDwarf() and dwarfPalAt() — supports 2, 3, 4+ combined worlds! */
+function mergedPalIdx(nx,ny,n,ang,ph,jig=0){
+  const ca=Math.cos(ang),sa=Math.sin(ang),u=nx*ca+ny*sa,v=-nx*sa+ny*ca;
+  if(n<=2){
+    const sw=.26*Math.sin(v*5.5+ph)+.14*Math.cos(u*8-v*4+ph);
+    return(u+sw+jig)<0?0:1;
+  }
+  const th=Math.atan2(v+.24*Math.sin(u*5.5+ph),u+.24*Math.cos(v*5.5-ph));
+  const t=(((th+Math.PI)/TAU)+jig*.16+1)%1;
+  return Math.min(n-1,Math.floor(t*n));
+}
+function dwarfPalAt(h,wx,wy){
+  if(!h||!h.pals||h.pals.length<2)return(h&&h.pal)||DWT[0];
+  const Rd=h.R||1,nx=cl((wx-h.x)/Rd,-1,1),ny=cl((wy-h.y)/Rd,-1,1);
+  return h.pals[mergedPalIdx(nx,ny,h.pals.length,h.mergeAng||0,h.mergePh||0,0)]||h.pal||DWT[0];
+}
+/* Merged hybrid dwarf planet: smoothly marbles 2, 3, or 4+ parent worlds' palettes together with no dividing seam line */
+function mergedDwarf(D,seed,pals,ang){const r=mul(seed),ph=r()*6,Rd=D/2,S=D+2,list=Array.isArray(pals)&&pals.length>=2?pals:[DWT[0],DWT[1]],
   cr=Array.from({length:10},()=>({x:(r()*2-1)*Rd*.72,y:(r()*2-1)*Rd*.72,s:Rd*(.06+r()*.16)}));
   return paint(S,S,(i,j)=>{const dx=i+.5-S/2,dy=j+.5-S/2,d=Math.hypot(dx,dy);if(d>=Rd)return 0;if(d>Rd-1.3)return '#140c22';
     const nx=dx/Rd,ny=dy/Rd,nz=Math.sqrt(Math.max(0,1-nx*nx-ny*ny));
     let l=(-.55*nx-.6*ny+.58*nz)*.9+.12+.09*Math.sin(nx*7+ph+Math.sin(ny*5)*1.5)*Math.cos(ny*6-ph);
     for(const q of cr){const ex=dx-q.x,ey=dy-q.y,e2=ex*ex+ey*ey;if(e2<q.s*q.s)l+=(ex*.55+ey*.6)/q.s>.4?.1:-.22;else if(e2<(q.s+1.5)**2&&ex*.55+ey*.6<0)l+=.1}
-    const u=nx*ca+ny*sa,v=-nx*sa+ny*ca,swirl=.26*Math.sin(v*5.5+ph)+.14*Math.cos(u*8-v*4+ph);
     const idx=cl(Math.floor((l+dith(i,j)*.3)*5),0,4);
-    const T=(u+swirl+dith(i,j)*.14)<0?T1:T2;
+    const T=list[mergedPalIdx(nx,ny,list.length,ang,ph,dith(i,j)*.14)]||list[0];
     return T[idx]})}
 /* dwarf planet colours: tan, icy blue, grey, rust, moss, violet, gold */
 const DWT=[['#2a1a22','#5a3a3a','#9a6a52','#d4a37a','#f3dcc0'],['#1d2340','#3b4f7a','#7f9cc0','#c2d6ea','#fff1e8'],['#1e1c26','#3e3a48','#6e6878','#a8a2b0','#dcd6e0'],
@@ -975,19 +989,20 @@ function dwarfCheckBits(h,allowSpawn=true){
   let spawned=0;
   for(const s of merged.slice(0,4)){
     const wx=h.x-S/2+s.lx,wy=h.y-S/2+s.ly;
+    const bPal=dwarfPalAt(h,wx,wy);
     const dx=wx-h.x,dy=wy-h.y,d=Math.hypot(dx,dy)||1,nx=dx/d,ny=dy/d;
     if(canSpawn&&rocks.length<95){
       const side=Math.abs(ny)>.22?Math.sign(ny):(R()<.5?-1:1);
       const nr=newRock(0,wx,wy,h.vx+nx*rr(14,32)+rr(-8,8),side*rr(26,50)+rr(-8,8),false);
-      nr.dwPal=Math.max(0,DWT.indexOf(pal));nr.calveSrc=h;nr.calveT=.85;nr.calveShotInv=.35;
+      nr.dwPal=Math.max(0,DWT.indexOf(bPal));nr.calveSrc=h;nr.calveT=.85;nr.calveShotInv=.35;
       rocks.push(nr);spawned++;
     }
-    parts.push({ring:1,x:wx,y:wy,R:9,l:.16,m:.16,c:pal[3]});
-    for(let i=0;i<6;i++){const v=rr(16,48);parts.push({x:wx,y:wy,vx:h.vx+nx*v+rr(-16,16),vy:ny*v+rr(-16,16),l:rr(.28,.75),m:.75,c:pick([pal[1],pal[2],pal[3],pal[4]]),s:R()<.45?2:1})}
+    parts.push({ring:1,x:wx,y:wy,R:9,l:.16,m:.16,c:bPal[3]});
+    for(let i=0;i<6;i++){const v=rr(16,48);parts.push({x:wx,y:wy,vx:h.vx+nx*v+rr(-16,16),vy:ny*v+rr(-16,16),l:rr(.28,.75),m:.75,c:pick([bPal[1],bPal[2],bPal[3],bPal[4]]),s:R()<.45?2:1})}
   }
   for(const d0 of dust.slice(0,6)){
-    const wx=h.x-S/2+d0.lx,wy=h.y-S/2+d0.ly;
-    for(let i=0;i<2;i++)parts.push({x:wx,y:wy,vx:h.vx+rr(-24,24),vy:rr(-24,24),l:rr(.2,.5),m:.5,c:pick([pal[1],pal[2],pal[3]]),s:1});
+    const wx=h.x-S/2+d0.lx,wy=h.y-S/2+d0.ly,dPal=dwarfPalAt(h,wx,wy);
+    for(let i=0;i<2;i++)parts.push({x:wx,y:wy,vx:h.vx+rr(-24,24),vy:rr(-24,24),l:rr(.2,.5),m:.5,c:pick([dPal[1],dPal[2],dPal[3]]),s:1});
   }
   if(spawned){recOff++;noise(.1,.08,1500);recOff--}
   return spawned;
@@ -1011,7 +1026,7 @@ function dwarfCarveCircle(h,lx,ly,rad,allowSpawn=true){
 }
 function dwarfCarveGamma(h,bx0,by,halfH,sink,dt){
   if(!h.mask||h.dead)return;
-  const pal=h.pal||DWT[0],S=h.img.width,c=h.img.getContext('2d');
+  const S=h.img.width,c=h.img.getContext('2d');
   const maxX=sink?Math.min(W,sink.x):W;
   /* Compute beam vertical span at any world x (accounts for black-hole funneling if sink is active) */
   const beamSpan=wx=>{
@@ -1055,10 +1070,11 @@ function dwarfCarveGamma(h,bx0,by,halfH,sink,dt){
   }
   c.restore();
   if(carved>0){
+    const gPal=dwarfPalAt(h,spX,spY);
     const sparksN=Math.min(10,Math.ceil(carved/3));
     for(let i=0;i<sparksN;i++){
       const a=R()*TAU,v=rr(35,115);
-      parts.push({x:spX+rr(-4,4),y:spY+rr(-8,8),vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.22,.58),m:.58,c:i%2?pick(['#ff004d','#ffa300','#ffec27','#fff1e8']):pick([pal[1],pal[2],pal[3]]),s:R()<.5?2:1});
+      parts.push({x:spX+rr(-4,4),y:spY+rr(-8,8),vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.22,.58),m:.58,c:i%2?pick(['#ff004d','#ffa300','#ffec27','#fff1e8']):pick([gPal[1],gPal[2],gPal[3]]),s:R()<.5?2:1});
     }
     dwarfCheckBits(h,true);
     dwarfPruneVolcs(h);
@@ -1067,7 +1083,7 @@ function dwarfCarveGamma(h,bx0,by,halfH,sink,dt){
 }
 /* bits of rock in the planet's own colours break off, sustained gunfire in one spot calves a planet-colored asteroid,
    while lasers ('laser' mode) vaporize smooth scorched craters WITHOUT dropping asteroid chunks! */
-function dChip(h,x,y,big,mode){rec(['k',nidOf(h),x|0,y|0,big]);const pal=h.pal||DWT[0],dx=x-h.x,dy=y-h.y,d=Math.hypot(dx,dy)||1,nx=dx/d,ny=dy/d;
+function dChip(h,x,y,big,mode){rec(['k',nidOf(h),x|0,y|0,big]);const pal=dwarfPalAt(h,x,y),dx=x-h.x,dy=y-h.y,d=Math.hypot(dx,dy)||1,nx=dx/d,ny=dy/d;
   const isLaser=mode==='laser'||big>=5;
   const cnt=isLaser?14:2+big*2;
   for(let i=0;i<cnt;i++){const v=rr(isLaser?25:15,isLaser?80:45);parts.push({x,y,vx:h.vx+nx*v+rr(-22,22),vy:h.vy+ny*v+rr(-22,22),l:rr(.5,1.3),m:1.3,c:isLaser&&i%3===0?pick(['#ffec27','#ffa300','#fff1e8']):pick([pal[1],pal[2],pal[3]]),s:isLaser&&R()<.55||R()<.35?2:1})}
@@ -1222,12 +1238,16 @@ function finishDwarfMerge(mg){
   a.merging=b.merging=null;
   if(a.dead||b.dead)return;
   const palA=a.pal||DWT[0],palB=b.pal||DWT[1];
-  const newD=cl(Math.round(Math.cbrt(mA+mB))&~1,Math.min(144,Math.max(a.D,b.D)+10),144);
-  const seed=R()*1e9|0,dom=mA>=mB?palA:palB,sec=mA>=mB?palB:palA;
+  const rawPals=[...(a.pals||[palA]),...(b.pals||[palB])];
+  const pals=[];
+  for(const p0 of rawPals)if(p0&&!pals.includes(p0))pals.push(p0);
+  if(pals.length<2)pals.push(palB);
+  const newD=cl(Math.round(Math.cbrt(mA+mB))&~1,Math.min(148,Math.max(a.D,b.D)+8),148);
+  const seed=R()*1e9|0,dom=mA>=mB?palA:palB,sec=mA>=mB?palB:palA,mergePh=mul(seed)()*6;
   const ny=cl(ycm,Math.max(24,newD/2-12),Math.min(H-24,H-newD/2+12));
   const slowVx=cl(vxcm*.85,-32,-11);
-  const nh={type:'dwarf',uid:++hazUid,x:xcm,y:ny,vx:slowVx,vy:vycm*.7,R:newD/2,D:newD,seed,pal:dom,pal2:sec,
-    img:mergedDwarf(newD,seed,palA,palB,ang),vols:[],meltT:7.5,meltM:7.5,meltAng:ang,meltSpin:(spinDir||1)*2.4,merged:1,whackCd:2.0,popCd:2.0,lavaCd:.3};
+  const nh={type:'dwarf',uid:++hazUid,x:xcm,y:ny,vx:slowVx,vy:vycm*.7,R:newD/2,D:newD,seed,pal:dom,pal2:sec,pals,mergeAng:ang,mergePh,
+    img:mergedDwarf(newD,seed,pals,ang),vols:[],meltT:7.5,meltM:7.5,meltAng:ang,meltSpin:(spinDir||1)*2.4,merged:pals.length,whackCd:2.0,popCd:2.0,lavaCd:.3};
   initDwarfMask(nh);
   /* Carry over surviving volcanoes from both worlds (up to 4) + spark an impact-born volcano along the molten seam! */
   const carried=[...(a.vols||[]),...(b.vols||[])].filter(v=>!v.dead).slice(0,4);
@@ -1238,7 +1258,7 @@ function finishDwarfMerge(mg){
   }
   a.dead=1;b.dead=1;
   haz.push(nh);
-  /* Massive planetary coalescence burst: shockwave, molten lava->obsidian spray & dual-planet rocky ejecta! */
+  /* Massive planetary coalescence burst: shockwave, molten lava->obsidian spray & multi-planet rocky ejecta! */
   const canDrop=(!net||net.host),tx=-Math.sin(ang),ty=Math.cos(ang),nx=Math.cos(ang),ny2=Math.sin(ang);
   if(canDrop){
     for(let k=0;k<8&&magma.length<72;k++){
@@ -1246,16 +1266,17 @@ function finishDwarfMerge(mg){
       magma.push({x:xcm+tx*side*(newD*.22)+rr(-4,4),y:ny+ty*side*(newD*.22)+rr(-4,4),vx:slowVx*.4+tx*tSp+nx*nSp,vy:vycm*.4+ty*tSp+ny2*nSp,
         R:rr(2.3,3.6),life:rr(4.8,6.8),src:nh,age:0,obs:1,cool:0,coolT:rr(.6,.98),ang:R()*TAU,spin:rr(-7,7)});
     }
-    const pIdxA=Math.max(0,DWT.indexOf(palA)),pIdxB=Math.max(0,DWT.indexOf(palB));
-    for(let k=0;k<5&&rocks.length<95;k++){
+    const pIdxs=pals.map(p0=>Math.max(0,DWT.indexOf(p0)));
+    for(let k=0;k<Math.max(5,pals.length*2)&&rocks.length<95;k++){
       const a0=R()*TAU,sp=rr(42,96),ex=xcm+Math.cos(a0)*(newD*.44),ey=ny+Math.sin(a0)*(newD*.44);
       const nr=newRock(0,ex,ey,slowVx*.5+Math.cos(a0)*sp,vycm*.5+Math.sin(a0)*sp,R()<.35);
-      nr.dwPal=k%2?pIdxA:pIdxB;nr.calveSrc=nh;nr.calveT=.75;nr.calveShotInv=.22;rocks.push(nr);
+      nr.dwPal=pIdxs[k%pIdxs.length];nr.calveSrc=nh;nr.calveT=.75;nr.calveShotInv=.22;rocks.push(nr);
     }
   }
+  const burstCols=['#fff1e8','#ffec27','#ffa300','#ff3b1a',...pals.map(p0=>p0[2])];
   parts.push({ring:1,x:xcm,y:ny,R:newD*.85,l:.45,m:.45,c:'#ffa300'},{ring:1,x:xcm,y:ny,R:newD*.55,l:.3,m:.3,c:'#fff1e8'});
-  for(let k=0;k<28;k++){const a0=R()*TAU,v=rr(32,115);parts.push({x:xcm+rr(-6,6),y:ny+rr(-6,6),vx:Math.cos(a0)*v,vy:Math.sin(a0)*v,l:rr(.28,.85),m:.85,c:pick(['#fff1e8','#ffec27','#ffa300','#ff3b1a',palA[2],palB[2]]),s:R()<.45?2:1})}
-  pops.push({x:cl(xcm,52,W-52),y:cl(ny-16,14,H-14),txt:'PLANETS MERGED!',l:1.5,c:'#ffec27'});
+  for(let k=0;k<28;k++){const a0=R()*TAU,v=rr(32,115);parts.push({x:xcm+rr(-6,6),y:ny+rr(-6,6),vx:Math.cos(a0)*v,vy:Math.sin(a0)*v,l:rr(.28,.85),m:.85,c:pick(burstCols),s:R()<.45?2:1})}
+  pops.push({x:cl(xcm,54,W-54),y:cl(ny-16,14,H-14),txt:pals.length>=3?`${pals.length}-WORLD MERGER!`:'PLANETS MERGED!',l:1.5,c:'#ffec27'});
   shake=Math.max(shake,.56);flash=Math.max(flash,.22);flashCol='255,163,40';
   recOff++;explosion(.85);tone(92,34,.45,'sawtooth',.12);recOff--;
 }
@@ -1400,7 +1421,7 @@ function updateDwarfCollisions(dt){
       /* Slightly rare (~22%) chance per colliding pair for real planetary accretion merger! */
       const canDrop=(!net||net.host);
       if(!a.mergeRoll)a.mergeRoll=new Set();if(!b.mergeRoll)b.mergeRoll=new Set();
-      if(canDrop&&!a.mergeRoll.has(b.uid)&&Math.max(a.D,b.D)<140){
+      if(canDrop&&!a.mergeRoll.has(b.uid)&&(Math.max(a.D,b.D)<146||((a.pals?a.pals.length:1)+(b.pals?b.pals.length:1)<=4))){
         a.mergeRoll.add(b.uid);b.mergeRoll.add(a.uid);
         if(R()<.22){
           const mA=Math.pow(a.D,3)*cl(a.rem/Math.max(1,a.tot),.2,1),mB=Math.pow(b.D,3)*cl(b.rem/Math.max(1,b.tot),.2,1),mTot=mA+mB;
@@ -1420,7 +1441,7 @@ function updateDwarfCollisions(dt){
       let anyCut=0;
       for(const[h,other,oMask0,sgn]of[[a,b,bMask0,-1],[b,a,aMask0,1]]){
         if(h.dead)continue;
-        const S=h.img.width,c=h.img.getContext('2d'),pal=h.pal||DWT[0],palIdx=Math.max(0,DWT.indexOf(pal));
+        const S=h.img.width,c=h.img.getContext('2d');
         const pad=10,bx0=Math.max(0,Math.floor((xMin-pad-(h.x-S/2))/2)),bx1=Math.min(h.mw-1,Math.ceil((xMax+pad-(h.x-S/2))/2));
         const by0=Math.max(0,Math.floor((yMin-pad-(h.y-S/2))/2)),by1=Math.min(h.mh-1,Math.ceil((yMax+pad-(h.y-S/2))/2));
         const cutCells=[];
@@ -1443,11 +1464,12 @@ function updateDwarfCollisions(dt){
         }
         /* Paint rough dark fractured crust along the newly exposed broken edge */
         c.globalCompositeOperation='source-atop';
-        for(const[mx,my]of cutCells){
+        for(const[mx,my,wx,wy]of cutCells){
+          const cPal=dwarfPalAt(h,wx,wy);
           for(const[ox,oy]of[[-1,0],[1,0],[0,-1],[0,1]]){
             const nx2=mx+ox,ny2=my+oy;
             if(nx2>=0&&ny2>=0&&nx2<h.mw&&ny2<h.mh&&h.mask[ny2*h.mw+nx2]){
-              c.fillStyle=(nx2+ny2)%2?pal[0]:pal[1];c.fillRect(nx2*2,ny2*2,2,2);
+              c.fillStyle=(nx2+ny2)%2?cPal[0]:cPal[1];c.fillRect(nx2*2,ny2*2,2,2);
             }
           }
         }
@@ -1457,19 +1479,20 @@ function updateDwarfCollisions(dt){
           const nRocks=cl(Math.ceil(cutCells.length/10),3,6);
           for(let k=0;k<nRocks&&rocks.length<95;k++){
             const pt=cutCells[(R()*cutCells.length)|0],side=k%2?1:-1;
+            const pPal=dwarfPalAt(h,pt[2],pt[3]);
             const tSp=rr(34,82)*side,nSp=rr(12,38)*sgn;
             const nr=newRock(0,pt[2]+tx*side*3+nx*sgn*3,pt[3]+ty*side*3+ny*sgn*3,(a.vx+b.vx)*.45+tx*tSp+nx*nSp,(a.vy+b.vy)*.45+ty*tSp+ny*nSp,false);
-            nr.dwPal=palIdx;nr.calveSrc=h;nr.calveSrc2=other;nr.calveT=.75;nr.calveShotInv=.22;
+            nr.dwPal=Math.max(0,DWT.indexOf(pPal));nr.calveSrc=h;nr.calveSrc2=other;nr.calveT=.75;nr.calveShotInv=.22;
             rocks.push(nr);
           }
           h.colCd=.14;
         }
-        /* Release a shower of mini rock fragments in this planet's exact colors! */
+        /* Release a shower of mini rock fragments in this region's exact colors! */
         const nDebris=cl(Math.ceil(cutCells.length*.85),12,24);
         for(let k=0;k<nDebris;k++){
-          const pt=cutCells[(R()*cutCells.length)|0],side=R()<.5?1:-1;
+          const pt=cutCells[(R()*cutCells.length)|0],side=R()<.5?1:-1,dPal=dwarfPalAt(h,pt[2],pt[3]);
           const tSp=rr(22,105)*side,nSp=rr(8,52)*sgn;
-          parts.push({x:pt[2]+rr(-2,2),y:pt[3]+rr(-2,2),vx:(a.vx+b.vx)*.4+tx*tSp+nx*nSp+rr(-14,14),vy:(a.vy+b.vy)*.4+ty*tSp+ny*nSp+rr(-14,14),l:rr(.45,1.25),m:1.25,c:pick([pal[1],pal[2],pal[3],pal[4]]),s:R()<.25?3:R()<.6?2:1});
+          parts.push({x:pt[2]+rr(-2,2),y:pt[3]+rr(-2,2),vx:(a.vx+b.vx)*.4+tx*tSp+nx*nSp+rr(-14,14),vy:(a.vy+b.vy)*.4+ty*tSp+ny*nSp+rr(-14,14),l:rr(.45,1.25),m:1.25,c:pick([dPal[1],dPal[2],dPal[3],dPal[4]]),s:R()<.25?3:R()<.6?2:1});
         }
         dwarfCheckBits(h,true);
         dwarfPruneVolcs(h);
@@ -3169,7 +3192,7 @@ function updatePlaceables(dt,live){
             if(dwarfHitCircle(h,sx,sy,12)){
               pl.chipCd=.32;
               dChip(h,sx,sy,2);
-              const palIdx=Math.max(0,DWT.indexOf(h.pal||DWT[0]));
+              const palIdx=Math.max(0,DWT.indexOf(dwarfPalAt(h,sx,sy)));
               const pref=pl.orbiters.length>=6?2:pl.orbiters.length>=3?1:0;
               addOrbiter(palIdx,null,pref);
               placeArcs.push({x1:pl.x,y1:pl.y,x2:sx,y2:sy,c:'#ffec27',c2:'#ffa300',t:.16,m:.16,w:1.4,jag:0});
@@ -3850,7 +3873,7 @@ function dwarfRicochet(s,h,wdt,forceBounce){
   const hx=s.x,hy=s.y;
   for(let k=0;k<4;k++){s.x+=nx*1.5;s.y+=ny*1.5;if(!dwarfSolid(h,s.x,s.y))break}
   s.rico=(s.rico||0)+1;s.ricoSrc=h;s.ricoCd=.06;s.life=Math.min(s.life||0,2.2);
-  const pal=h.pal||DWT[0];
+  const pal=dwarfPalAt(h,hx,hy);
   ricochetFx(hx,hy,s.vx,s.vy,nx,ny,s.bnc?'#38f0d8':pal[3]);
   for(let i=0;i<3;i++)parts.push({x:hx,y:hy,vx:h.vx+nx*rr(15,45)+rr(-15,15),vy:ny*rr(15,45)+rr(-15,15),l:rr(.2,.5),m:.5,c:pick([pal[1],pal[2],pal[3]]),s:1});
   return true;
@@ -3895,7 +3918,7 @@ function dwarfHitRock(r,h,isAlly){
       r.x+=nx*2;r.y+=ny*2;
       if(!dwarfHitCircle(h,r.x,r.y,r.R*.7))break;
     }
-    const pal=h.pal||DWT[0];
+    const pal=dwarfPalAt(h,r.x,r.y);
     for(let i=0;i<5;i++)parts.push({x:r.x-nx*r.R*.6,y:r.y-ny*r.R*.6,vx:nx*rr(14,42)+tx*rr(-26,26),vy:ny*rr(14,42)+ty*rr(-26,26),l:rr(.14,.3),m:.3,c:pick([pal[2],pal[3],'#e8c09a','#fff1e8']),s:1});
     recOff++;tone(rr(140,210),rr(70,105),.07,'triangle',.055);recOff--;
   }
@@ -4928,7 +4951,6 @@ for(const ev of['pointerup','pointercancel','lostpointercapture'])scr.addEventLi
 scr.addEventListener('pointerleave',e=>{INTRO.setPtr(false);if(e.pointerType==='mouse'){ptr=null;ptrFire=false;ptrSpec=false}});
 addEventListener('pointerup',e=>{INTRO.setPtr(false);if(e.pointerType==='mouse'){if(e.button===0)ptrFire=false;else if(e.button===2)ptrSpec=false;else{ptrFire=false;ptrSpec=false}}});
 $('go').addEventListener('click',()=>begin('normal',1));$('botBtn').addEventListener('click',()=>duoOpen(true));$('duoBtn').addEventListener('click',()=>duoOpen(false));$('again').addEventListener('click',()=>begin(mode,1,vs));$('resume').addEventListener('click',togglePause);
-for(const b of document.querySelectorAll('.wb[data-lv]'))b.addEventListener('click',()=>begin(mode==='duo'&&st==='over'?'duo':'normal',+b.dataset.lv));
 for(const b of document.querySelectorAll('.hb'))b.addEventListener('click',()=>{forceHeat=!forceHeat;
   for(const x of document.querySelectorAll('.hb')){x.textContent='HEAT RUSH: '+(forceHeat?'ALWAYS':'RANDOM');x.setAttribute('aria-pressed',String(forceHeat))}
   if(net&&net.host){net.room.presence({hr:forceHeat?1:0}).catch(()=>{});lobbyRender()}});
@@ -4997,7 +5019,7 @@ const pmsg=t=>{$('pmsg').textContent=t};
 function lbAfterRun(){const sc=lastRun.score,note=$('pnote'),B=LB.b[lastRun.board];$('post').hidden=true;note.hidden=true;pmsg('');
   const say=t=>{note.textContent=t;note.hidden=false;return false};
   if(cust()||sc<=0)return false;
-  if(!ranked)return say("Warps, level skips or test keys were used, so this run can't go on the leaderboard.");
+  if(!ranked)return say("Level skips or test keys were used, so this run can't go on the leaderboard.");
   if(!LB.db)return say('Sign in to Claude to post your score to the world leaderboard.');
   if(LB.write===false||!LB.me)return say("This page only lets invited players post scores. You can still view the leaderboard.");
   if(B.best&&B.best.score>=sc)return say(`Your best on the ${BOARDS[lastRun.board]} board is ${pad(B.best.score)}. Beat it to post again.`);
@@ -6468,29 +6490,27 @@ function hostPeers(ch){if(!net||!net.host)return;const ps=ch.peers,me=ps.find(p=
 function lobbyUpdate(ps){const gs=ps.filter(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&p.presence.r==='g').sort((a,b)=>net.seen.get(a.peer)-net.seen.get(b.peer));
   const lob=[[net.me||'',net.nick,myShip(0),mySuper(0),myEx(0)],...gs.slice(0,3).map(p=>[p.peer,nick8(p.presence.n)||'ZORP',String(p.presence.sk||'saucer').slice(0,12),String(p.presence.su||'nova').slice(0,8),String(p.presence.ex||'laser').slice(0,8)])],w=Math.max(0,gs.length-3),k=JSON.stringify([lob,w]);
   if(k!==net.lobK){net.lobK=k;net.lob=lob;net.watch=w;net.room.presence({ro:lob,wn:w}).catch(()=>{})}lobbyRender()}
-const PWARPS=[1,5,10,15,20,25,30,35,50];
 function lobbyRender(){if(!net)return;$('pcode').textContent=net.code;const ro=net.host?net.lob:net.ro,ul=$('plist');ul.textContent='';
   ro.forEach(([pe,nm],i)=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('small');li.style.setProperty('--c',PCOL[i]);
     a.textContent=`P${i+1} ${nm}`;b.textContent=[i===0?'host':'',pe&&pe===net.me?'you':''].filter(Boolean).join(' · ');li.append(a,b);ul.append(li)});
   const w=net.host?net.watch:net.wn;if(w){const li=document.createElement('li');li.textContent=`+${w} watching (4 players max)`;ul.append(li)}
   const pm=$('pmodes');pm.hidden=!net.host;if(net.host){if(!pm.children.length)vsButtons(pm,net.vs,v=>{net.vs=v;net.room.presence({vs:VSL.indexOf(v)}).catch(()=>{});lobbyRender()},true);
     for(const b of pm.children)b.setAttribute('aria-pressed',String((b.dataset.v||null)===(net.vs||null)))}
-  const lv=PWARPS.includes(net.lv|0)?(net.lv|0):1,hr=net.host?forceHeat:!!net.hr;
+  const hr=net.host?forceHeat:!!net.hr;
   const pw=$('pwarp');pw.hidden=!(net.host&&!net.vs);
-  if(net.host)for(const b of pw.querySelectorAll('.wb[data-plv]'))b.setAttribute('aria-pressed',String(+b.dataset.plv===lv));
   const md=VSDESC.find(d=>d[0]===(net.vs||null)),need=net.vs==='guard'?4:net.vs?2:1;$('pmodeTxt').hidden=false;
-  const warpNote=!net.vs?(lv>1?` · Warp: Level ${lv}`:'')+(hr?' · Heat Rush: Always':''):'';
-  $('pmodeTxt').textContent=`Mode: ${md[1]}. ${md[2]}${warpNote}`+(ro.length<need?` (needs ${need} players)`:'');
+  const hrNote=!net.vs&&hr?' · Heat Rush: Always':'';
+  $('pmodeTxt').textContent=`Mode: ${md[1]}. ${md[2]}${hrNote}`+(ro.length<need?` (needs ${need} players)`:'');
   $('pstart').hidden=!net.host;$('plast').hidden=!net.last;if(net.last)$('plast').textContent=net.last[2]||`Last game: team score ${pad(net.last[0])} · level ${net.last[1]}`;
   pstat(net.host?(ro.length<need?(net.vs==='guard'?'Bodyguard needs 4 players (or try VS BOT on the main menu).':'Friends pick PARTY › JOIN A GAME and type this code. Press START when everyone is in.'):'Everyone in? Press START.')
     :net.ro.length&&net.mySlot<0?"The party is full. You'll watch the next game.":'Waiting for the host to start…')}
 function partyStart(){if(!net||!net.host||net.phase!=='lobby')return;
   if(net.vs==='guard'&&net.lob.length<4){pstat('Bodyguard requires 4 players! Wait for 4 players or try VS BOT from the main menu.');return}
   net.roster=net.lob.map(r=>[...r]);if(!net.roster[0][0])net.roster[0][0]=net.me||'';
-  net.phase='game';fitScreen();NETQ=[];netIn=[];const v=net.roster.length>1?net.vs:null,lv=v?1:(PWARPS.includes(net.lv|0)?(net.lv|0):1);
-  net.room.presence({ph:'game',ro:net.roster,last:null,vs:VSL.indexOf(v),lv,hr:forceHeat?1:0,aw:W,ah:H}).catch(()=>{});begin('party',lv,v)}
+  net.phase='game';fitScreen();NETQ=[];netIn=[];const v=net.roster.length>1?net.vs:null;
+  net.room.presence({ph:'game',ro:net.roster,last:null,vs:VSL.indexOf(v),hr:forceHeat?1:0,aw:W,ah:H}).catch(()=>{});begin('party',1,v)}
 function partyOver(){const sc=Math.floor(score),xr=addXP(vs?2000:sc);net.last=[sc,level,vsEnd?vsEnd.txt:''];vs=null;net.phase='lobby';net.lobK='';fitScreen();musicStop();mode='normal';reset();setHeat(false,true);st='party';
-  net.room.presence({ph:'lobby',s:null,last:net.last,lv:net.lv||1,hr:forceHeat?1:0}).catch(()=>{});lobbyUpdate(net.room.peers());if(xr.got.length)pstat(xr.txt);pview('Lobby');show('ovParty');$('pstart').focus({preventScroll:true})}
+  net.room.presence({ph:'lobby',s:null,last:net.last,hr:forceHeat?1:0}).catch(()=>{});lobbyUpdate(net.room.peers());if(xr.got.length)pstat(xr.txt);pview('Lobby');show('ovParty');$('pstart').focus({preventScroll:true})}
 function hostTick(now){if(net.phase!=='game'||now-net.sent<33)return;net.sent=now;net.room.presence({s:buildSnap()}).catch(()=>{})}
 function buildSnap(){NETQ=NETQ.filter(e=>clk-e[1]<.4&&clk>=e[1]);
   const r2=v=>Math.round(v*100)/100,ki=o=>o?KIND.indexOf(o.kind):-1,r=[],sh=[],it=[];
@@ -6545,11 +6565,11 @@ function guestPeers(ch){if(!net||net.host)return;const ps=ch.peers,me=ps.find(p=
   if(!h){if(net.hostPeer)partyEnd('The host closed the party.');return}
   net.hostPeer=h.peer;const q=h.presence||{};
   net.ro=Array.isArray(q.ro)?q.ro.slice(0,4).map(r=>[String(r&&r[0]||''),nick8(r&&r[1])||'ZORP']):[];net.wn=q.wn|0;
-  net.mySlot=net.ro.findIndex(r=>r[0]&&r[0]===net.me);if(!net.playing){net.vs=VSL[q.vs|0]||null;net.lv=PWARPS.includes(q.lv|0)?(q.lv|0):1;net.hr=q.hr?1:0}
+  net.mySlot=net.ro.findIndex(r=>r[0]&&r[0]===net.me);if(!net.playing){net.vs=VSL[q.vs|0]||null;net.hr=q.hr?1:0}
   if(q.ph==='game'){if(q.aw>0&&q.ah>0){net.aw=cl(q.aw|0,180,900);net.ah=cl(q.ah|0,160,640)}if(!net.playing)guestStart();if(q.s)applySnap(q.s)}
   else{if(net.playing)guestStop(q.last);else if(net.phase==='wait'){net.phase='lobby';pview('Lobby')}
     if(!net.playing&&Array.isArray(q.last))net.last=[q.last[0]|0,q.last[1]|0,String(q.last[2]||'').slice(0,90)];lobbyRender()}}
-function guestStart(){Object.assign(net,{playing:true,phase:'game',lastFx:-1,lastQ:0,ep:0,hz:new Map()});fitScreen();mode='party';reset(net.vs?1:(net.lv||1));st='play';ptr=null;show(null);audioInit();musicStart()}
+function guestStart(){Object.assign(net,{playing:true,phase:'game',lastFx:-1,lastQ:0,ep:0,hz:new Map()});fitScreen();mode='party';reset(1);st='play';ptr=null;show(null);audioInit();musicStart()}
 function guestStop(last){const xr=addXP(vs?2000:Array.isArray(last)?last[0]|0:0);net.playing=false;net.phase='lobby';net.aw=0;net.ah=0;vs=null;fitScreen();setTimeout(()=>{if(xr.got.length)pstat(xr.txt)},0);net.last=Array.isArray(last)?[last[0]|0,last[1]|0,String(last[2]||'').slice(0,90)]:null;musicStop();mode='normal';reset();setHeat(false,true);st='party';ptr=null;pview('Lobby');show('ovParty')}
 /* rebuild the host's game from its snapshot; everything in it is untrusted data, so each value is clamped */
 function applySnap(s){if(!s||typeof s!=='object'||!(s.q>net.lastQ))return;net.lastQ=s.q;
@@ -6651,7 +6671,6 @@ $('partyBtn').addEventListener('click',partyOpen);$('pback').addEventListener('c
 $('pjoinV').addEventListener('click',()=>{myNick();pview('Join');pstat('');$('pcodeIn').focus()});$('pback2').addEventListener('click',()=>{pview('Home');pstat('')});
 $('pjoinF').addEventListener('submit',e=>{e.preventDefault();partyJoin()});$('pnameF').addEventListener('submit',e=>e.preventDefault());
 $('pstart').addEventListener('click',partyStart);$('passBtn').addEventListener('click',passOpen);$('passBack').addEventListener('click',passClose);$('pleave').addEventListener('click',()=>partyEnd(''));
-for(const b of document.querySelectorAll('#pwarp .wb[data-plv]'))b.addEventListener('click',()=>{if(!net||!net.host)return;const lv=+b.dataset.plv;if(!PWARPS.includes(lv))return;net.lv=lv;net.room.presence({lv}).catch(()=>{});lobbyRender()});
 
 /* ---------- boot ---------- */
 const root=document.documentElement.style;
