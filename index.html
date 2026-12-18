@@ -3255,23 +3255,45 @@ function smash(r,type){r.dead=1;smashFx(r.x,r.y,r.R,type)}
 function smashFx(x,y,Rr,type){rec(['m',x|0,y|0,Rr|0,type]);recOff++;const cols=type==='hole'?['#83769c','#c45a8a','#fff1e8','#7e2553']:type==='beam'?['#fff1e8','#7fd0ff','#29adff']:type==='star'?['#ffec27','#ffa300','#ff7a1a']:['#e8c09a','#ab7a5c','#5f574f','#fff1e8'];
   for(let i=0;i<5+Rr*1.5;i++){const a=R()*TAU,v=rr(15,50);parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:rr(.2,.5),m:.5,c:pick(cols),s:R()<.3?2:1})}
   if(type==='hole')tone(150,40,.3,'sine',.14);else noise(.15,.1,1600);recOff--}
-/* When a medium or large asteroid hits a dwarf planet, split it into smaller rocks that rebound and fly off the surface! */
-function splitOffDwarf(r,h){
-  if(r.size<=0||r.comet||r.wall||r.ball||rocks.length>=110)return;
+/* When a medium or large asteroid hits a dwarf planet:
+   35% chance to break & split into smaller rocks flying off; 65% chance to bounce off intact!
+   Already-mini asteroids (size 0) just smash on impact. */
+function dwarfHitRock(r,h,isAlly){
+  if(isAlly)dChip(h,r.x,r.y,3);
+  if(r.size<=0||r.comet||r.wall||r.ball){
+    if(isAlly){boom(r.x,r.y,r.R,false);r.dead=1}else smash(r,'dwarf');
+    return;
+  }
   const[nx,ny]=dwarfNormal(h,r.x,r.y),tx=-ny,ty=nx;
   const rvx=r.vx-h.vx,rvy=r.vy-h.vy,vn=rvx*nx+rvy*ny;
-  const bounce=vn<0?-1.55*vn:Math.max(32,Math.hypot(rvx,rvy)*.6);
+  const bounce=vn<0?-1.65*vn:Math.max(32,Math.hypot(rvx,rvy)*.6);
   let bvx=h.vx+rvx+bounce*nx,bvy=h.vy+rvy+bounce*ny;
   const outV=(bvx-h.vx)*nx+(bvy-h.vy)*ny;
   if(outV<38){bvx+=(38-outV)*nx;bvy+=(38-outV)*ny}
-  for(const sg of[-1,1]){
-    if(rocks.length>=110)break;
-    const tSp=rr(26,54)*sg,nSp=rr(14,34);
-    const nr=newRock(r.size-1,r.x+nx*4+tx*sg*3,r.y+ny*4+ty*sg*3,bvx+tx*tSp+nx*nSp,bvy+ty*tSp+ny*nSp,r.hot);
-    nr.lane=r.lane;nr.spin=rr(-9,9);nr.calveSrc=h;nr.calveT=.28;
-    if(r.dwPal!=null)nr.dwPal=r.dwPal;
-    if(r.ally){nr.ally=1;nr.owner=r.owner}
-    rocks.push(nr);
+  if(R()<.35&&rocks.length<110){
+    /* 35%: break and split into 2 smaller asteroids flying off the surface */
+    if(isAlly){boom(r.x,r.y,r.R,false);r.dead=1}else smash(r,'dwarf');
+    for(const sg of[-1,1]){
+      if(rocks.length>=110)break;
+      const tSp=rr(26,54)*sg,nSp=rr(14,34);
+      const nr=newRock(r.size-1,r.x+nx*4+tx*sg*3,r.y+ny*4+ty*sg*3,bvx+tx*tSp+nx*nSp,bvy+ty*tSp+ny*nSp,r.hot);
+      nr.lane=r.lane;nr.spin=rr(-9,9);nr.calveSrc=h;nr.calveT=.28;
+      if(r.dwPal!=null)nr.dwPal=r.dwPal;
+      if(isAlly){nr.ally=1;nr.owner=r.owner}
+      rocks.push(nr);
+    }
+  }else{
+    /* 65%: bounce cleanly off the dwarf planet intact! */
+    r.vx=bvx;r.vy=bvy;
+    r.spin=cl((r.spin||0)+rr(-4.5,4.5),-10,10);
+    r.calveSrc=h;r.calveT=.22;
+    for(let step=0;step<8;step++){
+      r.x+=nx*2;r.y+=ny*2;
+      if(!dwarfHitCircle(h,r.x,r.y,r.R*.7))break;
+    }
+    const pal=h.pal||DWT[0];
+    for(let i=0;i<5;i++)parts.push({x:r.x-nx*r.R*.6,y:r.y-ny*r.R*.6,vx:nx*rr(14,42)+tx*rr(-26,26),vy:ny*rr(14,42)+ty*rr(-26,26),l:rr(.14,.3),m:.3,c:pick([pal[2],pal[3],'#e8c09a','#fff1e8']),s:1});
+    recOff++;tone(rr(140,210),rr(70,105),.07,'triangle',.055);recOff--;
   }
 }
 function dropType(){let pool=[['shield',2],['tri',2],['anti',1.4],['rocket',1.4],['cash',1.4],['buddy',1.1],['robot',.6],['rico',1.6]];if(PS.some(p=>!p.dead&&p.lives<5))pool.push(['heart',1.2]);
@@ -3661,7 +3683,7 @@ function update(dt){
       for(const h of haz){if(h.dead)continue;
         if(isStar(h)&&!h.rocheHost&&Math.hypot(h.x-r.x,h.y-r.y)<h.R+r.R){destroySun(h,true);r.dead=1;break}
         if(h.vols&&h.vols.length)for(const v of[...h.vols]){const[vx,vy]=volTip(h,v,2);if(Math.hypot(vx-r.x,vy-r.y)<r.R+6)hitVolcano(h,v,4,true)}
-        if(!r.dead&&h.type==='dwarf'&&!(r.calveSrc===h&&r.calveT>0)&&dwarfHitCircle(h,r.x,r.y,r.R)){dChip(h,r.x,r.y,3);boom(r.x,r.y,r.R,false);r.dead=1;splitOffDwarf(r,h);break}}
+        if(!r.dead&&h.type==='dwarf'&&!(r.calveSrc===h&&r.calveT>0)&&dwarfHitCircle(h,r.x,r.y,r.R)){dwarfHitRock(r,h,true);break}}
       if(!r.dead&&boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade'&&Math.hypot(boss.x-r.x,boss.y-r.y)<boss.R+r.R){bossHurt(12,r.x,r.y,true);boom(r.x,r.y,r.R,true);r.dead=1}
       P=PS[0]}
     if(r.comet&&!r.swTail&&R()<timeScale)for(let i=0;i<3;i++)parts.push({x:r.x+rr(-2,2),y:r.y+rr(-2,2),vx:r.vx*.05+rr(-6,6),vy:r.vy*.05+rr(-6,6),l:rr(.35,.6),m:.6,c:pick(['#fff1e8','#7fd0ff','#29adff','#1d6fb0']),s:R()<.4?2:1,nod:1});
@@ -3775,7 +3797,7 @@ function update(dt){
   for(const h of haz){if(h.dead)continue;
     if(!h.rocheHost){const rn=rocks.length;for(let ri=0;ri<rn;ri++){const r=rocks[ri];if(wallMode()||r.dead||r.ally||((r.calveSrc===h||r.calveSrc2===h)&&r.calveT>0))continue;
       const hitR=h.type==='dwarf'?dwarfHitCircle(h,r.x,r.y,r.R*.7):Math.hypot(r.x-h.x,r.y-h.y)<(r.swOrb&&isStar(h)?h.R*.72:h.R+r.R*.7);
-      if(hitR){smash(r,(h.type==='pulsar'||h.type==='neutron')?'beam':h.type);if(h.type==='dwarf')splitOffDwarf(r,h)}}}
+      if(hitR){if(h.type==='dwarf')dwarfHitRock(r,h,false);else smash(r,(h.type==='pulsar'||h.type==='neutron')?'beam':h.type)}}}
     if(h.vols&&h.vols.length)for(const s of shots){if(s.dead)continue;for(const v of h.vols){if(s.ricoSrc===v&&s.ricoCd>0)continue;const[vx,vy]=volTip(h,v,3);if(Math.hypot(s.x-vx,s.y-vy)<7.5){P=s.o||PS[0];if(s.am){s.dead=1;hitVolcano(h,v,3,true);antimatterBurst(s.x,s.y,s.o,0)}else if(s.rk){s.dead=1;rocketBlast(s.x,s.y,!!s.sup,!!s.swm)}else{if(!(s.bnc&&circleRicochet(s,v,vx,vy,7.5,0,wdt,'#38f0d8',true)))s.dead=1;hitVolcano(h,v,s.wg?2:1,!!s.sup)}P=PS[0];break}}}
     if(!h.rocheHost)for(const s of shots){if(h.dead)break;if(s.dead||(s.ricoSrc===h&&s.ricoCd>0))continue;
       const hitS=h.type==='dwarf'?dwarfHitCircle(h,s.x,s.y,s.rk||s.am?2.5:1.5):Math.hypot(s.x-h.x,s.y-h.y)<h.R+1;
