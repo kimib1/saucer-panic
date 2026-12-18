@@ -1992,7 +1992,7 @@ function drawSolarTail(r){const t=r.swTail;if(!t)return;
   g.restore()}
 function spawnHole(){const m=spdM('holes')*(ponr?1.35:1),x=W+40;
   /* Varied black hole sizes (small cool-red R=8 up to massive searing blue-white R=15; mergers grow up to R=22!) */
-  const q=ponr?R()*.65+.35:R(),sz=q<.26?[8,.72,.92,68]:q<.6?[10,1.0,1.12,82]:q<.84?[12,1.32,1.30,96]:[15,1.75,1.50,112];
+  const q=ponr?R()*.65+.35:R(),sz=q<.26?[8,.72,.85,62]:q<.6?[10,1.0,1.04,75]:q<.84?[12,1.32,1.20,88]:[15,1.75,1.38,102];
   const[rad,mass,gMul,F]=sz;
   let y=rr(Math.max(30,rad+18),H-Math.max(30,rad+18)),vx=-rr(12,20)*m,vy=rr(-3,3)*m;
   /* natural binary BH encounter chance: enter on a parallel offset grazing pass so real gravity curves them into orbit */
@@ -2010,15 +2010,15 @@ function bend(s,x,y,K,F,dt){const dx=x-s.x,dy=y-s.y,d2=dx*dx+dy*dy;if(d2>F*F)ret
 function gravity(h,dt,live){
   const gm=(h.gMul||1)*(ponr?1.35:1);
   const pull=(o,k)=>{const dx=h.x-o.x,dy=h.y-o.y,d=Math.hypot(dx,dy);if(d>h.F||d<.5)return 0;const a=k*gm*(1-d/h.F)/(d+10);o.vx+=dx/d*a*dt;o.vy+=dy/d*a*dt;return d};
-  for(const r of rocks)if(!r.dead)pull(r,5800);
-  for(const m of magma)if(!m.dead){const d=pull(m,6000);if(d&&d<h.R+m.R*.5)m.dead=1}
-  for(const f of flares)if(!f.dead){const d=pull(f,6000);if(d&&d<h.R+f.R*.5)f.dead=1}
-  for(const s of shots)if(!s.dead)bend(s,h.x,h.y,1.15e6*gm,Math.round(160*Math.sqrt(gm)),dt);
-  for(const p of parts){if(p.ring||p.ng)continue;const d=pull(p,3600);if(d&&d<h.R-1)p.dead=1}
-  for(const o of haz){if(o===h||o.dead||!isStar(o)||o.rocheHost)continue;const d=pull(o,4800);if(d&&d<h.R+o.R*.5)eat(h,o)}
+  for(const r of rocks)if(!r.dead)pull(r,4600);
+  for(const m of magma)if(!m.dead){const d=pull(m,4800);if(d&&d<h.R+m.R*.5)m.dead=1}
+  for(const f of flares)if(!f.dead){const d=pull(f,4800);if(d&&d<h.R+f.R*.5)f.dead=1}
+  for(const s of shots)if(!s.dead)bend(s,h.x,h.y,9.2e5*gm,Math.round(148*Math.sqrt(gm)),dt);
+  for(const p of parts){if(p.ring||p.ng)continue;const d=pull(p,2900);if(d&&d<h.R-1)p.dead=1}
+  for(const o of haz){if(o===h||o.dead||!isStar(o)||o.rocheHost)continue;const d=pull(o,3800);if(d&&d<h.R+o.R*.5)eat(h,o)}
   if(!h.rocheHost){
-    for(const it of items){const dx=h.x-it.x,dy=h.y-it.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=66*gm*(1-d/h.F)**.65;it.x+=dx/d*v*dt;it.y+=dy/d*v*dt;if(d<h.R)it.dead=1}}
-    if(live)eachP(()=>{const dx=h.x-P.x,dy=h.y-P.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=82*gm*(1-d/h.F)**.65;P.x=cl(P.x+dx/d*v*dt,12,W-12);P.y=tw('inf')?P.y+dy/d*v*dt:cl(P.y+dy/d*v*dt,9,H-8)}})
+    for(const it of items){const dx=h.x-it.x,dy=h.y-it.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=52*gm*(1-d/h.F)**.7;it.x+=dx/d*v*dt;it.y+=dy/d*v*dt;if(d<h.R)it.dead=1}}
+    if(live)eachP(()=>{const dx=h.x-P.x,dy=h.y-P.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const v=64*gm*(1-d/h.F)**.72;P.x=cl(P.x+dx/d*v*dt,12,W-12);P.y=tw('inf')?P.y+dy/d*v*dt:cl(P.y+dy/d*v*dt,9,H-8)}})
   }}
 function neutronGravity(h,dt){
   /* Tiny hyper-dense neutron stars pack huge mass into R=4.5: bend close bullets & pull nearby debris! */
@@ -2085,7 +2085,7 @@ function traceLaserBeam(p){
   const bSk=bOn?(boss.phase==='white'?-1.2e6:boss.phase==='warn'?0:1.6e6):0;
   let hit=null,bent=0;
   for(let i=0;i<maxSteps;i++){
-    for(const h of holes){const gm=h.gMul||1;if(bend(st,h.x,h.y,1.35e6*gm,Math.round(168*Math.sqrt(gm)),stepDt))bent=1}
+    for(const h of holes){const gm=h.gMul||1;if(bend(st,h.x,h.y,1.15e6*gm,Math.round(156*Math.sqrt(gm)),stepDt))bent=1}
     if(bSk&&bend(st,boss.x,boss.y,bSk,190,stepDt))bent=1;
     const sp=Math.hypot(st.vx,st.vy)||260;
     if(sp>340){st.vx=st.vx/sp*340;st.vy=st.vy/sp*340}
@@ -4090,7 +4090,7 @@ function tracePulsarBeams(h){
     let hit=null,bent=0;
     for(let i=0;i<maxSteps;i++){
       if(hasGrav){
-        for(const bh of holes){const gm=bh.gMul||1;if(bend(st,bh.x,bh.y,1.35e6*gm,Math.round(168*Math.sqrt(gm)),stepDt))bent=1}
+        for(const bh of holes){const gm=bh.gMul||1;if(bend(st,bh.x,bh.y,1.15e6*gm,Math.round(156*Math.sqrt(gm)),stepDt))bent=1}
         if(bSk&&bend(st,boss.x,boss.y,bSk,190,stepDt))bent=1;
         for(const p of z6)if(bend(st,p.x,p.y,1.4e6,150,stepDt))bent=1;
         const sp=Math.hypot(st.vx,st.vy)||260;
@@ -6612,7 +6612,7 @@ function guestFrame(dt){clk+=dt;if(ponr)ponrT+=dt;const k=(1+Math.min(level,15)*
     sh.x=cl(sh.x+sh.vx*dt,12,W-12);sh.y=cl(sh.y+sh.vy*dt,9,H-8);if(vs==='storm'){const t=laneTop(net.mySlot);sh.y=cl(sh.y,t+9,t+laneH()-8)}if(vs==='duel'||vs==='tennis'||vs==='guard'){const f=faceOf(me);sh.x=f>0?Math.min(sh.x,W/2-12):Math.max(sh.x,W/2+12)}if(vs==='tag'||vs==='ctf')tagPush(sh);
     if(vs==='wall'){if(HIW.ev.hole>0)for(const o of PS){if(o===me||o.dead||o.left)continue;const dx=o.x-sh.x,dy=o.y-sh.y,d=Math.hypot(dx,dy);if(d<56&&d>2){const v=26*(1-d/56);sh.x+=dx/d*v*dt;sh.y+=dy/d*v*dt}}
       const[x0,x1,y0,y1]=wallBox();sh.x=cl(sh.x,Math.min(W/2,x0+12),Math.max(W/2,x1-12));sh.y=cl(sh.y,Math.min(H/2,y0+9),Math.max(H/2,y1-8))}
-    for(const h of haz)if(h.type==='hole'){const dx=h.x-sh.x,dy=h.y-sh.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const gm=cl((h.R||10)/10*.95+.17,.85,2.2)*(ponr?1.35:1),v=82*gm*(1-d/h.F)**.65;sh.x=cl(sh.x+dx/d*v*dt,12,W-12);sh.y=cl(sh.y+dy/d*v*dt,9,H-8)}}
+    for(const h of haz)if(h.type==='hole'){const dx=h.x-sh.x,dy=h.y-sh.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const gm=cl((h.R||10)/10*.88+.16,.8,2.0)*(ponr?1.35:1),v=64*gm*(1-d/h.F)**.72;sh.x=cl(sh.x+dx/d*v*dt,12,W-12);sh.y=cl(sh.y+dy/d*v*dt,9,H-8)}}
     if(boss&&(boss.phase==='pull'||boss.phase==='idle')){const str=boss.phase==='pull'?44+5.5*boss.k:11,dx=boss.x-sh.x,dy=boss.y-sh.y,d=Math.hypot(dx,dy)||1,v=str*cl(1.25-d/W,.35,1);
       sh.x=cl(sh.x+dx/d*v*dt,12,W-12);sh.y=cl(sh.y+dy/d*v*dt,9,H-8)}
     me.x=sh.x;me.y=sh.y}
