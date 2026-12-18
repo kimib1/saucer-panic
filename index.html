@@ -1125,6 +1125,7 @@ function updateDwarfCollisions(dt){
     if(h.colCd>0)h.colCd=Math.max(0,h.colCd-dt);
     if(h.whackCd>0)h.whackCd=Math.max(0,h.whackCd-dt);
     if(h.popCd>0)h.popCd=Math.max(0,h.popCd-dt);
+    if(h.lavaCd>0)h.lavaCd=Math.max(0,h.lavaCd-dt);
   }
   if(dw.length<2)return;
   const solidAt=(h,m0,wx,wy)=>{
@@ -1162,7 +1163,7 @@ function updateDwarfCollisions(dt){
       let cx=0,cy=0;for(const p of ovPts){cx+=p[0];cy+=p[1]}cx/=ovPts.length;cy/=ovPts.length;
       const nx=dx/d,ny=dy/d,tx=-ny,ty=nx;
       const aMask0=new Uint8Array(a.mask),bMask0=new Uint8Array(b.mask);
-      const canDrop=(!net||net.role!=='guest');
+      const canDrop=(!net||net.host);
       let anyCut=0;
       for(const[h,other,oMask0,sgn]of[[a,b,bMask0,-1],[b,a,aMask0,1]]){
         if(h.dead)continue;
@@ -1222,12 +1223,23 @@ function updateDwarfCollisions(dt){
         if(h.rem<=h.tot*.14&&!h.dead)vaporizeDwarf(h,true);
       }
       if(anyCut>0){
+        /* High-energy impact melts rock into damaging lava droplets that rapidly quench into obsidian in space! */
+        if(canDrop&&!(a.lavaCd>0&&b.lavaCd>0)&&magma.length<72){
+          const nLava=cl(Math.ceil(anyCut/6),5,10);
+          for(let k=0;k<nLava&&magma.length<72;k++){
+            const pt=ovPts[(R()*ovPts.length)|0],side=k%2?1:-1;
+            const tSp=rr(46,118)*side,nSp=rr(-40,40);
+            magma.push({x:pt[0]+tx*side*3,y:pt[1]+ty*side*3,vx:(a.vx+b.vx)*.35+tx*tSp+nx*nSp,vy:(a.vy+b.vy)*.35+ty*tSp+ny*nSp,
+              R:rr(2.2,3.4),life:rr(4.8,6.6),src:a,src2:b,age:0,obs:1,cool:0,coolT:rr(.55,.95),ang:R()*TAU,spin:rr(-7,7)});
+          }
+          a.lavaCd=b.lavaCd=.24;
+        }
         /* Punchy rocky recoil so colliding dwarf planets visibly whack and rebound apart */
         const imp=cl(14+anyCut*.28,14,28);
         if(!a.dead){a.vx=Math.min(-14,a.vx-nx*imp*.65);a.vy=cl(a.vy-ny*imp,-26,26);a.x-=nx*2;a.y-=ny*2;a.whackCd=1.8}
         if(!b.dead){b.vx=Math.min(-14,b.vx+nx*imp*.65);b.vy=cl(b.vy+ny*imp,-26,26);b.x+=nx*2;b.y+=ny*2;b.whackCd=1.8}
         parts.push({ring:1,x:cx,y:cy,R:cl(16+Math.sqrt(anyCut)*2.4,18,42),l:.28,m:.28,c:'#fff1e8'});
-        for(let k=0;k<10;k++){const ang=R()*TAU,v=rr(28,92);parts.push({x:cx,y:cy,vx:Math.cos(ang)*v,vy:Math.sin(ang)*v,l:rr(.18,.44),m:.44,c:pick(['#fff1e8','#ffec27','#ffa300']),s:R()<.45?2:1})}
+        for(let k=0;k<12;k++){const ang=R()*TAU,v=rr(28,96);parts.push({x:cx,y:cy,vx:Math.cos(ang)*v,vy:Math.sin(ang)*v,l:rr(.18,.44),m:.44,c:pick(['#fff1e8','#ffec27','#ffa300','#ff3b1a']),s:R()<.45?2:1})}
         if(!(a.popCd>0)&&!(b.popCd>0)){a.popCd=b.popCd=1.6;pops.push({x:cl(cx,44,W-44),y:cl(cy-10,12,H-12),txt:'PLANET WHACK!',l:1.1,c:'#ffec27'})}
         shake=Math.max(shake,.36);
         recOff++;noise(.28,.22,920);tone(112,40,.3,'sawtooth',.095);recOff--;
@@ -1303,6 +1315,33 @@ function drawLava(h,v){if(!v.mode)return;const[bx,by]=volTip(h,v,6),back=Math.co
   g.globalAlpha=.9;g.fillStyle='#ffa300';g.beginPath();g.arc(bx,by,r0,0,TAU);g.fill();
   g.fillStyle='#ffec27';g.beginPath();g.arc(bx,by,r0*.5,0,TAU);g.fill();g.restore()}
 function drawMagma(m){const x=Math.round(m.x),y=Math.round(m.y),r=Math.max(2,Math.round(m.R));
+  if(m.obs&&m.cool>=.22){
+    const c=cl(m.cool,0,1),ang=m.ang||0,pts=[];
+    /* Jagged 6-vertex volcanic glass shard outline */
+    for(let i=0;i<6;i++){const a=ang+i*TAU/6,rad=r*(i%2?.82:1.18);pts.push([x+Math.cos(a)*rad,y+Math.sin(a)*rad])}
+    if(c<1){
+      const hot=1-cl((c-.22)/.78,0,1);
+      g.save();g.globalAlpha=.24*hot;g.fillStyle='#ff3b1a';g.beginPath();g.arc(x,y,r+2.2*hot,0,TAU);g.fill();g.restore();
+    }
+    /* Dark obsidian shell + faceted volcanic glass shading */
+    g.fillStyle=c<1?'#220b1e':'#090612';
+    g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<6;i++)g.lineTo(pts[i][0],pts[i][1]);g.closePath();g.fill();
+    g.fillStyle=c<1?'#3d1828':'#1c1333';
+    g.beginPath();g.arc(x,y,r*.78,0,TAU);g.fill();
+    if(c<1){
+      /* Glowing cooling magma core & veins shrinking as obsidian crust hardens */
+      const hot=1-cl((c-.22)/.78,0,1);
+      g.fillStyle=hot>.5?'#ff3b1a':'#b82018';g.beginPath();g.arc(x,y,Math.max(.9,r*.65*hot),0,TAU);g.fill();
+      if(hot>.3){g.fillStyle=hot>.65?'#ffec27':'#ffa300';g.fillRect(x-1,y-1,hot>.65?2:1,hot>.65?2:1)}
+    }else{
+      /* Crisp glossy purple-indigo bevel + bright glassy specular glint on solid obsidian */
+      g.strokeStyle='#6a4db8';g.lineWidth=.8;
+      g.beginPath();g.moveTo(pts[0][0],pts[0][1]);g.lineTo(pts[1][0],pts[1][1]);g.lineTo(pts[2][0],pts[2][1]);g.stroke();
+      g.fillStyle='#3c276b';g.fillRect(x-1,y-1,2,2);
+      g.fillStyle='#e8dcff';g.fillRect(x-1,y-1,1,1);
+    }
+    return;
+  }
   /* 3D-lit glowing molten magma ball */
   g.save();g.globalAlpha=.26;g.fillStyle='#ff3b1a';g.beginPath();g.arc(x,y,r+2.4,0,TAU);g.fill();g.restore();
   g.fillStyle='#7e1020';g.beginPath();g.arc(x,y,r+.7,0,TAU);g.fill();
@@ -3513,16 +3552,36 @@ function update(dt){
     if(tw('inf')){if(r.y<-r.R-6&&r.vy<0)r.y+=H+2*r.R+12;else if(r.y>H+r.R+6&&r.vy>0)r.y-=H+2*r.R+12}
     const pad=r.swOrb?95:50;if(r.x<-pad||r.x>W+pad||r.y<-pad||r.y>H+pad)r.dead=1}
   updateSolarComets(wdt,live);
-  /* volcano magma balls: rapid fiery projectiles that can be dodged, shot down, or disintegrate on dwarf planets */
+  /* volcano magma balls & dwarf-collision lava bits (which rapidly quench into volcanic obsidian glass!) */
   for(const m of magma){if(m.dead)continue;m.x+=m.vx*wdt;m.y+=m.vy*wdt;m.life-=wdt;m.age=(m.age||0)+wdt;
-    if(R()<.65*timeScale)parts.push({x:m.x+rr(-1,1),y:m.y+rr(-1,1),vx:-m.vx*.12+rr(-8,8),vy:-m.vy*.12+rr(-8,8),l:rr(.14,.28),m:.28,c:pick(['#ffec27','#ffa300','#ff3b1a','#7e1020']),s:R()<.35?2:1});
+    if(m.obs){
+      m.ang=(m.ang||0)+(m.spin||4)*wdt;
+      if(m.cool<1){
+        const prev=m.cool;
+        m.cool=Math.min(1,m.cool+wdt/(m.coolT||.72));
+        if(prev<1&&m.cool>=1){
+          for(let i=0;i<5;i++)parts.push({x:m.x+rr(-2,2),y:m.y+rr(-2,2),vx:m.vx*.2+rr(-20,20),vy:m.vy*.2+rr(-20,20),l:rr(.18,.34),m:.34,c:pick(['#83769c','#5f574f','#c8b6ff']),s:1});
+        }
+      }
+    }
+    const isObs=!!(m.obs&&m.cool>=1);
+    if(!m.obs||m.cool<.7){
+      if(R()<.65*timeScale)parts.push({x:m.x+rr(-1,1),y:m.y+rr(-1,1),vx:-m.vx*.12+rr(-8,8),vy:-m.vy*.12+rr(-8,8),l:rr(.14,.28),m:.28,c:pick(['#ffec27','#ffa300','#ff3b1a','#7e1020']),s:R()<.35?2:1});
+    }else if(!isObs){
+      if(R()<.4*timeScale)parts.push({x:m.x+rr(-1,1),y:m.y+rr(-1,1),vx:-m.vx*.1+rr(-8,8),vy:-m.vy*.1+rr(-8,8),l:rr(.14,.26),m:.26,c:pick(['#ff3b1a','#5f574f','#34235c']),s:1});
+    }else if(R()<.14*timeScale){
+      parts.push({x:m.x+rr(-1,1),y:m.y+rr(-1,1),vx:-m.vx*.08+rr(-6,6),vy:-m.vy*.08+rr(-6,6),l:rr(.12,.22),m:.22,c:pick(['#6a4db8','#c8b6ff']),s:1});
+    }
     if(m.life<=0||m.x<-20||m.x>W+20||m.y<-20||m.y>H+20){m.dead=1;continue}
-    for(const h of haz){if(h.dead||h.type!=='dwarf')continue;if(h===m.src&&m.age<.08)continue;
+    for(const h of haz){if(h.dead||h.type!=='dwarf')continue;if((h===m.src||h===m.src2)&&m.age<(m.obs?.2:.08))continue;
       if(dwarfHitCircle(h,m.x,m.y,m.R*.5)){m.dead=1;
-        for(let i=0;i<5;i++)parts.push({x:m.x,y:m.y,vx:rr(-42,42),vy:rr(-42,42),l:rr(.14,.3),m:.3,c:pick(['#fff1e8','#ffec27','#ffa300','#ff3b1a']),s:R()<.45?2:1});
+        if(isObs){dChip(h,m.x,m.y,1);for(let i=0;i<6;i++)parts.push({x:m.x,y:m.y,vx:rr(-48,48),vy:rr(-48,48),l:rr(.16,.34),m:.34,c:pick(['#1c1333','#3c276b','#6a4db8','#e8dcff']),s:R()<.4?2:1})}
+        else{for(let i=0;i<5;i++)parts.push({x:m.x,y:m.y,vx:rr(-42,42),vy:rr(-42,42),l:rr(.14,.3),m:.3,c:pick(['#fff1e8','#ffec27','#ffa300','#ff3b1a']),s:R()<.45?2:1})}
         break}}
     if(m.dead)continue;
-    if(live&&!wallMode())eachP(()=>{if(!m.dead&&P.inv<=0&&hitP(m.x,m.y,m.R*.95)){m.dead=1;sparks(m.x,m.y);playerHit()}})}
+    if(live&&!wallMode())eachP(()=>{if(!m.dead&&P.inv<=0&&hitP(m.x,m.y,m.R*.95)){m.dead=1;
+      if(isObs)for(let i=0;i<6;i++)parts.push({x:m.x,y:m.y,vx:rr(-46,46),vy:rr(-46,46),l:rr(.16,.32),m:.32,c:pick(['#1c1333','#6a4db8','#e8dcff']),s:R()<.4?2:1});
+      else sparks(m.x,m.y);playerHit()}})}
   /* solar flares: unshootable blazing coronal waves unleashed when rockets hit a star or pulsar — must dodge! */
   for(const f of flares){if(f.dead)continue;f.x+=f.vx*wdt;f.y+=f.vy*wdt;f.life-=wdt;
     if(R()<.75*timeScale)parts.push({x:f.x+rr(-2,2),y:f.y+rr(-2,2),vx:-f.vx*.15+rr(-10,10),vy:-f.vy*.15+rr(-10,10),l:rr(.16,.32),m:.32,c:pick(f.pul?['#fff1e8','#7fd0ff','#29adff','#a35bff']:['#fff1e8','#ffec27','#ffa300','#ff3b1a']),s:R()<.45?2:1});
@@ -3572,7 +3631,13 @@ function update(dt){
           if(wasRico&&live&&!vs){addScore(50*hm(),P,!!s.sup);if(ricoPopT<=0){ricoPopT=1.2;pops.push({x:cl(r.x,28,W-28),y:Math.max(12,r.y-10),txt:'RICOCHET! +'+50*hm(),l:.9,c:'#ffec27'})}}
         }else sfx.tink()}}
     for(const m of magma){if(m.dead||s.dead)continue;
-      if(Math.hypot(s.x-m.x,s.y-m.y)<m.R+(s.rk||s.am?3:2)){s.dead=1;m.dead=1;if(s.am)antimatterBurst(s.x,s.y,s.o,0);else if(s.rk)rocketBlast(s.x,s.y,!!s.sup,!!s.swm);else{sparks(m.x,m.y);sfx.tink()}}}
+      if(Math.hypot(s.x-m.x,s.y-m.y)<m.R+(s.rk||s.am?3:2)){s.dead=1;m.dead=1;
+        if(s.am)antimatterBurst(s.x,s.y,s.o,0);else if(s.rk)rocketBlast(s.x,s.y,!!s.sup,!!s.swm);
+        else if(m.obs&&m.cool>=1){
+          for(let i=0;i<7;i++)parts.push({x:m.x,y:m.y,vx:rr(-55,55),vy:rr(-55,55),l:rr(.18,.38),m:.38,c:pick(['#1c1333','#3c276b','#6a4db8','#e8dcff']),s:R()<.4?2:1});
+          tone(1950,920,.065,'triangle',.055);
+          if(live&&!vs)addScore(40*hm(),P,!!s.sup);
+        }else{sparks(m.x,m.y);sfx.tink()}}}
     if(boss&&!s.dead&&boss.phase!=='star'&&!(s.ricoSrc===boss&&s.ricoCd>0)&&Math.hypot(s.x-boss.x,s.y-boss.y)<boss.R+2){
       if(boss.phase==='white'&&!s.rk&&!s.am&&circleRicochet(s,boss,boss.x,boss.y,boss.R+2,0,wdt,'#7fd0ff',true)){}
       else{s.dead=1;if(boss.phase==='white'||boss.phase==='form'||boss.phase==='die'||boss.phase==='fade'){sparks(s.x,s.y);sfx.tink()}else{bossHurt(s.rk?4:s.am||s.wg?2:1,s.x,s.y,!!s.sup);if(s.am)antimatterBurst(s.x,s.y,s.o,0)}}}
@@ -5681,7 +5746,7 @@ function buildSnap(){NETQ=NETQ.filter(e=>clk-e[1]<.4&&clk>=e[1]);
   if(vs==='wall')s.hw=[HIW.shrink*1000|0,(HIW.ev.speed>0?1:0)|(HIW.ev.hole>0?2:0)|(HIW.ev.gold>0?4:0)|(HIW.ev.dpush>0?8:0),HIW.warn?[HIW.warn.dir,HIW.warn.gap|0]:0];
   if(vs==='guard')s.gd=[GD.deaths[0],GD.deaths[1],GD.coins.map(c=>[c.x|0,c.y|0])];
   if(PS.some(p=>p.beam>0||p.chg>.14||p.sup||(p.orbs||0)>0))s.su=PS.map(p=>[p.beam*100|0,p.beamM*100|0,p.chg*100|0,SUPKEYS.indexOf(p.sup),p.supT*100|0,p.supM*100|0,Math.round((p.orbs||0)*20)]);
-  if(magma.length)s.mg=magma.slice(0,36).flatMap(m=>[m.x|0,m.y|0,Math.round(m.R*10)]);
+  if(magma.length)s.mg=magma.slice(0,36).flatMap(m=>[m.x|0,m.y|0,Math.round(cl(m.R,1.5,6)*10)+(m.obs?100+Math.round(cl(m.cool||0,0,1)*10)*100:0)]);
   if(flares.length)s.fl=flares.slice(0,25).flatMap(f=>[f.x|0,f.y|0,f.pul?1:0,f.gid&255,f.idx]);
   if(timeScale<.99)s.ts=timeScale*1000|0;
   if(tdT>0)s.td=Number.isFinite(tdT)?(tdT*10|0):300;
@@ -5749,7 +5814,7 @@ function applySnap(s){if(!s||typeof s!=='object'||!(s.q>net.lastQ))return;net.la
     rocks.push({x:+r[i]||0,y:+r[i+1]||0,a:(f+.5)/12*TAU,size,v,comet:kind===2,hot:kind===1,hit:hit?1:0,R:SZ[size].R,vx:0,vy:0})}
   shots=[];const sh=Array.isArray(s.s)?s.s:[];for(let i=0;i+2<sh.length;i+=3){const c=num(sh[i+2],0,255)|0,sty=c>>4,a=(c&15)/16*TAU;
     shots.push({x:+sh[i]||0,y:+sh[i+1]||0,vx:Math.cos(a),vy:Math.sin(a),rk:sty===4,bd:sty===5,t:sty===6,bnc:sty===9,rico:sty===10?1:0,tlas:sty===8?2:sty===7?1:0,o:{id:sty<4?sty:0}})}
-  magma=[];const mg=Array.isArray(s.mg)?s.mg:[];for(let i=0;i+2<mg.length;i+=3)magma.push({x:+mg[i]||0,y:+mg[i+1]||0,R:num(mg[i+2],15,60,30)/10,vx:0,vy:0});
+  magma=[];const mg=Array.isArray(s.mg)?s.mg:[];for(let i=0;i+2<mg.length;i+=3){const v=mg[i+2]|0,obs=v>=100?1:0,cool=obs?cl(((v/100|0)-1)/10,0,1):0;magma.push({x:+mg[i]||0,y:+mg[i+1]||0,R:num(v%100,15,60,30)/10,vx:0,vy:0,obs,cool,ang:(i*1.7+clk*4)%TAU})}
   flares=[];const fl=Array.isArray(s.fl)?s.fl:[];for(let i=0;i+4<fl.length;i+=5)flares.push({x:+fl[i]||0,y:+fl[i+1]||0,R:4.0,pul:fl[i+2]?1:0,gid:fl[i+3]|0,idx:fl[i+4]|0,vx:0,vy:0});
   const seen=new Set();haz=[];for(const e of Array.isArray(s.h)?s.h:[]){if(!Array.isArray(e))continue;const ty=e[0],id=e[1]|0;let h=net.hz.get(id);
     if(ty===0){if(!h||h.type!=='dwarf'){const D=num(e[4],8,200,40)&~1,pal=DWT[e[6]]||DWT[0];h={type:'dwarf',nid:id,R:D/2,D,pal,img:dwarf(D,e[5]|0,pal),vols:[]};initDwarfMask(h);net.hz.set(id,h)}
