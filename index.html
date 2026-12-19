@@ -6747,7 +6747,6 @@ function updateDrawMenuEvent(dt){
         drawMenuShip(ev.who,ev.x,ev.y+Math.sin(ev.t*4)*.6,ev.dir,1,0,1,1,1,0);
         if(ev.t>=.45&&!ev.planted){
           ev.planted=1;
-          if(plantedFlags.length>=3)plantedFlags.shift();
           const pf={lat:ev.lat,lon0:ev.lon,t0:clk,who:ev.who,ph:R()*TAU};
           plantedFlags.push(pf);ev.flagRef=pf;
           mSpark(ev.sx,ev.sy,10,[ev.who?'#ffa300':'#00e436','#ffec27','#fff1e8'],12,38,.5);
