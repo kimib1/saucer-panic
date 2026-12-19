@@ -621,12 +621,26 @@ const sfx={shoot:()=>tone(1400,380,.07,'square',.05),tink:()=>tone(1800,900,.05,
   over:()=>[392,330,262,196].forEach((f,i)=>tone(f,f*.97,.22,'triangle',.18,i*.2))};
 const mtof=m=>440*2**((m-69)/12),ROOT=[45,43,41,43],BASS=[0,0,12,0,0,12,0,7],
   ARP=[[0,3,7,12,7,3,0,3],[0,4,7,12,7,4,0,4],[0,4,7,12,7,4,0,4],[0,4,7,11,14,11,7,4]];
-let mStep=0,mNext=0,mTimer=0;
-function musicTick(){if(!ac)return;recOff++;if(mNext<ac.currentTime)mNext=ac.currentTime+.03;
-  while(mNext<ac.currentTime+.15){const bar=(mStep>>3)&3,i=mStep&7,d=mNext-ac.currentTime;
-    const vd=evt==='void'||forceVoid;if(!vd)tone(mtof(ROOT[bar]+BASS[i]),0,.17,'triangle',.16,d);
-    if(vd||i%2===0||mStep&32)tone(mtof(ROOT[bar]+24+ARP[bar][i]),0,vd?.2:.09,vd?'triangle':'square',vd?.05:.028,d);
-    mNext+=.18;mStep++}recOff--}
+let mStep=0,mTimer=0,mLastT=0,mRem=0,mRate=1;
+function musicTargetRate(){
+  if(st==='play'&&!vs&&!isLab()&&tdT>0){
+    const ts=cl(timeScale,.015,1);
+    return .12+.88*Math.pow(ts,.8);
+  }
+  return 1;
+}
+function musicTick(){if(!ac)return;recOff++;
+  const now=ac.currentTime,dt=mLastT?cl(now-mLastT,0,.12):0;mLastT=now;
+  const tgt=musicTargetRate();
+  if(dt>0)mRate+=(tgt-mRate)*(1-Math.exp(-dt*10));else mRate=tgt;
+  if(tgt===1&&Math.abs(1-mRate)<.004)mRate=1;
+  mRem-=dt*mRate;if(mRem<-.02)mRem=0;
+  const la=.08*mRate;
+  while(mRem<la){const bar=(mStep>>3)&3,i=mStep&7,d=Math.max(.005,mRem/mRate);
+    const vd=evt==='void'||forceVoid,pMul=mRate<.999?Math.pow(mRate,.38):1,dMul=mRate<.999?Math.min(5.2,1/mRate):1;
+    if(!vd)tone(mtof(ROOT[bar]+BASS[i])*pMul,0,.17*dMul,'triangle',.16,d);
+    if(vd||i%2===0||mStep&32)tone(mtof(ROOT[bar]+24+ARP[bar][i])*pMul,0,(vd?.2:.09)*dMul,vd?'triangle':'square',vd?.05:.028,d);
+    mRem+=.18;mStep++}recOff--}
 /* ---------- menu music: an original slow, deep piece in D minor (organ chords over a sub-bass, a lonely melody, lots of reverb) ---------- */
 /* main menu music: the deep organ piece with the supervoid arpeggio woven in (set MENU_TUNE to 'void' to hear the supervoid music alone) */
 const MENU_TUNE='organ';let forceVoid=false;
@@ -655,8 +669,8 @@ function menuMusic(on){if(MENU_TUNE==='void'){if(on===mmOn||!ac)return;mmOn=on;f
   if(on){g2.linearRampToValueAtTime(.9,t+2.5);mmNext=t+.1;mmStep=0;clearInterval(mmTimer);mmTimer=setInterval(mmTick,100);mmTick()}
   else{g2.linearRampToValueAtTime(0,t+1.2);clearInterval(mmTimer);mmTimer=0}}
 addEventListener('pointerdown',()=>audioInit(),true);addEventListener('keydown',()=>audioInit(),true);
-function musicStart(){musicStop();if(ac){mNext=ac.currentTime+.05;mTimer=setInterval(musicTick,40)}}
-function musicStop(){clearInterval(mTimer);mTimer=0;ligoStopAll()}
+function musicStart(){musicStop();if(ac){mLastT=ac.currentTime;mRate=musicTargetRate();mRem=.05*mRate;mTimer=setInterval(musicTick,40)}}
+function musicStop(){clearInterval(mTimer);mTimer=0;mLastT=0;ligoStopAll()}
 
 /* ---------- game state ---------- */
 /* ---------- custom game options ---------- */
