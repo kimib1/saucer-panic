@@ -6509,11 +6509,11 @@ function startMenuEvent(forceKind){
     const pt=a=>{const lx=Math.cos(a)*rad,ly=Math.sin(a)*rad*flat,ct=Math.cos(tilt),st2=Math.sin(tilt);return[menuS.cx+lx*ct-ly*st2,menuS.cy+lx*st2+ly*ct]};
     const[sx,sy]=pt(a0);
     ev={kind:'ringsurf',who,phase:'in',t:0,tilt,flat,rad,cw,a0,a1,a:a0,x:sx>W*.5?W+22:-22,y:cl(sy-24,18,H-22),sx,sy,spCd:0,line:pick(['WOOHOO!','RAD!','SICK!'])};
-  }else if(kind==='flag'){
+  }else if(kind==='flag'||kind==='flagusa'){
     /* 7. Moon / Mars Flag Plant */
     const who=R()<.5?0:1,sp=pickFlagSpot(menuS);
     const fromL=sp.hx>W*.5;
-    ev={kind:'flag',who,phase:'in',t:0,lat:sp.lat,lon:sp.lon,sx:sp.sx,sy:sp.sy,hx:sp.hx,hy:sp.hy,x:fromL?-22:W+22,y:cl(sp.hy-22,18,H-22),dir:fromL?1:-1,planted:0,flagRef:null};
+    ev={kind:'flag',who,phase:'in',t:0,lat:sp.lat,lon:sp.lon,sx:sp.sx,sy:sp.sy,hx:sp.hx,hy:sp.hy,x:fromL?-22:W+22,y:cl(sp.hy-22,18,H-22),dir:fromL?1:-1,planted:0,flagRef:null,forceUsa:kind==='flagusa'};
   }else if(kind==='tow'){
     /* 8. Towing a Broken Saucer */
     const helper=R()<.5?0:1,broken=1-helper,dir=R()<.5?1:-1,x0=dir>0?-24:W+24;
@@ -6762,7 +6762,7 @@ function updateDrawMenuEvent(dt){
         drawMenuShip(ev.who,ev.x,ev.y+Math.sin(ev.t*4)*.6,ev.dir,1,0,1,1,1,0);
         if(ev.t>=.45&&!ev.planted){
           ev.planted=1;
-          const usa=R()<.015;
+          const usa=!!ev.forceUsa||R()<.015;
           const pf={lat:ev.lat,lon0:ev.lon,t0:clk,who:ev.who,ph:R()*TAU,usa};
           plantedFlags.push(pf);ev.flagRef=pf;
           mSpark(ev.sx,ev.sy,usa?16:10,usa?['#e02438','#fff1e8','#2979ff','#ffec27']:[ev.who?'#ffa300':'#00e436','#ffec27','#fff1e8'],12,usa?48:38,.55);
@@ -6818,7 +6818,7 @@ let bgTestOpen=false,bgPeekHide=false;
 const BG_SCENES=[['earth','EARTH'],['sun','SUN'],['saturn','SATURN'],['uranus','URANUS'],['moon','MOON'],['mars','MARS'],['jupiter','JUPITER'],['hole','BLACK HOLE']];
 const BG_COS=[['supernova','SUPERNOVA'],['bhcollapse','BH COLLAPSE'],['kilonova','KILONOVA'],['meteor','METEOR/COMET'],['nebula','NEBULA'],['galaxy','GALAXY'],['fleet','FLEET/ROGUE']];
 const BG_WORLD=[['solarflare','SOLAR FLARE'],['aurora','AURORA'],['ringimpact','RING HIT'],['qjet','QUASAR JET']];
-const BG_PL=[['cruise','CRUISE'],['chase','CHASE'],['bump','BUMP'],['cow','COW'],['consume','BH EAT'],['park','NAP'],['pingpong','PINGPONG'],['sunburn','SUNBURN'],['ringsurf','RING SURF'],['flag','FLAG'],['tow','TOW'],['peek','PEEK']];
+const BG_PL=[['cruise','CRUISE'],['chase','CHASE'],['bump','BUMP'],['cow','COW'],['consume','BH EAT'],['park','NAP'],['pingpong','PINGPONG'],['sunburn','SUNBURN'],['ringsurf','RING SURF'],['flag','FLAG'],['flagusa','USA FLAG'],['tow','TOW'],['peek','PEEK']];
 function setSceneDirect(k){
   menuLast=k;menuS=k==='hole'?mkHole():mkWorld(k);menuT=0;menuFade=.35;
   resetGoBtn();ev=null;cosEv=null;worldEv=null;mSparks=[];plantedFlags=[];bhCd=0;qjetCd=0;
@@ -6873,7 +6873,7 @@ if($('bgTestBar'))$('bgTestBar').addEventListener('click',e=>{
     else if(pk==='consume'){ensureScene(['hole']);bhCd=0}
     else if(pk==='sunburn')ensureScene(['sun']);
     else if(pk==='ringsurf')ensureScene(['saturn','uranus']);
-    else if(pk==='flag')ensureScene(['moon','mars']);
+    else if(pk==='flag'||pk==='flagusa')ensureScene(['moon','mars']);
     else if((pk==='bump'||pk==='park'||pk==='peek')&&bgPeekHide){bgPeekHide=false;if($('ovStart'))$('ovStart').classList.remove('peekhide');renderBgTestBar()}
     resetGoBtn();ev=null;startMenuEvent(pk);
   }
