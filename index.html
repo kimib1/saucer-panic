@@ -185,12 +185,6 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
 .mgline input[type=text]{background:#0b0718;color:#fff1e8;border:1.5px solid #484068;padding:3px 6px;font:8px/1.2 "Press Start 2P",monospace;width:140px}
 .lgoal{display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border:1.5px solid #484068;background:#140e2a;font:7px/1.2 "Press Start 2P",monospace;color:#b8b0d8}
 .lgoal.done{border-color:#00e436;background:#0d2818;color:#8dffb0}
-.bgtog{position:absolute;top:6px;left:6px;z-index:5;min-height:24px;padding:4px 7px;font:8px/1 "Press Start 2P",monospace;color:#e4c8ff;background:rgba(11,7,24,.82);border:1.5px solid #a35bff;border-bottom-width:3px;cursor:pointer}
-.bgtog:hover{color:#fff1e8;border-color:var(--yellow)}
-.bgtog[hidden],.bgbar[hidden]{display:none!important}
-.bgbar{position:absolute;left:6px;right:6px;bottom:6px;z-index:5;display:flex;flex-direction:column;gap:3px;padding:5px 6px;background:rgba(11,7,24,.9);border:2px solid #a35bff;box-shadow:0 4px 18px #000c;backdrop-filter:blur(4px);pointer-events:auto;max-height:54%;overflow-y:auto}
-.bgbar .lbt{min-height:22px;padding:2px 5px;font-size:8px}
-.ov.peekhide{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.blink,.ponrchip{animation:none}}
 </style>
 <style>/* standalone copy: world leaderboard still requires a backend; online party uses WebRTC (PeerJS) */#lb1,#lb2,#post,#pnote{display:none!important}</style></head>
@@ -286,8 +280,6 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
       <div class="mgctl" id="mgCtl" hidden></div>
       <div class="labbar" id="labBar" hidden></div>
       <div class="mgpanel" id="mgPanel" hidden></div>
-      <button class="bgtog" id="bgTestToggle" hidden>BG TEST</button>
-      <div class="bgbar" id="bgTestBar" hidden></div>
     </div>
     <div class="cpanel hide" id="ovCustom" role="dialog" aria-labelledby="ctitle">
       <div class="chead">
@@ -7556,11 +7548,11 @@ function startMenuEvent(forceKind){
     const pt=a=>{const lx=Math.cos(a)*rad,ly=Math.sin(a)*rad*flat,ct=Math.cos(tilt),st2=Math.sin(tilt);return[menuS.cx+lx*ct-ly*st2,menuS.cy+lx*st2+ly*ct]};
     const[sx,sy]=pt(a0);
     ev={kind:'ringsurf',who,phase:'in',t:0,tilt,flat,rad,cw,a0,a1,a:a0,x:sx>W*.5?W+22:-22,y:cl(sy-24,18,H-22),sx,sy,spCd:0,line:pick(['WOOHOO!','RAD!','SICK!'])};
-  }else if(kind==='flag'||kind==='flagusa'){
+  }else if(kind==='flag'){
     /* 7. Moon / Mars Flag Plant */
     const who=R()<.5?0:1,sp=pickFlagSpot(menuS);
     const fromL=sp.hx>W*.5;
-    ev={kind:'flag',who,phase:'in',t:0,lat:sp.lat,lon:sp.lon,sx:sp.sx,sy:sp.sy,hx:sp.hx,hy:sp.hy,x:fromL?-22:W+22,y:cl(sp.hy-22,18,H-22),dir:fromL?1:-1,planted:0,flagRef:null,forceUsa:kind==='flagusa'};
+    ev={kind:'flag',who,phase:'in',t:0,lat:sp.lat,lon:sp.lon,sx:sp.sx,sy:sp.sy,hx:sp.hx,hy:sp.hy,x:fromL?-22:W+22,y:cl(sp.hy-22,18,H-22),dir:fromL?1:-1,planted:0,flagRef:null};
   }else if(kind==='tow'){
     /* 8. Towing a Broken Saucer */
     const helper=R()<.5?0:1,broken=1-helper,dir=R()<.5?1:-1,x0=dir>0?-24:W+24;
@@ -7809,7 +7801,7 @@ function updateDrawMenuEvent(dt){
         drawMenuShip(ev.who,ev.x,ev.y+Math.sin(ev.t*4)*.6,ev.dir,1,0,1,1,1,0);
         if(ev.t>=.45&&!ev.planted){
           ev.planted=1;
-          const usa=!!ev.forceUsa||R()<.015;
+          const usa=R()<.015;
           const pf={lat:ev.lat,lon0:ev.lon,t0:clk,who:ev.who,ph:R()*TAU,usa};
           plantedFlags.push(pf);ev.flagRef=pf;
           mSpark(ev.sx,ev.sy,usa?16:10,usa?['#e02438','#fff1e8','#2979ff','#ffec27']:[ev.who?'#ffa300':'#00e436','#ffec27','#fff1e8'],12,usa?48:38,.55);
@@ -7860,82 +7852,15 @@ function updateDrawMenuEvent(dt){
   for(const p of mSparks){g.globalAlpha=cl(p.l/p.m,0,1);g.fillStyle=p.c;g.fillRect(Math.round(p.x),Math.round(p.y),p.s,p.s)}
   g.globalAlpha=1;
 }
-/* ---------- Title-Screen Background Event Tester Dock ---------- */
-let bgTestOpen=false,bgPeekHide=false;
-const BG_SCENES=[['earth','EARTH'],['sun','SUN'],['saturn','SATURN'],['uranus','URANUS'],['moon','MOON'],['mars','MARS'],['jupiter','JUPITER'],['hole','BLACK HOLE']];
-const BG_COS=[['supernova','SUPERNOVA'],['bhcollapse','BH COLLAPSE'],['kilonova','KILONOVA'],['meteor','METEOR/COMET'],['nebula','NEBULA'],['galaxy','GALAXY'],['fleet','FLEET/ROGUE']];
-const BG_WORLD=[['solarflare','SOLAR FLARE'],['aurora','AURORA'],['ringimpact','RING HIT'],['qjet','QUASAR JET']];
-const BG_PL=[['cruise','CRUISE'],['chase','CHASE'],['bump','BUMP'],['cow','COW'],['consume','BH EAT'],['park','NAP'],['pingpong','PINGPONG'],['sunburn','SUNBURN'],['ringsurf','RING SURF'],['flag','FLAG'],['flagusa','USA FLAG'],['tow','TOW'],['peek','PEEK']];
-function setSceneDirect(k){
-  menuLast=k;menuS=k==='hole'?mkHole():mkWorld(k);menuT=0;menuFade=.35;
-  resetGoBtn();ev=null;cosEv=null;worldEv=null;mSparks=[];plantedFlags=[];bhCd=0;qjetCd=0;
-  renderBgTestBar();
-}
-function ensureScene(allowed){if(!menuS||!allowed.includes(menuS.kind))setSceneDirect(allowed[0])}
-function renderBgTestBar(){
-  const bar=$('bgTestBar');if(!bar)return;
-  const cur=menuS?menuS.kind:'';
-  bar.innerHTML=
-    `<div class="labrow">${BG_SCENES.map(([k,l])=>`<button class="lbt${cur===k?' on':''}" data-bs="${k}">${l}</button>`).join('')}`+
-    `<button class="lbt act" data-ba="next">NEXT BG</button>`+
-    `<button class="lbt act" data-ba="peek">${bgPeekHide?'SHOW MENU':'HIDE MENU'}</button>`+
-    `<button class="lbt danger" data-ba="clear">CLEAR</button></div>`+
-    `<div class="labrow">${BG_COS.map(([k,l])=>`<button class="lbt pre" data-bc="${k}">${l}</button>`).join('')}`+
-    `${BG_WORLD.map(([k,l])=>`<button class="lbt act" data-bw="${k}">${l}</button>`).join('')}</div>`+
-    `<div class="labrow">${BG_PL.map(([k,l])=>`<button class="lbt" data-bp="${k}">${l}</button>`).join('')}</div>`;
-}
-function syncBgTestUI(){
-  const tog=$('bgTestToggle'),bar=$('bgTestBar'),ov=$('ovStart');
-  const onTitle=st==='title';
-  if(!onTitle){
-    bgTestOpen=false;
-    if(bgPeekHide){bgPeekHide=false;if(ov)ov.classList.remove('peekhide')}
-  }
-  if(tog){tog.hidden=!onTitle;tog.textContent=bgTestOpen?'CLOSE TEST':'BG TEST'}
-  if(bar)bar.hidden=!(onTitle&&bgTestOpen);
-}
-if($('bgTestToggle'))$('bgTestToggle').addEventListener('click',()=>{
-  if(st!=='title')return;
-  bgTestOpen=!bgTestOpen;
-  if(!bgTestOpen&&bgPeekHide){bgPeekHide=false;if($('ovStart'))$('ovStart').classList.remove('peekhide')}
-  renderBgTestBar();syncBgTestUI();$('bgTestToggle').blur();
-});
-if($('bgTestBar'))$('bgTestBar').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.bs){setSceneDirect(b.dataset.bs)}
-  else if(b.dataset.ba==='next'){newMenuScene();renderBgTestBar()}
-  else if(b.dataset.ba==='peek'){bgPeekHide=!bgPeekHide;if($('ovStart'))$('ovStart').classList.toggle('peekhide',bgPeekHide);renderBgTestBar()}
-  else if(b.dataset.ba==='clear'){resetGoBtn();ev=null;cosEv=null;worldEv=null;mSparks=[];plantedFlags=[]}
-  else if(b.dataset.bc){cosEv=null;startCosmicEvent(b.dataset.bc)}
-  else if(b.dataset.bw){
-    const wk=b.dataset.bw;
-    if(wk==='solarflare')ensureScene(['sun']);
-    else if(wk==='aurora')ensureScene(['earth','jupiter','saturn']);
-    else if(wk==='ringimpact')ensureScene(['saturn','uranus']);
-    else if(wk==='qjet'){ensureScene(['hole']);qjetCd=0}
-    worldEv=null;startWorldEvent(wk);
-  }else if(b.dataset.bp){
-    const pk=b.dataset.bp;
-    if(pk==='cow')ensureScene(['earth']);
-    else if(pk==='consume'){ensureScene(['hole']);bhCd=0}
-    else if(pk==='sunburn')ensureScene(['sun']);
-    else if(pk==='ringsurf')ensureScene(['saturn','uranus']);
-    else if(pk==='flag'||pk==='flagusa')ensureScene(['moon','mars']);
-    else if((pk==='bump'||pk==='park'||pk==='peek')&&bgPeekHide){bgPeekHide=false;if($('ovStart'))$('ovStart').classList.remove('peekhide');renderBgTestBar()}
-    resetGoBtn();ev=null;startMenuEvent(pk);
-  }
-  b.blur();
-});
-function newMenuScene(){let k;do{const q=R();k=q<.07?'hole':q<.19?'sun':pick(MPLAN)}while(k===menuLast);menuLast=k;menuS=k==='hole'?mkHole():mkWorld(k);menuT=0;menuFade=1;resetGoBtn();ev=null;evCd=rr(4.5,8.5);cosEv=null;cosCd=rr(8.5,16.0);worldEv=null;worldCd=rr(10.0,18.0);mSparks=[];plantedFlags=[];bhCd=0;qjetCd=0;if(bgTestOpen)renderBgTestBar()}
+function newMenuScene(){let k;do{const q=R();k=q<.07?'hole':q<.19?'sun':pick(MPLAN)}while(k===menuLast);menuLast=k;menuS=k==='hole'?mkHole():mkWorld(k);menuT=0;menuFade=1;resetGoBtn();ev=null;evCd=rr(4.5,8.5);cosEv=null;cosCd=rr(8.5,16.0);worldEv=null;worldCd=rr(10.0,18.0);mSparks=[];plantedFlags=[];bhCd=0;qjetCd=0}
 function drawMenu(dt){if(!MSTARS||!MNEB||MNEB.width!==W||MNEB.height!==H)mkStarsMenu();if(!menuS||menuS.cv.width!==W||menuS.cv.height!==H||MENU_VIS.has(st)&&!MENU_VIS.has(menuPrev))newMenuScene();menuWas=true;menuPrev=st;menuT+=dt;
-  syncBgTestUI();
   if(st!=='title')resetGoBtn();
   const t=clk;g.fillStyle='#05030c';g.fillRect(0,0,W,H);drawMenuStars(t);updateDrawCosmic(dt);
   drawPlantedFlags(true,t);
   if(menuS.kind==='hole')drawHoleScene(menuS,t);else drawWorld(menuS,t);
   drawPlantedFlags(false,t);updateDrawWorldEvent(dt);updateDrawMenuEvent(dt);
   if(menuFade>0){menuFade=Math.max(0,menuFade-dt*1.4);g.fillStyle=`rgba(5,3,12,${menuFade.toFixed(3)})`;g.fillRect(0,0,W,H)}}
-return{st:MENU_ST,draw:drawMenu,reset(){menuWas=false;menuPrev='game';resetGoBtn();ev=null;cosEv=null;worldEv=null;syncBgTestUI()},resize(){MSTARS=null;MNEB=null;menuS=null;resetGoBtn();ev=null;cosEv=null;worldEv=null;plantedFlags=[]},bodyMap,mkNoise,bay,rgbOf,px32}})();
+return{st:MENU_ST,draw:drawMenu,reset(){menuWas=false;menuPrev='game';resetGoBtn();ev=null;cosEv=null;worldEv=null},resize(){MSTARS=null;MNEB=null;menuS=null;resetGoBtn();ev=null;cosEv=null;worldEv=null;plantedFlags=[]},bodyMap,mkNoise,bay,rgbOf,px32}})();
 
 /* ---------- 3D opening cutscene (hold Space for 1s to skip) ---------- */
 const INTRO=(()=>{
