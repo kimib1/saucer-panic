@@ -5914,14 +5914,57 @@ function getElRect(b){
 }
 const getGoRect=()=>getElRect($('go'));
 const getTitleRect=()=>getElRect($('ovStart')&&$('ovStart').querySelector('h2'));
-function drawPlantedFlags(){
+function flagProj(S,lat,lon){
+  const clt=Math.cos(lat),xr=clt*Math.sin(lon),yr=Math.sin(lat),nz=clt*Math.cos(lon);
+  const ct=Math.cos(S.tilt),st2=Math.sin(S.tilt);
+  const nx=xr*ct-yr*st2,ny=xr*st2+yr*ct;
+  const rho=Math.hypot(nx,ny),dx=nx,dy=ny-(nz>0?nz*.42*(1-rho*rho):0),dl=Math.hypot(dx,dy)||1;
+  return{x:S.cx+nx*S.R,y:S.cy+ny*S.R,nx,ny,nz,rho,ux:dx/dl,uy:dy/dl,ang:Math.atan2(dy/dl,dx/dl),
+    sc:nz>0?.72+.28*rho:1,lit:nx*-.621+ny*-.421+nz*.661};
+}
+function pickFlagSpot(S){
+  let best=null,bestScore=-1e9;
+  for(let k=0;k<48;k++){
+    const lat=rr(-1.05,1.05),lon=rr(-.75,1.28);
+    const p=flagProj(S,lat,lon);
+    if(p.nz<.22)continue;
+    if(p.x<26||p.x>W-26||p.y<24||p.y>H-24)continue;
+    const hx=p.x+p.ux*12,hy=p.y+p.uy*12;
+    if(hx<18||hx>W-18||hy<18||hy>H-18)continue;
+    /* Prefer incoming (right-side) spots near the visible upper/outer face so the flag rides across the planet */
+    const sc=lon*1.4+(p.rho>.55&&p.rho<.94?1.1:0)+(p.lit>0?.6:0)+rr(0,.45);
+    if(sc>bestScore){bestScore=sc;best={lat,lon,sx:p.x,sy:p.y,hx,hy}}
+  }
+  if(best)return best;
+  const ang=Math.atan2(H*.5-S.cy,W*.5-S.cx);
+  const nx=Math.cos(ang)*.82,ny=Math.sin(ang)*.82,nz=Math.sqrt(1-nx*nx-ny*ny);
+  const ct=Math.cos(-S.tilt),st2=Math.sin(-S.tilt),xr=nx*ct-ny*st2,yr=nx*st2+ny*ct;
+  const lat=Math.asin(cl(yr,-1,1)),lon=Math.atan2(xr,nz),p=flagProj(S,lat,lon);
+  return{lat,lon,sx:p.x,sy:p.y,hx:cl(p.x+p.ux*12,18,W-18),hy:cl(p.y+p.uy*12,18,H-18)};
+}
+function drawPlantedFlags(backPass,t){
+  if(!menuS||menuS.kind==='hole'||!plantedFlags.length)return;
+  const dimHex=(hex,k)=>{const[r,gg,b]=rgbOf(hex);return`rgb(${r*k|0},${gg*k|0},${b*k|0})`};
   for(const f of plantedFlags){
-    g.save();g.translate(f.x,f.y);g.rotate(f.ang+Math.PI*.5);
-    const wave=Math.sin(clk*5+f.ph)*1.2;
-    g.fillStyle='#c2c3c7';g.fillRect(0,-10,1,11);
-    g.fillStyle=f.who?'#ffa300':'#00e436';
+    const lon=f.lon0-(t-f.t0)*menuS.spin/MTW*TAU;
+    const p=flagProj(menuS,f.lat,lon);
+    const isBack=p.nz<=0;
+    if(isBack!==backPass)continue;
+    /* Behind the planet, skip once the whole flagpole + cloth is occluded by the limb */
+    if(isBack&&p.rho*(menuS.R+13)<menuS.R)continue;
+    const shade=cl(.38+Math.max(0,p.lit)*.78,.35,1);
+    g.save();g.translate(p.x,p.y);
+    if(!isBack&&p.nz>.12&&p.lit>.08){
+      g.fillStyle='rgba(8,6,18,.38)';
+      g.beginPath();g.moveTo(0,0);g.lineTo(3.5*p.sc,2*p.sc);g.lineTo(2.5*p.sc,3*p.sc);g.closePath();g.fill();
+    }
+    g.rotate(p.ang+Math.PI*.5);
+    g.scale(p.sc,p.sc);
+    const wave=Math.sin(t*5+f.ph)*1.2;
+    g.fillStyle=dimHex('#c2c3c7',shade);g.fillRect(0,-10,1,11);
+    g.fillStyle=dimHex(f.who?'#ffa300':'#00e436',shade);
     g.beginPath();g.moveTo(1,-10);g.lineTo(8,-9+wave);g.lineTo(7,-5+wave);g.lineTo(1,-5);g.closePath();g.fill();
-    g.fillStyle='#ffec27';g.fillRect(3,-8+Math.round(wave*.5),2,2);
+    g.fillStyle=dimHex('#ffec27',shade);g.fillRect(3,-8+Math.round(wave*.5),2,2);
     g.restore();
   }
 }
@@ -6453,12 +6496,9 @@ function startMenuEvent(forceKind){
     ev={kind:'ringsurf',who,phase:'in',t:0,tilt,flat,rad,cw,a0,a1,a:a0,x:sx>W*.5?W+22:-22,y:cl(sy-24,18,H-22),sx,sy,spCd:0,line:pick(['WOOHOO!','RAD!','SICK!'])};
   }else if(kind==='flag'){
     /* 7. Moon / Mars Flag Plant */
-    const who=R()<.5?0:1;
-    const ang=Math.atan2(H*.46-menuS.cy,W*.5-menuS.cx)+rr(-.32,.32);
-    const sx=cl(menuS.cx+Math.cos(ang)*(menuS.R-1),24,W-24),sy=cl(menuS.cy+Math.sin(ang)*(menuS.R-1),20,H-20);
-    const hx=cl(menuS.cx+Math.cos(ang)*(menuS.R+9),24,W-24),hy=cl(menuS.cy+Math.sin(ang)*(menuS.R+9),20,H-20);
-    const fromL=hx>W*.5;
-    ev={kind:'flag',who,phase:'in',t:0,ang,sx,sy,hx,hy,x:fromL?-22:W+22,y:cl(hy-22,18,H-22),dir:fromL?1:-1,planted:0};
+    const who=R()<.5?0:1,sp=pickFlagSpot(menuS);
+    const fromL=sp.hx>W*.5;
+    ev={kind:'flag',who,phase:'in',t:0,lat:sp.lat,lon:sp.lon,sx:sp.sx,sy:sp.sy,hx:sp.hx,hy:sp.hy,x:fromL?-22:W+22,y:cl(sp.hy-22,18,H-22),dir:fromL?1:-1,planted:0,flagRef:null};
   }else if(kind==='tow'){
     /* 8. Towing a Broken Saucer */
     const helper=R()<.5?0:1,broken=1-helper,dir=R()<.5?1:-1,x0=dir>0?-24:W+24;
@@ -6700,11 +6740,16 @@ function updateDrawMenuEvent(dt){
         if(d<=sp*dt+1.5){ev.x=ev.hx;ev.y=ev.hy;ev.phase='plant';ev.t=0}else{ev.x+=dx/d*sp*dt;ev.y+=dy/d*sp*dt}
         drawMenuShip(ev.who,ev.x,ev.y,ev.dir,1,0,1,1,1,1.2);
       }else if(ev.phase==='plant'){
+        if(ev.planted&&ev.flagRef){
+          const pf=ev.flagRef,lon=pf.lon0-(clk-pf.t0)*menuS.spin/MTW*TAU,p=flagProj(menuS,pf.lat,lon);
+          ev.x=cl(p.x+p.ux*12,18,W-18);ev.y=cl(p.y+p.uy*12,18,H-18);
+        }
         drawMenuShip(ev.who,ev.x,ev.y+Math.sin(ev.t*4)*.6,ev.dir,1,0,1,1,1,0);
         if(ev.t>=.45&&!ev.planted){
           ev.planted=1;
           if(plantedFlags.length>=3)plantedFlags.shift();
-          plantedFlags.push({x:ev.sx,y:ev.sy,ang:ev.ang,who:ev.who,ph:R()*TAU});
+          const pf={lat:ev.lat,lon0:ev.lon,t0:clk,who:ev.who,ph:R()*TAU};
+          plantedFlags.push(pf);ev.flagRef=pf;
           mSpark(ev.sx,ev.sy,10,[ev.who?'#ffa300':'#00e436','#ffec27','#fff1e8'],12,38,.5);
         }
         if(ev.planted)menuTxt('MINE!',ev.x,ev.y-13,ev.who?'#ffa300':'#8dffb0',1);
@@ -6824,8 +6869,9 @@ function drawMenu(dt){if(!MSTARS||!MNEB||MNEB.width!==W||MNEB.height!==H)mkStars
   syncBgTestUI();
   if(st!=='title')resetGoBtn();
   const t=clk;g.fillStyle='#05030c';g.fillRect(0,0,W,H);drawMenuStars(t);updateDrawCosmic(dt);
+  drawPlantedFlags(true,t);
   if(menuS.kind==='hole')drawHoleScene(menuS,t);else drawWorld(menuS,t);
-  drawPlantedFlags();updateDrawWorldEvent(dt);updateDrawMenuEvent(dt);
+  drawPlantedFlags(false,t);updateDrawWorldEvent(dt);updateDrawMenuEvent(dt);
   if(menuFade>0){menuFade=Math.max(0,menuFade-dt*1.4);g.fillStyle=`rgba(5,3,12,${menuFade.toFixed(3)})`;g.fillRect(0,0,W,H)}}
 return{st:MENU_ST,draw:drawMenu,reset(){menuWas=false;menuPrev='game';resetGoBtn();ev=null;cosEv=null;worldEv=null;syncBgTestUI()},resize(){MSTARS=null;MNEB=null;menuS=null;resetGoBtn();ev=null;cosEv=null;worldEv=null;plantedFlags=[]},bodyMap,mkNoise,bay,rgbOf,px32}})();
 
