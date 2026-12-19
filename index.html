@@ -5962,9 +5962,24 @@ function drawPlantedFlags(backPass,t){
     g.scale(p.sc,p.sc);
     const wave=Math.sin(t*5+f.ph)*1.2;
     g.fillStyle=dimHex('#c2c3c7',shade);g.fillRect(0,-10,1,11);
-    g.fillStyle=dimHex(f.who?'#ffa300':'#00e436',shade);
-    g.beginPath();g.moveTo(1,-10);g.lineTo(8,-9+wave);g.lineTo(7,-5+wave);g.lineTo(1,-5);g.closePath();g.fill();
-    g.fillStyle=dimHex('#ffec27',shade);g.fillRect(3,-8+Math.round(wave*.5),2,2);
+    if(f.usa){
+      /* Rare Apollo-style American flag with red/white stripes, blue star canton, and subtle flutter */
+      const rw=wave*.55;
+      g.fillStyle=dimHex('#c2c3c7',shade);g.fillRect(0,-10.5,9,.7);
+      for(let s=0;s<5;s++){
+        const y0=-10+s;
+        g.fillStyle=dimHex(s%2?'#fff1e8':'#e02438',shade);
+        g.beginPath();g.moveTo(1,y0);g.lineTo(9,y0+rw);g.lineTo(9,y0+1+rw);g.lineTo(1,y0+1);g.closePath();g.fill();
+      }
+      g.fillStyle=dimHex('#1d4ed8',shade);
+      g.beginPath();g.moveTo(1,-10);g.lineTo(5,-10+rw*.5);g.lineTo(5,-7+rw*.5);g.lineTo(1,-7);g.closePath();g.fill();
+      g.fillStyle=dimHex('#fff1e8',shade);
+      g.fillRect(1.7,-9.5,1,1);g.fillRect(3.4,-9.4+rw*.25,1,1);g.fillRect(2.5,-8.2+rw*.15,1,1);
+    }else{
+      g.fillStyle=dimHex(f.who?'#ffa300':'#00e436',shade);
+      g.beginPath();g.moveTo(1,-10);g.lineTo(8,-9+wave);g.lineTo(7,-5+wave);g.lineTo(1,-5);g.closePath();g.fill();
+      g.fillStyle=dimHex('#ffec27',shade);g.fillRect(3,-8+Math.round(wave*.5),2,2);
+    }
     g.restore();
   }
 }
@@ -6747,11 +6762,12 @@ function updateDrawMenuEvent(dt){
         drawMenuShip(ev.who,ev.x,ev.y+Math.sin(ev.t*4)*.6,ev.dir,1,0,1,1,1,0);
         if(ev.t>=.45&&!ev.planted){
           ev.planted=1;
-          const pf={lat:ev.lat,lon0:ev.lon,t0:clk,who:ev.who,ph:R()*TAU};
+          const usa=R()<.015;
+          const pf={lat:ev.lat,lon0:ev.lon,t0:clk,who:ev.who,ph:R()*TAU,usa};
           plantedFlags.push(pf);ev.flagRef=pf;
-          mSpark(ev.sx,ev.sy,10,[ev.who?'#ffa300':'#00e436','#ffec27','#fff1e8'],12,38,.5);
+          mSpark(ev.sx,ev.sy,usa?16:10,usa?['#e02438','#fff1e8','#2979ff','#ffec27']:[ev.who?'#ffa300':'#00e436','#ffec27','#fff1e8'],12,usa?48:38,.55);
         }
-        if(ev.planted)menuTxt('MINE!',ev.x,ev.y-13,ev.who?'#ffa300':'#8dffb0',1);
+        if(ev.planted)menuTxt(ev.flagRef&&ev.flagRef.usa?'USA!':'MINE!',ev.x,ev.y-13,ev.flagRef&&ev.flagRef.usa?'#fff1e8':(ev.who?'#ffa300':'#8dffb0'),1);
         if(ev.t>=1.65){ev.phase='out';ev.t=0;ev.dir=ev.x>W*.5?-1:1}
       }else if(ev.phase==='out'){
         ev.x+=ev.dir*76*dt;ev.y-=22*dt;
