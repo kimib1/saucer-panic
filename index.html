@@ -6223,9 +6223,12 @@ function startWorldEvent(forceKind){
     else return;
   }
   if(kind==='solarflare'){
-    const ang=rr(-.78,.78);
-    const embers=Array.from({length:28},()=>({a:ang+rr(-.38,.38),r0:menuS.R+rr(2,14),vr:rr(22,62),va:rr(-.35,.35),c:pick(['#fff8c8','#ffec27','#ffa300','#ff5520']),s:R()<.4?2:1,ph:R()*TAU}));
-    worldEv={kind:'solarflare',ang,t:0,dur:5.4,embers,snapped:0};
+    const ang=rr(-.72,.72);
+    const knots=Array.from({length:44},(_,i)=>({
+      delay:(i/44)*1.1+rr(0,.18),aOff:rr(-.14,.14),drift:rr(-.08,.08),vr:rr(52,112),wob:rr(2.5,5.5),ph:R()*TAU,
+      sz:i<14?3:i<30?2:1,c:i<10?'#fff8c8':i<22?'#ffec27':i<35?'#ffa300':'#ff5520'
+    }));
+    worldEv={kind:'solarflare',ang,t:0,dur:4.6,knots};
   }else if(kind==='aurora'){
     const isE=k==='earth';
     worldEv={kind:'aurora',t:0,dur:7.8,cols:isE?['#38ff90','#4ae8ff','#c26bff']:['#68e8ff','#b468ff','#ff77e8'],ph:R()*TAU};
@@ -6262,28 +6265,31 @@ function updateDrawWorldEvent(dt){
   g.save();
   if(e.kind==='solarflare'){
     if(menuS.kind!=='sun'){worldEv=null;g.restore();return}
-    if(t<1.3){
-      /* Swelling magnetic plasma loop anchored on the Sun */
-      const u=t/1.3,h=12+u*44,w=.22+u*.12;
-      for(let i=0;i<=32;i++){
-        const f=i/32,a=e.ang-w+2*w*f,r=menuS.R+Math.sin(f*Math.PI)*h;
-        const x=menuS.cx+Math.cos(a)*r,y=menuS.cy+Math.sin(a)*r;
-        g.fillStyle=i%3===0?'#fff8c8':i%2?'#ffec27':'#ff7a1a';g.fillRect(Math.round(x-1),Math.round(y-1),3,2);
-      }
-    }else{
-      const u=(t-1.3)/(e.dur-1.3),fade=1-u;
-      if(!e.snapped){e.snapped=1;const bx=menuS.cx+Math.cos(e.ang)*(menuS.R+36),by=menuS.cy+Math.sin(e.ang)*(menuS.R+36);mSpark(bx,by,18,['#fff8c8','#ffec27','#ffa300'],22,74,1.1)}
-      /* Expanding CME plasma arc sweeping across space */
-      const rArc=menuS.R+34+u*175,span=.34+u*.52;
-      g.globalAlpha=fade*.75;g.strokeStyle='#ff7a1a';g.lineWidth=4*(1-u*.6);
-      g.beginPath();g.arc(menuS.cx,menuS.cy,rArc,e.ang-span,e.ang+span);g.stroke();
-      g.globalAlpha=fade*.9;g.strokeStyle='#ffec27';g.lineWidth=1.8*(1-u*.5);
-      g.beginPath();g.arc(menuS.cx,menuS.cy,rArc+2,e.ang-span*.82,e.ang+span*.82);g.stroke();
-      /* Blazing embers flying outward */
-      for(const em of e.embers){
-        const r=em.r0+em.vr*(t-1.15),a=em.a+em.va*(t-1.15);
-        const ex=menuS.cx+Math.cos(a)*r,ey=menuS.cy+Math.sin(a)*r;
-        g.globalAlpha=fade*(.6+.4*Math.sin(t*12+em.ph));g.fillStyle=em.c;g.fillRect(Math.round(ex),Math.round(ey),em.s,em.s);
+    /* Smooth, natural pixel-art solar flare erupting straight out of the Sun's limb */
+    const bx=menuS.cx+Math.cos(e.ang)*menuS.R,by=menuS.cy+Math.sin(e.ang)*menuS.R;
+    const baseA=t<.25?t/.25:t<1.6?1:Math.max(0,1-(t-1.6)/1.2);
+    if(baseA>.02){
+      const gr=g.createRadialGradient(bx,by,2,bx,by,24*baseA+4);
+      gr.addColorStop(0,`rgba(255,248,200,${(.85*baseA).toFixed(3)})`);
+      gr.addColorStop(.5,`rgba(255,163,0,${(.42*baseA).toFixed(3)})`);
+      gr.addColorStop(1,'rgba(255,85,32,0)');
+      g.fillStyle=gr;g.beginPath();g.arc(bx,by,24*baseA+4,0,TAU);g.fill();
+    }
+    for(const kn of e.knots){
+      const kt=t-kn.delay;if(kt<=0)continue;
+      const life=2.6;if(kt>=life)continue;
+      const u=kt/life,r=menuS.R+kt*kn.vr*(1-u*.28);
+      const a=e.ang+kn.aOff*(1+u*1.6)+kn.drift*kt+Math.sin(kt*kn.wob+kn.ph)*.022;
+      const x=menuS.cx+Math.cos(a)*r,y=menuS.cy+Math.sin(a)*r;
+      const fade=u<.1?u/.1:Math.max(0,1-(u-.1)/.9);
+      const col=u<.2?'#fff8c8':u<.45?'#ffec27':u<.72?'#ffa300':kn.c;
+      const sz=u>.75?1:kn.sz;
+      g.globalAlpha=fade*(.75+.25*Math.sin(t*14+kn.ph));
+      g.fillStyle=col;g.fillRect(Math.round(x-sz*.5),Math.round(y-sz*.5),sz,sz);
+      /* short trailing plasma tail pixel behind larger flare knots */
+      if(sz>=2&&u<.65){
+        const tx=menuS.cx+Math.cos(a)*(r-4),ty=menuS.cy+Math.sin(a)*(r-4);
+        g.globalAlpha=fade*.5;g.fillStyle='#ff7a1a';g.fillRect(Math.round(tx),Math.round(ty),2,1);
       }
     }
   }else if(e.kind==='aurora'){
@@ -6374,9 +6380,7 @@ function startMenuEvent(forceKind){
   /* Calm solo cruises stay most common so every special P1/P2 gag feels like a fun rare treat! */
   add('cruise',54);
   add('chase',8);
-  add('highfive',8);
   add('pingpong',7);
-  add('bubble',7);
   add('tow',7);
   if(st==='title'&&getGoRect()){add('bump',8);add('park',8);add('peek',7)}
   if(menuS.kind==='earth')add('cow',16);
@@ -6417,18 +6421,10 @@ function startMenuEvent(forceKind){
     const who=R()<.5?0:1,fromL=R()<.5;
     const tx=cl(gr.cx+rr(-16,16),24,W-24),ty=cl(gr.top-7,16,H-22);
     ev={kind:'park',who,phase:'flyin',t:0,dir:fromL?1:-1,x:fromL?-22:W+22,y:cl(ty+rr(-12,18),16,H-20),tx,ty,napDur:rr(2.8,3.8)};
-  }else if(kind==='highfive'){
-    /* 2. Space High-Five / Spin-Dance Duo */
-    const mx=rr(W*.34,W*.66),my=rr(H*.28,H*.72);
-    ev={kind:'highfive',phase:'in',t:0,mx,my,x0:-22,y0:cl(my+rr(-22,22),20,H-20),x1:W+22,y1:cl(my+rr(-22,22),20,H-20),ang:0,hi:0,line:pick(['NICE!','WOO!','HIGH 5!'])};
   }else if(kind==='pingpong'){
     /* 3. Asteroid Tug-of-War / Ping-Pong */
     const y0=rr(H*.3,H*.7);
     ev={kind:'pingpong',phase:'in',t:0,y0,x0:-22,x1:W+22,tx0:34,tx1:W-34,ax:W*.5,ay:y0,avx:56,avy:0,aa:0,volleys:0,maxV:4+((R()*3)|0),bolt:null,oops:0};
-  }else if(kind==='bubble'){
-    /* 4. Accidental Death Bubble Mishap & Partner Rescue */
-    const who=R()<.5?0:1,dir=R()<.5?1:-1;
-    ev={kind:'bubble',who,resc:1-who,dir,phase:'in',t:0,x:dir>0?-22:W+22,y:rr(36,H-36),vx:dir*34,vy:rr(-18,18),rx:dir>0?W+24:-24,ry:rr(32,H-32),bounces:0};
   }else if(kind==='sunburn'){
     /* 5. Sunburn / Marshmallow Roast (Sun Background) */
     const who=R()<.5?0:1,ang=rr(-.5,.5);
@@ -6603,29 +6599,6 @@ function updateDrawMenuEvent(dt){
         drawMenuShip(ev.who,ev.x,ev.y,ev.dir,1,-ev.dir*.2,1,1,1,2);
         if(ev.x<-28||ev.x>W+28||ev.y<-22)endEv(false);
       }
-    }else if(ev.kind==='highfive'){
-      if(ev.phase==='in'){
-        const tx0=ev.mx-22,tx1=ev.mx+22,sp=58;
-        ev.x0+=cl(tx0-ev.x0,-sp*dt,sp*dt);ev.y0+=cl(ev.my-ev.y0,-sp*dt,sp*dt);
-        ev.x1+=cl(tx1-ev.x1,-sp*dt,sp*dt);ev.y1+=cl(ev.my-ev.y1,-sp*dt,sp*dt);
-        drawMenuShip(0,ev.x0,ev.y0,1,1,0,1,1,1,1.3);drawMenuShip(1,ev.x1,ev.y1,-1,1,0,1,1,1,1.3);
-        if(Math.hypot(ev.x0-tx0,ev.y0-ev.my)<2&&Math.hypot(ev.x1-tx1,ev.y1-ev.my)<2){ev.phase='dance';ev.t=0;ev.ang=Math.PI}
-      }else if(ev.phase==='dance'){
-        const u=cl(ev.t/2.1,0,1);ev.ang+=dt*5.8;
-        const rad=22-Math.sin(u*Math.PI)*15;
-        ev.x0=ev.mx+Math.cos(ev.ang)*rad;ev.y0=ev.my+Math.sin(ev.ang)*rad*.75;
-        ev.x1=ev.mx-Math.cos(ev.ang)*rad;ev.y1=ev.my-Math.sin(ev.ang)*rad*.75;
-        if((clk*18|0)%2===0){mSpark(ev.x0,ev.y0,1,['#00e436','#8dffb0'],4,14,.35);mSpark(ev.x1,ev.y1,1,['#ffa300','#ffec27'],4,14,.35)}
-        if(u>=.48&&!ev.hi){ev.hi=1;mSpark(ev.mx,ev.my,24,['#ffec27','#00e436','#29adff','#ff77a8','#ffa300','#fff1e8'],20,76,.85)}
-        drawMenuShip(0,ev.x0,ev.y0,Math.cos(ev.ang+Math.PI*.5)>=0?1:-1,1,Math.sin(ev.ang)*.22,1,1,1,1.5);
-        drawMenuShip(1,ev.x1,ev.y1,Math.cos(ev.ang-Math.PI*.5)>=0?1:-1,1,-Math.sin(ev.ang)*.22,1,1,1,1.5);
-        if(ev.hi&&u<.92)menuTxt(ev.line,ev.mx,ev.my-16,'#ffec27',1);
-        if(u>=1){ev.phase='split';ev.t=0}
-      }else if(ev.phase==='split'){
-        ev.x0-=78*dt;ev.y0-=20*dt;ev.x1+=78*dt;ev.y1-=20*dt;
-        drawMenuShip(0,ev.x0,ev.y0,-1,1,.18,1,1,1,1.8);drawMenuShip(1,ev.x1,ev.y1,1,1,-.18,1,1,1,1.8);
-        if(ev.x0<-28&&ev.x1>W+28)endEv(false);
-      }
     }else if(ev.kind==='pingpong'){
       if(ev.phase==='in'){
         const sp=64;ev.x0=Math.min(ev.tx0,ev.x0+sp*dt);ev.x1=Math.max(ev.tx1,ev.x1-sp*dt);
@@ -6663,43 +6636,6 @@ function updateDrawMenuEvent(dt){
         ev.x0-=76*dt;ev.x1+=76*dt;
         drawMenuShip(0,ev.x0,ev.y0,-1,1,0,1,1,1,1.6);drawMenuShip(1,ev.x1,ev.y0,1,1,0,1,1,1,1.6);
         if(ev.x0<-28&&ev.x1>W+28)endEv(false);
-      }
-    }else if(ev.kind==='bubble'){
-      if(ev.phase==='in'){
-        ev.x+=ev.vx*dt;drawMenuShip(ev.who,ev.x,ev.y+Math.sin(ev.t*3)*2,ev.dir,1,0,1,1,1,1);
-        if((ev.dir>0&&ev.x>=W*.36)||(ev.dir<0&&ev.x<=W*.64)){
-          ev.phase='trapped';ev.t=0;ev.vx=ev.dir*24;ev.vy=(R()<.5?1:-1)*28;
-          mSpark(ev.x,ev.y,12,['#7fd0ff','#ff77a8','#ffec27','#fff1e8'],14,42,.5);
-        }
-      }else if(ev.phase==='trapped'){
-        ev.x+=ev.vx*dt;ev.y+=ev.vy*dt;
-        if(ev.y<18&&ev.vy<0){ev.vy*=-1;ev.bounces++}if(ev.y>H-18&&ev.vy>0){ev.vy*=-1;ev.bounces++}
-        if(ev.x<22&&ev.vx<0){ev.vx*=-1;ev.bounces++}if(ev.x>W-22&&ev.vx>0){ev.vx*=-1;ev.bounces++}
-        /* wobbly rainbow death bubble with panicked tiny alien inside */
-        const br=11+Math.sin(ev.t*6)*.8,col=ev.who?'#ffa300':'#00e436';
-        g.save();g.globalAlpha=.2;g.fillStyle=col;g.beginPath();g.arc(ev.x,ev.y,br,0,TAU);g.fill();
-        g.globalAlpha=1;g.fillStyle=col;g.beginPath();g.arc(ev.x,ev.y+1,4.2,0,TAU);g.fill();
-        g.fillStyle='#0b0718';g.fillRect(Math.round(ev.x-2),Math.round(ev.y-1),1,2);g.fillRect(Math.round(ev.x+1),Math.round(ev.y-1),1,2);
-        const RB=['#7fd0ff','#ff77a8','#ffec27','#8dffb0','#fff1e8'];
-        for(let i=0;i<24;i++){const a=i/24*TAU;g.fillStyle=RB[((i+ev.t*12)|0)%RB.length];g.fillRect(Math.round(ev.x+Math.cos(a)*br),Math.round(ev.y+Math.sin(a)*br),1,1)}
-        g.restore();
-        menuTxt('HUH?!',ev.x,ev.y-16,'#ff77a8',1);
-        /* partner zooms in after 1.1s to rescue! */
-        if(ev.t>1.1){
-          const dx=ev.x-ev.rx,dy=ev.y-ev.ry,d=Math.hypot(dx,dy)||1,sp=92;
-          ev.rx+=dx/d*sp*dt;ev.ry+=dy/d*sp*dt;
-          drawMenuShip(ev.resc,ev.rx,ev.ry,dx>=0?1:-1,1,0,1,1,1,1.8);
-          if(d<14){
-            mSpark(ev.x,ev.y,18,['#7fd0ff','#ff77a8','#ffec27','#8dffb0','#fff1e8'],18,62,.6);
-            ev.phase='saved';ev.t=0;ev.dir=ev.x>W*.5?-1:1;
-          }
-        }
-      }else if(ev.phase==='saved'){
-        ev.x+=ev.dir*64*dt;ev.rx+=ev.dir*68*dt;ev.ry+=(ev.y-16-ev.ry)*dt*3;
-        drawMenuShip(ev.who,ev.x,ev.y,ev.dir,1,0,1,1,1,1.4);
-        drawMenuShip(ev.resc,ev.rx,ev.ry,ev.dir,1,0,1,1,1,1.4);
-        if(ev.t<1.1)menuTxt('THX!',ev.x,ev.y-12,'#8dffb0',1-ev.t/1.1);
-        if((ev.dir>0&&ev.x>W+30&&ev.rx>W+30)||(ev.dir<0&&ev.x<-30&&ev.rx<-30))endEv(false);
       }
     }else if(ev.kind==='sunburn'){
       if(menuS.kind!=='sun'){endEv(true)}
@@ -6808,7 +6744,7 @@ let bgTestOpen=false,bgPeekHide=false;
 const BG_SCENES=[['earth','EARTH'],['sun','SUN'],['saturn','SATURN'],['uranus','URANUS'],['moon','MOON'],['mars','MARS'],['jupiter','JUPITER'],['hole','BLACK HOLE']];
 const BG_COS=[['supernova','SUPERNOVA'],['bhcollapse','BH COLLAPSE'],['kilonova','KILONOVA'],['meteor','METEOR/COMET'],['nebula','NEBULA'],['galaxy','GALAXY'],['fleet','FLEET/ROGUE']];
 const BG_WORLD=[['solarflare','SOLAR FLARE'],['aurora','AURORA'],['ringimpact','RING HIT'],['qjet','QUASAR JET']];
-const BG_PL=[['cruise','CRUISE'],['chase','CHASE'],['bump','BUMP'],['cow','COW'],['consume','BH EAT'],['park','NAP'],['highfive','HIGH 5'],['pingpong','PINGPONG'],['bubble','BUBBLE'],['sunburn','SUNBURN'],['ringsurf','RING SURF'],['flag','FLAG'],['tow','TOW'],['peek','PEEK']];
+const BG_PL=[['cruise','CRUISE'],['chase','CHASE'],['bump','BUMP'],['cow','COW'],['consume','BH EAT'],['park','NAP'],['pingpong','PINGPONG'],['sunburn','SUNBURN'],['ringsurf','RING SURF'],['flag','FLAG'],['tow','TOW'],['peek','PEEK']];
 function setSceneDirect(k){
   menuLast=k;menuS=k==='hole'?mkHole():mkWorld(k);menuT=0;menuFade=.35;
   resetGoBtn();ev=null;cosEv=null;worldEv=null;mSparks=[];plantedFlags=[];bhCd=0;qjetCd=0;
