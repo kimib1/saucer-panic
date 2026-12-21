@@ -2381,11 +2381,11 @@ function traceLaserBeam(p){
   const stepDt=.011,maxSteps=Math.min(340,Math.ceil(Math.max(W,H)*1.35/(260*stepDt)));
   const holes=haz.filter(h=>!h.dead&&h.type==='hole'),dwarfs=haz.filter(h=>!h.dead&&h.type==='dwarf');
   const bOn=boss&&boss.phase!=='star'&&boss.phase!=='form'&&boss.phase!=='die'&&boss.phase!=='fade';
-  const bSk=bOn?(boss.phase==='white'?-1.2e6:boss.phase==='warn'?0:1.6e6):0;
+  const bSk=bOn?(boss.phase==='white'?-2.4e6:boss.phase==='warn'?0:(boss.phase==='pull'?6.2e6:4.2e6)):0;
   let hit=null,bent=0;
   for(let i=0;i<maxSteps;i++){
     for(const h of holes){const gm=h.gMul||1;if(bend(st,h.x,h.y,1.15e6*gm,Math.round(156*Math.sqrt(gm)),stepDt))bent=1}
-    if(bSk&&bend(st,boss.x,boss.y,bSk,190,stepDt))bent=1;
+    if(bSk&&bend(st,boss.x,boss.y,bSk,280,stepDt))bent=1;
     const sp=Math.hypot(st.vx,st.vy)||260;
     if(sp>340){st.vx=st.vx/sp*340;st.vy=st.vy/sp*340}
     else if(sp<220){st.vx=st.vx/sp*220;st.vy=st.vy/sp*220}
@@ -2808,7 +2808,7 @@ function updateNebulas(dt,live){
   /* Collect all active black holes (regular, merged, boss, Zorp 618) */
   const bhs=[];
   for(const h of haz)if(!h.dead&&!h.rocheHost&&h.type==='hole')bhs.push({x:h.x,y:h.y,R:h.R||10,gMul:h.gMul||1});
-  if(boss&&boss.phase!=='star'&&boss.phase!=='white'&&boss.phase!=='die'&&boss.phase!=='fade')bhs.push({x:boss.x,y:boss.y,R:boss.R,gMul:2.2});
+  if(boss&&boss.phase!=='star'&&boss.phase!=='white'&&boss.phase!=='die'&&boss.phase!=='fade')bhs.push({x:boss.x,y:boss.y,R:boss.R,gMul:boss.phase==='pull'?7.5:5.2});
   for(const p of PS)if(!p.dead&&p.sup==='z618'&&(p.supM-p.supT)>=.55&&(p.supM-p.supT)<6.55)bhs.push({x:p.x,y:p.y,R:20,gMul:1.9});
   /* Collect all active lasers (pulsar beams, player laser bursts, Gamma Ray Cannon) */
   const lasers=[];
@@ -3144,7 +3144,7 @@ function updatePlaceables(dt,live){
   if(!placeables.length)return;
   const bhs=[];
   for(const h of haz)if(!h.dead&&!h.rocheHost&&h.type==='hole')bhs.push({x:h.x,y:h.y,R:h.R||10,gMul:h.gMul||1,ref:h});
-  if(boss&&boss.phase!=='star'&&boss.phase!=='white'&&boss.phase!=='die'&&boss.phase!=='fade')bhs.push({x:boss.x,y:boss.y,R:boss.R,gMul:2.2,ref:null});
+  if(boss&&boss.phase!=='star'&&boss.phase!=='white'&&boss.phase!=='die'&&boss.phase!=='fade')bhs.push({x:boss.x,y:boss.y,R:boss.R,gMul:boss.phase==='pull'?7.5:5.2,ref:null});
   for(const p of PS)if(!p.dead&&p.sup==='z618'&&(p.supM-p.supT)>=.55&&(p.supM-p.supT)<6.55)bhs.push({x:p.x,y:p.y,R:20,gMul:1.9,ref:null});
   const names={roche:'CRUSHER',dyson:'DYSON'};
   for(const pl of placeables){
@@ -3900,7 +3900,7 @@ function calcTimeScale(){if(!(tdT>0)){timeFocus=null;return 1}
     const vf=cl(Math.hypot(p.vx,p.vy)/Math.max(1,pSpd(p)),0,1),velS=1-cl(.86*sm,0,.96)*Math.pow(vf,1.35);
     let maxG=0,pFoc=null;
     const chk=(o,mass,rng,pw=.75)=>{const r2=rng*rm,d=Math.hypot(o.x-p.x,o.y-p.y)-(o.R||6);if(d<r2){const eff=cl(mass*sm,0,.992)*Math.pow(cl(1-Math.max(0,d)/r2,0,1),pw);if(eff>maxG){maxG=eff;pFoc=o}}};
-    if(boss&&boss.phase!=='die'&&boss.phase!=='fade')chk(boss,.99,185,.45);
+    if(boss&&boss.phase!=='die'&&boss.phase!=='fade')chk(boss,.99,245,.62);
     for(const h of haz)if(!h.dead)chk(h,h.type==='hole'?.985:h.type==='neutron'?.88:h.type==='dwarf'?.82:.72,h.type==='hole'?135*Math.sqrt(h.gMul||1):h.type==='dwarf'?95:h.type==='neutron'?76:85,h.type==='hole'?.45:h.type==='neutron'?.6:.75);
     for(const r of rocks)if(!r.dead)chk(r,r.size===2?.48:r.size===1?.32:.18,68,.75);
     if(maxG>bestG){bestG=maxG;foc=pFoc}
@@ -4452,6 +4452,16 @@ function bossHurt(dmg,x,y,noOrb){const b=boss;b.hp-=dmg;b.hitT=.06;if(!noOrb&&st
 function bossGone(win){const b=boss;boss=null;let pts=0;parts.push({ring:1,x:b.x,y:b.y,R:70,l:.45,m:.45,c:'#fff1e8'});
   if(win&&st==='play'){pts=3000+1000*b.k;addScore(pts,null,false);pops.push({x:b.x,y:b.y,txt:'+'+pts,l:1.6,c:'#ffec27'});for(let i=0;i<3;i++){const t=dropType();if(t)items.push({x:b.x+rr(-14,14),y:b.y+rr(-14,14),t:0,type:t})}}
   if(st!=='play')return;if(isLab())return;levelUp();if(win&&!evt)banner={t:3,txt:'BLACK HOLE DOWN!',sub:`+${pts} points. On to level ${level}!`}}
+function bossPullVel(b,d){
+  if(!b||b.phase==='white'||b.phase==='warn'||b.phase==='star'||b.phase==='form'||b.phase==='die'||b.phase==='fade')return 0;
+  const gM=isLab()?labGrav():1;if(gM===0)return 0;
+  const k=b.k||0,isPull=b.phase==='pull',span=Math.max(280,W*1.1);
+  const far=cl(1.18-d/span,.55,1.0);
+  const near=Math.pow(cl(1-d/130,0,1),1.45);
+  const base=isPull?(108+4.5*k):(56+3*k);
+  const surge=isPull?(82+3.5*k):(46+2*k);
+  return(base*far+surge*near)*gM*(vs==='king'?.58:1);
+}
 function bossUpdate(dt,live){const b=boss;b.t+=dt;b.pt+=dt;b.hitT-=dt;
   if(b.phase==='star'){
     /* Precursor core-collapse gravitational tremors as the giant star destabilizes */
@@ -4464,19 +4474,46 @@ function bossUpdate(dt,live){const b=boss;b.t+=dt;b.pt+=dt;b.hitT-=dt;
   b.fight+=dt;b.y=H/2+Math.sin(b.t*.6)*26;
   const dur=BSEQ[b.si][1]+(b.si===1||b.si===4?.3*b.k:0);
   if(b.pt>=dur){b.pt=0;b.si=(b.si+1)%BSEQ.length;b.phase=BSEQ[b.si][0];
-    if(b.phase==='warn')tone(80,200,.9,'sawtooth',.08);else if(b.phase==='pull')tone(220,60,.8,'sine',.12);else if(b.phase==='white')noise(.6,.25,3000)}
+    if(b.phase==='warn')tone(80,200,.9,'sawtooth',.08);else if(b.phase==='pull'){tone(220,42,1.1,'sine',.18);noise(.5,.12,420,0,70)}else if(b.phase==='white')noise(.6,.25,3000)}
   if(b.fight>55){b.phase='fade';b.pt=0;banner={t:2.6,txt:'IT FADED AWAY',sub:'The black hole evaporated. No bonus.'};return}
-  const white=b.phase==='white',str=b.phase==='pull'?44+5.5*b.k:white||b.phase==='warn'?0:11,sk=white?-1.2e6:b.phase==='warn'?0:1.35e6;
-  if(sk)for(const s of shots)if(!s.dead)bend(s,b.x,b.y,sk,190,dt);
-  /* gravitational pull: drags Zorp, rocks, lasers and drops toward the hole */
-  if(str){const f=d=>cl(1.25-d/W,.35,1),pull=(o,k)=>{const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy)||1,a=k*str*f(d);o.vx+=dx/d*a*dt;o.vy+=dy/d*a*dt};
-    for(const r of rocks)if(!(r.ej>0))pull(r,4);
-    for(const h of haz)if(isStar(h)&&!(h.ej>0))pull(h,2);
-    for(const it of items){const dx=b.x-it.x,dy=b.y-it.y,d=Math.hypot(dx,dy)||1,v=str*.6*f(d);it.x+=dx/d*v*dt;it.y+=dy/d*v*dt}
-    if(live)eachP(()=>{const dx=b.x-P.x,dy=b.y-P.y,d=Math.hypot(dx,dy)||1,v=str*f(d);P.x=cl(P.x+dx/d*v*dt,12,W-12);P.y=cl(P.y+dy/d*v*dt,9,H-8)})}
-  if(!white)for(const r of rocks)if(!r.dead&&!(r.ej>0)&&Math.hypot(r.x-b.x,r.y-b.y)<b.R+r.R*.5)smash(r,'hole');
-  for(const h of haz){if(h.ej>0)h.ej-=dt;else if(!white&&!h.dead&&isStar(h)&&Math.hypot(h.x-b.x,h.y-b.y)<b.R+h.R*.5)eat(b,h)}
-  for(const it of items)if(Math.hypot(it.x-b.x,it.y-b.y)<b.R)it.dead=1;
+  const white=b.phase==='white',isPull=b.phase==='pull',gM=isLab()?labGrav():1;
+  const sk=white?-2.6e6*gM:b.phase==='warn'?0:(isPull?5.6e6:3.6e6)*gM;
+  if(sk)for(const s of shots)if(!s.dead)bend(s,b.x,b.y,sk,280,dt);
+  /* Extreme supermassive gravitational pull: drags Zorp, rocks, stars, dwarf planets, magma, items, and debris into the maw */
+  if(!white&&b.phase!=='warn'&&gM!==0){
+    const pull=(o,k)=>{if(o.pinned)return;const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy)||1,a=k*bossPullVel(b,d);o.vx+=dx/d*a*dt;o.vy+=dy/d*a*dt};
+    for(const r of rocks)if(!r.dead&&!(r.ej>0))pull(r,9.5);
+    for(const h of haz)if(!h.dead&&!(h.ej>0)){
+      if(isStar(h)||h.type==='neutron')pull(h,5.2);
+      else if(h.type==='dwarf')pull(h,2.2);
+    }
+    for(const m of magma)if(!m.dead){pull(m,8.5);if(gM>0&&Math.hypot(m.x-b.x,m.y-b.y)<b.R+m.R*.5)m.dead=1}
+    for(const fl of flares)if(!fl.dead){pull(fl,8.5);if(gM>0&&Math.hypot(fl.x-b.x,fl.y-b.y)<b.R+fl.R*.5)fl.dead=1}
+    for(const p of parts)if(!p.ring&&!p.ng){const dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy)||1,a=6.5*bossPullVel(b,d);p.vx+=dx/d*a*dt;p.vy+=dy/d*a*dt;if(gM>0&&d<b.R-1)p.dead=1}
+    for(const it of items){const dx=b.x-it.x,dy=b.y-it.y,d=Math.hypot(dx,dy)||1,v=1.2*bossPullVel(b,d);it.x+=dx/d*v*dt;it.y+=dy/d*v*dt}
+    if(live)eachP(()=>{const dx=b.x-P.x,dy=b.y-P.y,d=Math.hypot(dx,dy)||1,v=bossPullVel(b,d);P.x=cl(P.x+dx/d*v*dt,12,W-12);P.y=tw('inf')?P.y+dy/d*v*dt:cl(P.y+dy/d*v*dt,9,H-8)});
+    if(isPull&&!RM){
+      shake=Math.max(shake,.055);
+      for(let n=0;n<3;n++){const a=R()*TAU,rd=rr(62,Math.min(220,W*.72)),sp=rr(135,235);
+        parts.push({x:b.x+Math.cos(a)*rd,y:b.y+Math.sin(a)*rd,vx:-Math.cos(a)*sp,vy:-Math.sin(a)*sp,l:rr(.24,.55),m:.55,c:pick(['#fff1e8','#ff77a8','#a35bff','#ffec27']),s:R()<.35?2:1})}
+    }else if(R()<.45&&!RM){
+      const a=R()*TAU,rd=rr(56,165),sp=rr(75,130);
+      parts.push({x:b.x+Math.cos(a)*rd,y:b.y+Math.sin(a)*rd,vx:-Math.cos(a)*sp,vy:-Math.sin(a)*sp,l:rr(.25,.5),m:.5,c:pick(['#ff77a8','#c45a8a','#83769c']),s:1});
+    }
+  }
+  if(!white&&gM>0)for(const r of rocks)if(!r.dead&&!(r.ej>0)&&Math.hypot(r.x-b.x,r.y-b.y)<b.R+r.R*.5)smash(r,'hole');
+  for(const h of haz){
+    if(h.ej>0)h.ej-=dt;
+    else if(!white&&gM>0&&!h.dead&&!h.pinned){
+      if((isStar(h)||h.type==='neutron')&&Math.hypot(h.x-b.x,h.y-b.y)<b.R+h.R*.5)eat(b,h);
+      else if(h.type==='dwarf'&&Math.hypot(h.x-b.x,h.y-b.y)<b.R+h.R*.45){
+        const pal=h.pal;
+        for(let i=0;i<7;i++){const a=R()*TAU,sp=rr(35,95),rk=newRock(i<3?1:0,h.x+Math.cos(a)*6,h.y+Math.sin(a)*6,Math.cos(a)*sp,Math.sin(a)*sp,false);if(pal)rk.dwPal=pal;rk.ej=.25;rocks.push(rk)}
+        eat(b,h);shake=Math.max(shake,.45);
+      }
+    }
+  }
+  for(const it of items)if(gM>0&&Math.hypot(it.x-b.x,it.y-b.y)<b.R)it.dead=1;
   /* white hole: spits matter out in a sweeping fan toward Zorp */
   if(white&&(b.ej-=dt)<=0){b.ej=Math.max(.09,.22-.015*b.k);const a=Math.PI+Math.sin(b.t*1.7)*1.15+rr(-.2,.2);
     /* rarely it spits out a whole star (about 1 in 3 of those is a pulsar); at most 3 on screen */
@@ -4523,7 +4560,7 @@ function tracePulsarBeams(h){
   const ca=Math.cos(h.ang),sa=Math.sin(h.ang),maxT=Math.ceil(Math.hypot(W,H))+16;
   const holes=haz.filter(o=>!o.dead&&o.type==='hole'),dwarfs=haz.filter(o=>!o.dead&&o.type==='dwarf');
   const bOn=boss&&boss.phase!=='star'&&boss.phase!=='form'&&boss.phase!=='die'&&boss.phase!=='fade';
-  const bSk=bOn?(boss.phase==='white'?-1.2e6:boss.phase==='warn'?0:1.6e6):0;
+  const bSk=bOn?(boss.phase==='white'?-2.4e6:boss.phase==='warn'?0:(boss.phase==='pull'?6.4e6:4.2e6)):0;
   const z6=PS.filter(p=>!p.dead&&p.sup==='z618'&&(p.supM-p.supT)>=.55&&(p.supM-p.supT)<6.55);
   const hasGrav=holes.length>0||bSk!==0||z6.length>0;
   const stepDt=.012,maxSteps=Math.min(340,Math.ceil(maxT*1.35/(260*stepDt)));
@@ -4535,7 +4572,7 @@ function tracePulsarBeams(h){
     for(let i=0;i<maxSteps;i++){
       if(hasGrav){
         for(const bh of holes){const gm=bh.gMul||1;if(bend(st,bh.x,bh.y,1.15e6*gm,Math.round(156*Math.sqrt(gm)),stepDt))bent=1}
-        if(bSk&&bend(st,boss.x,boss.y,bSk,190,stepDt))bent=1;
+        if(bSk&&bend(st,boss.x,boss.y,bSk,280,stepDt))bent=1;
         for(const p of z6)if(bend(st,p.x,p.y,1.4e6,150,stepDt))bent=1;
         const sp=Math.hypot(st.vx,st.vy)||260;
         if(sp>340){st.vx=st.vx/sp*340;st.vy=st.vy/sp*340}
@@ -5026,6 +5063,7 @@ function drawBoss(b){
   drawDiskR(b.x,b.y,R2+5,false,white,null,R2);
   const w2=Math.max(1,Math.round(img.width*s));g.drawImage(img,Math.round(b.x-w2/2),Math.round(b.y-w2/2),w2,w2);
   drawDiskR(b.x,b.y,R2+5,true,white,null,R2);
+  if(b.phase==='pull'&&!RM){for(const o of[0,.25,.5,.75]){const t=(clk*1.35+o)%1,rad=R2+4+(1-t)*118,n=Math.max(16,rad*2.4|0);g.fillStyle=t>.62?'#ff77a8':t>.3?'#a35bff':'#5b3a99';for(let i=0;i<n;i+=3){const a=i/n*TAU-clk*(1.4+t*2);g.fillRect(Math.round(b.x+Math.cos(a)*rad),Math.round(b.y+Math.sin(a)*rad*.88),1,1)}}}
   if(white){g.fillStyle='#fff1e8';for(let i=0;i<16;i++){const a=i/16*TAU+clk*.8,L=8+6*Math.sin(clk*6+i);for(let t=R2+4;t<R2+4+L;t+=2)g.fillRect(Math.round(b.x+Math.cos(a)*t),Math.round(b.y+Math.sin(a)*t),1,1)}}
   if(b.phase==='die')for(let i=0;i<10;i++){const a=R()*TAU,rd=R2+rr(0,10);g.fillStyle=pick(['#fff1e8','#ff77a8']);g.fillRect(Math.round(b.x+Math.cos(a)*rd),Math.round(b.y+Math.sin(a)*rd),1,1)}
   if(b.hitT>0){g.fillStyle='#ff77a8';for(let i=0;i<40;i+=2){const a=i/40*TAU;g.fillRect(Math.round(b.x+Math.cos(a)*(R2+1)),Math.round(b.y+Math.sin(a)*(R2+1)),1,1)}}}
@@ -5302,7 +5340,7 @@ function draw(){
   if(!P.dead&&P.shield>0&&(P.shield>1.5||(clk*10|0)%2))for(let i=0;i<44;i++){const a=i/44*TAU+clk*2;g.fillStyle=i%4?'#29adff':'#fff1e8';g.fillRect(Math.round(P.x+Math.cos(a)*16),Math.round(P.y-1+Math.sin(a)*12),1,1)}
   }P=PS[0];
   for(const h of haz)if(h.type==='hole'){const sc=(h.R||10)/10;lens(h.x,h.y,26*sc,Math.min(148,92*sc));drawHole(h)}
-  if(boss&&boss.phase!=='star'){const sc=boss.phase==='form'?boss.pt/1.1:boss.phase==='die'||boss.phase==='fade'?Math.max(0,1-boss.pt/1.6):1;if(sc>.05){const q=Math.round(sc*20)/20;lens(boss.x,boss.y,48*q,154*q)}}
+  if(boss&&boss.phase!=='star'){const sc=boss.phase==='form'?boss.pt/1.1:boss.phase==='die'||boss.phase==='fade'?Math.max(0,1-boss.pt/1.6):1;if(sc>.05){const q=Math.round(sc*20)/20,pl=boss.phase==='pull';lens(boss.x,boss.y,(pl?74:62)*q,(pl?235:195)*q)}}
   if(boss)drawBoss(boss);
   for(const h of haz)if(h.type==='pulsar')drawBeam(h);
   for(const h of haz)if(h.vols)for(const v of h.vols)drawLava(h,v);
@@ -9265,7 +9303,7 @@ function guestFrame(dt){clk+=dt;if(ponr)ponrT+=dt;const k=(1+Math.min(level,15)*
     if(vs==='wall'){if(HIW.ev.hole>0)for(const o of PS){if(o===me||o.dead||o.left)continue;const dx=o.x-sh.x,dy=o.y-sh.y,d=Math.hypot(dx,dy);if(d<56&&d>2){const v=26*(1-d/56);sh.x+=dx/d*v*dt;sh.y+=dy/d*v*dt}}
       const[x0,x1,y0,y1]=wallBox();sh.x=cl(sh.x,Math.min(W/2,x0+12),Math.max(W/2,x1-12));sh.y=cl(sh.y,Math.min(H/2,y0+9),Math.max(H/2,y1-8))}
     for(const h of haz)if(h.type==='hole'){const dx=h.x-sh.x,dy=h.y-sh.y,d=Math.hypot(dx,dy);if(d<h.F&&d>1){const gm=cl((h.R||10)/10*.88+.16,.8,2.0)*(ponr?1.35:1),v=64*gm*(1-d/h.F)**.72;sh.x=cl(sh.x+dx/d*v*dt,12,W-12);sh.y=cl(sh.y+dy/d*v*dt,9,H-8)}}
-    if(boss&&(boss.phase==='pull'||boss.phase==='idle')){const str=boss.phase==='pull'?44+5.5*boss.k:11,dx=boss.x-sh.x,dy=boss.y-sh.y,d=Math.hypot(dx,dy)||1,v=str*cl(1.25-d/W,.35,1);
+    if(boss&&(boss.phase==='pull'||boss.phase==='idle')){const dx=boss.x-sh.x,dy=boss.y-sh.y,d=Math.hypot(dx,dy)||1,v=bossPullVel(boss,d);
       sh.x=cl(sh.x+dx/d*v*dt,12,W-12);sh.y=cl(sh.y+dy/d*v*dt,9,H-8)}
     me.x=sh.x;me.y=sh.y}
   if(vs==='wall'){for(let i=HIW.trails.length-1;i>=0;i--){HIW.trails[i].l-=dt;if(HIW.trails[i].l<=0)HIW.trails.splice(i,1)}
