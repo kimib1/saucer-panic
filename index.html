@@ -7423,6 +7423,7 @@ const SN_COLS=[
   {name:'blue',core:'#ffffff',mid:'#7fd0ff',out:'#2979ff',rgb:'80,175,255'},
   {name:'yellow',core:'#ffffff',mid:'#ffec27',out:'#ffa300',rgb:'255,220,45'}
 ];
+const SN_GREEN={name:'green',core:'#f0fff4',mid:'#38ff7a',out:'#00c853',rgb:'48,245,112'};
 let ev=null,evCd=4.5,evLast='',cosEv=null,cosCd=9.5,cosLast='',worldEv=null,worldCd=11.0,qjetCd=0,bhCd=0,mSparks=[],plantedFlags=[];
 function resetGoBtn(){const b=$('go');if(b){b.style.transform='';b.style.transition=''}}
 function getElRect(b){
@@ -7540,7 +7541,8 @@ function startCosmicEvent(forceKind){
   }
   cosLast=kind;
   if(kind==='supernova'){
-    const s=pickOpenStar(24),col=pick(SN_COLS);
+    /* Ultra-rare (0.8%, ~1-in-125) green star supernova easter egg! */
+    const s=pickOpenStar(24),col=R()<.008?SN_GREEN:pick(SN_COLS);
     cosEv={kind:'supernova',x:s.x,y:s.y,col,t:0,dur:9.6,burst:0};
   }else if(kind==='bhcollapse'){
     const s=pickOpenStar(34);
