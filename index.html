@@ -701,6 +701,7 @@ function musicPickTrack(){
   if(PS&&PS.some(p=>p.bal))return'galaxy';
   if(PS&&PS.some(p=>!p.dead&&p.sup&&p.sup!=='clone'&&p.sup!=='nebula'&&p.sup!=='roche'&&p.supT>0))return'hero';
   if(boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade')return'boss';
+  if(placeables&&placeables.some(p=>!p.dead&&p.kind==='roche'&&p.galaxy))return'lava';
   if(ponr)return'ponr';
   if(tdT>0&&timeScale<.94)return'warp';
   if(PS&&PS.some(p=>!p.dead&&p.lives===1)&&!PS.some(p=>!p.dead&&p.lives>1))return'lowhp';
@@ -708,6 +709,7 @@ function musicPickTrack(){
   if(evt==='void')return'void';
   if(evt==='belt')return'belt';
   if(nebulas&&nebulas.length&&PS&&nebulas.some(n=>!n.dead&&PS.some(p=>!p.dead&&Math.hypot(p.x-n.x,p.y-n.y)<n.R)))return'void';
+  if(PS&&PS.some(p=>!p.dead&&cloneAlive(p)>0))return'clone';
   return'orig';
 }
 function musicPlayStep(id,s,d,pMul,dMul){
