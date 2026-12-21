@@ -3005,7 +3005,7 @@ function updateNebulas(dt,live){
       if(items.length<14){
         const allowH=!cust()||!!cfg.pw.heart;
         const needH=PS.some(o=>!o.dead&&o.lives<5);
-        const ty=allowH&&R()<(needH?.68:.5)?'heart':dropType();
+        const ty=allowH&&R()<(needH?.34:.16)?'heart':dropType();
         if(ty){
           const lb=pick(nb.lobes),ix=cl(nb.x+lb.ox,16,W-16),iy=cl(nb.y+lb.oy,14,H-14),isH=ty==='heart';
           items.push({x:ix,y:iy,t:0,type:ty,neb:6.5});
@@ -4412,10 +4412,10 @@ function dropType(){let pool=[['shield',2],['tri',2],['anti',1.4],['rocket',1.4]
   const liveL=PS.filter(p=>!p.dead&&p.lives!==Infinity).map(p=>p.lives);
   const lowL=liveL.length?Math.min(...liveL):5;
   if(lowL<5){
-    /* Generous heart drop scaling in mid/late game & whenever below max hearts */
-    const lvBoost=1+Math.min(2.2,Math.max(0,level-5)*.055)+(ponr?.9:0);
-    const lowBoost=lowL<=1?2.6:lowL===2?2.0:lowL===3?1.5:1.15;
-    pool.push(['heart',Math.min(14,2.4*lvBoost*lowBoost)]);
+    /* Balanced heart drop scaling: modest at 3-4 hearts, helpful when low or late-game */
+    const lvBoost=1+Math.min(1.0,Math.max(0,level-8)*.025)+(ponr?.35:0);
+    const lowBoost=lowL<=1?1.75:lowL===2?1.35:lowL===3?.95:.65;
+    pool.push(['heart',Math.min(4.8,1.35*lvBoost*lowBoost)]);
   }
   if(cust())pool=pool.filter(([k])=>cfg.pw[k]);if(!pool.length)return null;
   let t=R()*pool.reduce((a,b)=>a+b[1],0);for(const[k,w]of pool)if((t-=w)<=0)return k;return 'shield'}
@@ -4460,11 +4460,11 @@ function destroy(r,scored,noOrb){
   if(scored&&st==='play'){const $$=P.cash>0,pts=(r.comet?150:SZ[r.size].pts*(r.hot?2:1))*hm()*($$?3:1);addScore(pts,P,noOrb);if(vs){P.pts+=pts;if(vs==='storm'){stormSend(P,1);stormCombo(P)}}pops.push({x:r.x,y:r.y-4,txt:($$?'$':'+')+pts,l:.8,c:$$?'#8dffb0':'#ffec27'});
     const liveL=PS.filter(p=>!p.dead&&p.lives!==Infinity).map(p=>p.lives);
     const lowL=liveL.length?Math.min(...liveL):5;
-    const lvDr=cust()?1:(1+Math.min(.55,Math.max(0,level-8)*.016));
-    const dr=(cust()?DROPS[cfg.drop][1]*(r.comet?2.5:1):r.comet?.35:.12)*lvDr*(lowL<=2?1.25:1);
+    const lvDr=cust()?1:(1+Math.min(.3,Math.max(0,level-10)*.01));
+    const dr=(cust()?DROPS[cfg.drop][1]*(r.comet?2.5:1):r.comet?.35:.12)*lvDr*(lowL<=2?1.12:1);
     let ty=R()<dr?dropType():null;
-    if(!ty&&lowL<5&&(!cust()||cfg.pw.heart)){
-      const hBonus=(.018+Math.min(.06,Math.max(0,level-6)*.0015)+(ponr?.025:0))*(lowL<=1?2.0:lowL===2?1.55:1.1)*(cust()?DROPS[cfg.drop][1]/.12:1);
+    if(!ty&&lowL<=2&&(!cust()||cfg.pw.heart)){
+      const hBonus=(.008+Math.min(.024,Math.max(0,level-8)*.0007)+(ponr?.01:0))*(lowL<=1?1.45:1)*(cust()?DROPS[cfg.drop][1]/.12:1);
       if(R()<hBonus)ty='heart';
     }
     if(ty)items.push({x:r.x,y:r.y,t:0,type:ty})}
