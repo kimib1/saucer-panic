@@ -1856,12 +1856,12 @@ function updateDwarfCollisions(dt){
     }
   }
 }
-/* Keep stars and pulsars from crossing across / in front of dwarf planets: steer and deflect cleanly around dwarf rock */
+/* Keep stars, pulsars, and neutron stars from crossing behind / through dwarf planets: steer and deflect cleanly around dwarf rock */
 function resolveStarDwarfs(dt){
   const dwarfs=haz.filter(h=>!h.dead&&h.type==='dwarf');
   if(!dwarfs.length)return;
   for(const s of haz){
-    if(s.dead||s.rocheHost||(s.type!=='star'&&s.type!=='pulsar'))continue;
+    if(s.dead||s.rocheHost||s.pinned||!isStar(s))continue;
     for(const dw of dwarfs){
       const dx=s.x-dw.x,dy=s.y-dw.y,d=Math.hypot(dx,dy)||.001;
       const minD=dw.R+s.R+4,padD=minD+16;
@@ -1883,7 +1883,7 @@ function resolveStarDwarfs(dt){
         const rvx=s.vx-dw.vx,rvy=s.vy-dw.vy,vn=rvx*nx+rvy*ny;
         if(vn<0){s.vx-=1.65*vn*nx;s.vy-=1.65*vn*ny}
         if(Math.abs(s.vy)<14)s.vy=tDir*18;
-        if(R()<.45)parts.push({x:s.x-nx*s.R,y:s.y-ny*s.R,vx:s.vx*.3+rr(-24,24),vy:s.vy*.3+rr(-24,24),l:.22,m:.22,c:s.type==='pulsar'?'#7fd0ff':'#ffec27',s:1});
+        if(R()<.45)parts.push({x:s.x-nx*s.R,y:s.y-ny*s.R,vx:s.vx*.3+rr(-24,24),vy:s.vy*.3+rr(-24,24),l:.22,m:.22,c:(s.type==='pulsar'||s.type==='neutron')?'#7fd0ff':'#ffec27',s:1});
       }
       s.y=cl(s.y,s.R+2,H-s.R-2);
     }
