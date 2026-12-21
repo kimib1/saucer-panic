@@ -651,8 +651,63 @@ const MUSIC_META=[
   ['gameover','17:BALLAD',.29]
 ];
 const MUSIC_STEP=Object.fromEntries(MUSIC_META.filter(x=>x[2]>0).map(x=>[x[0],x[2]]));
+const MUSIC_KEY={orig:'Am',belt:'Am',void:'Am',warp:'Am',lowhp:'Am',galaxy:'Am',clone:'Am',gameover:'Am',ponr:'Am',heat:'Bm',boss:'Em',lab:'C',hero:'C',party:'Cm',lava:'F#m'};
 const MUSIC_GAIN=.72;
-let mStep=0,mTimer=0,mLastT=0,mRem=0,mRate=1,mCurTrack='orig';
+let mStep=0,mTimer=0,mLastT=0,mRem=0,mRate=1,mCurTrack='orig',mPrevTrack=null,mXf=1,mXfDur=1.6,mXfSameKey=true,mCurStep=.18,mPendTrack=null,mPendT=0;
+let mMaster=null,mBuses=Object.create(null),mCurOut=null;
+function mSetParam(p,v,t,tau){if(p.setTargetAtTime)p.setTargetAtTime(v,t,tau);else p.setValueAtTime(v,t)}
+function mBusInit(){
+  if(!ac||mMaster)return;
+  mMaster=ac.createGain();mMaster.gain.value=.0001;mMaster.connect(master);
+}
+function mTrackBus(tid){
+  if(!ac)return null;
+  mBusInit();
+  let b=mBuses[tid];
+  if(!b){
+    const lp=ac.createBiquadFilter(),g2=ac.createGain();
+    lp.type='lowpass';lp.frequency.value=18000;lp.Q.value=.65;
+    g2.gain.value=0;
+    lp.connect(g2);g2.connect(mMaster);
+    b=mBuses[tid]={lp,g:g2};
+  }
+  return b;
+}
+function mApplyXfade(tau=.04){
+  if(!ac)return;
+  const now=ac.currentTime,u=mXf*mXf*(3-2*mXf);
+  const bNew=mTrackBus(mCurTrack);
+  if(!mPrevTrack||mXf>=1){
+    for(const k in mBuses){const b=mBuses[k];if(k===mCurTrack){mSetParam(b.g.gain,1,now,tau);mSetParam(b.lp.frequency,18000,now,tau)}else{mSetParam(b.g.gain,0,now,tau)}}
+    mPrevTrack=null;mXf=1;return;
+  }
+  const bOld=mTrackBus(mPrevTrack);
+  let gNew,gOld,lpNew,lpOld;
+  if(mXfSameKey){
+    /* Equal-power parallel crossfade in lockstep: old groove warms & melts back as new groove blooms */
+    gNew=Math.sin(u*Math.PI*.5);gOld=Math.cos(u*Math.PI*.5);
+    lpNew=2400+15600*u;lpOld=18000-15200*u;
+  }else{
+    /* Different keys: warm lowpass filter-breathe prevents any key clash while flowing continuously */
+    const kOld=cl(1-u/.52,0,1),kNew=cl((u-.34)/.66,0,1);
+    gOld=kOld*kOld;gNew=Math.sin(kNew*Math.PI*.5);
+    lpOld=320+17680*kOld*kOld;lpNew=360+17640*kNew*kNew;
+  }
+  for(const k in mBuses){
+    if(k===mCurTrack){mSetParam(bNew.g.gain,gNew,now,tau);mSetParam(bNew.lp.frequency,lpNew,now,tau)}
+    else if(k===mPrevTrack){mSetParam(bOld.g.gain,gOld,now,tau);mSetParam(bOld.lp.frequency,lpOld,now,tau)}
+    else mSetParam(mBuses[k].g.gain,0,now,tau);
+  }
+}
+function musicSwitchTo(tid,fast=false){
+  if(!tid||tid===mCurTrack)return;
+  if(mPrevTrack&&mPrevTrack!==tid&&mBuses[mPrevTrack]&&ac)mSetParam(mBuses[mPrevTrack].g.gain,0,ac.currentTime,.04);
+  mPrevTrack=mCurTrack;mCurTrack=tid;
+  mXfSameKey=(MUSIC_KEY[mPrevTrack]||'Am')===(MUSIC_KEY[mCurTrack]||'Am');
+  mXfDur=fast?.35:(mXfSameKey?1.8:1.35);
+  mXf=0;mPendTrack=null;mPendT=0;
+  mApplyXfade(.03);
+}
 function mTone(f1,f2,dur,type,vol,delay=0,det=0,lpFreq=0){
   if(!ac||muted)return;
   const t=ac.currentTime+delay,o=ac.createOscillator(),v=ac.createGain();
@@ -663,7 +718,7 @@ function mTone(f1,f2,dur,type,vol,delay=0,det=0,lpFreq=0){
   v.gain.exponentialRampToValueAtTime(.0008,t+Math.max(.02,dur));
   if(lpFreq>0){const flt=ac.createBiquadFilter();flt.type='lowpass';flt.frequency.setValueAtTime(lpFreq,t);o.connect(flt);flt.connect(v)}
   else o.connect(v);
-  v.connect(master);o.start(t);o.stop(t+dur+.03);
+  v.connect(mCurOut||master);o.start(t);o.stop(t+dur+.03);
 }
 function mPad(f,dur,vol,delay=0,type='sine',det=0){
   if(!ac||muted)return;
@@ -673,7 +728,7 @@ function mPad(f,dur,vol,delay=0,type='sine',det=0){
   v.gain.setValueAtTime(.0008,t);
   v.gain.linearRampToValueAtTime(Math.max(.001,vol*MUSIC_GAIN),t+Math.min(.18,dur*.28));
   v.gain.exponentialRampToValueAtTime(.0008,t+dur);
-  o.connect(v);v.connect(master);o.start(t);o.stop(t+dur+.04);
+  o.connect(v);v.connect(mCurOut||master);o.start(t);o.stop(t+dur+.04);
 }
 function mPerc(dur,vol,freq,hp,delay=0){
   if(!ac||muted||!nbuf)return;
@@ -681,7 +736,7 @@ function mPerc(dur,vol,freq,hp,delay=0){
   s.buffer=nbuf;s.loop=true;f.type=hp?'highpass':'bandpass';f.frequency.setValueAtTime(freq,t);
   v.gain.setValueAtTime(Math.max(.0005,vol*MUSIC_GAIN),t);
   v.gain.exponentialRampToValueAtTime(.0008,t+dur);
-  s.connect(f);f.connect(v);v.connect(master);s.start(t);s.stop(t+dur+.03);
+  s.connect(f);f.connect(v);v.connect(mCurOut||master);s.start(t);s.stop(t+dur+.03);
 }
 let partyWinT=0,lowHpBeat=0,lowHpBeatT=-9;
 function lowHpPlayers(){
@@ -845,15 +900,34 @@ function musicTick(){if(!ac)return;recOff++;
   const tgt=musicTargetRate();
   if(dt>0)mRate+=(tgt-mRate)*(1-Math.exp(-dt*10));else mRate=tgt;
   if(tgt===1&&Math.abs(1-mRate)<.004)mRate=1;
+  const want=musicPickTrack();
+  if(want!==mCurTrack){
+    const urgent=st==='over'||st==='dying'||st==='party'||(isLab()&&(LAB.mgPanelOpen||LAB.mgOver));
+    if(urgent){musicSwitchTo(want,isLab()&&LAB.mgPanelOpen)}
+    else{
+      if(mPendTrack!==want){mPendTrack=want;mPendT=0}
+      else mPendT+=dt;
+      if(mPendT>=.72||(mPendT>=.24&&(mStep&3)===0))musicSwitchTo(want,false);
+    }
+  }else{mPendTrack=null;mPendT=0}
+  if(mXf<1){mXf=Math.min(1,mXf+dt/Math.max(.08,mXfDur));mApplyXfade(.04)}
+  const tgtStep=(mCurTrack==='warp'&&mRate<.95)?.20:(MUSIC_STEP[mCurTrack]||.18);
+  if(dt>0)mCurStep+=(tgtStep-mCurStep)*(1-Math.exp(-dt*2.4));else mCurStep=tgtStep;
   mRem-=dt*mRate;if(mRem<-.02)mRem=0;
   const la=.08*mRate;
   while(mRem<la){
-    const tid=musicPickTrack();mCurTrack=tid;
     const d=Math.max(.005,mRem/mRate);
     const pMul=mRate<.999?Math.pow(mRate,.38):1,dMul=mRate<.999?Math.min(5.2,1/mRate):1;
-    musicPlayStep(tid,mStep,d,pMul,dMul);
-    const stepLen=(tid==='warp'&&mRate<.95)?.20:(MUSIC_STEP[tid]||.18);
-    mRem+=stepLen;mStep++}recOff--}
+    const bCur=mTrackBus(mCurTrack);
+    mCurOut=bCur?bCur.lp:master;
+    musicPlayStep(mCurTrack,mStep,d,pMul,dMul);
+    if(mPrevTrack&&mXf<1){
+      const bOld=mTrackBus(mPrevTrack);
+      mCurOut=bOld?bOld.lp:master;
+      musicPlayStep(mPrevTrack,mStep,d,pMul,dMul);
+    }
+    mCurOut=null;
+    mRem+=mCurStep;mStep++}recOff--}
 /* ---------- menu music: an original slow, deep piece in D minor (organ chords over a sub-bass, a lonely melody, lots of reverb) ---------- */
 /* main menu music: the deep organ piece with the supervoid arpeggio woven in (set MENU_TUNE to 'void' to hear the supervoid music alone) */
 const MENU_TUNE='organ';let forceVoid=false;
@@ -882,8 +956,18 @@ function menuMusic(on){if(MENU_TUNE==='void'){if(on===mmOn||!ac)return;mmOn=on;f
   if(on){g2.linearRampToValueAtTime(.9,t+2.5);mmNext=t+.1;mmStep=0;clearInterval(mmTimer);mmTimer=setInterval(mmTick,100);mmTick()}
   else{g2.linearRampToValueAtTime(0,t+1.2);clearInterval(mmTimer);mmTimer=0}}
 addEventListener('pointerdown',()=>audioInit(),true);addEventListener('keydown',()=>audioInit(),true);
-function musicStart(){musicStop();if(ac){mLastT=ac.currentTime;mRate=musicTargetRate();mRem=.05*mRate;mTimer=setInterval(musicTick,40)}}
-function musicStop(){clearInterval(mTimer);mTimer=0;mLastT=0;ligoStopAll()}
+function musicStart(){clearInterval(mTimer);mTimer=0;ligoStopAll();if(!ac)return;
+  mBusInit();const now=ac.currentTime;
+  mLastT=now;mRate=musicTargetRate();mRem=.05*mRate;
+  mCurTrack=musicPickTrack();mPrevTrack=null;mXf=1;mPendTrack=null;mPendT=0;
+  mCurStep=(mCurTrack==='warp'&&mRate<.95)?.20:(MUSIC_STEP[mCurTrack]||.18);
+  mApplyXfade(.01);
+  mMaster.gain.cancelScheduledValues(now);
+  mMaster.gain.setValueAtTime(Math.max(.0001,mMaster.gain.value||.0001),now);
+  mMaster.gain.linearRampToValueAtTime(1,now+.35);
+  mTimer=setInterval(musicTick,40)}
+function musicStop(){clearInterval(mTimer);mTimer=0;mLastT=0;mPrevTrack=null;mXf=1;mPendTrack=null;mPendT=0;ligoStopAll();
+  if(ac&&mMaster){const now=ac.currentTime;mMaster.gain.cancelScheduledValues(now);mMaster.gain.setValueAtTime(Math.max(.0001,mMaster.gain.value||.0001),now);mMaster.gain.linearRampToValueAtTime(.0001,now+.26)}}
 
 /* ---------- game state ---------- */
 /* ---------- custom game options ---------- */
@@ -6661,7 +6745,7 @@ $('mgPanel').addEventListener('click',e=>{
   else if(b.dataset.mset){
     const k=b.dataset.mset,raw=b.dataset.mval;
     LAB.mg[k]=raw==='true'?true:raw==='false'?false:(isNaN(Number(raw))?raw:Number(raw));
-    if(k==='music'){mStep=0;mRem=.02;if(!mTimer)musicStart()}
+    if(k==='music'){if(mTimer)musicSwitchTo(musicPickTrack(),true);else{mStep=0;musicStart()}}
     renderMgPanel();
   }else if(b.dataset.mpool){
     const k=b.dataset.mpool;LAB.mg.pool[k]=LAB.mg.pool[k]?0:1;renderMgPanel();
