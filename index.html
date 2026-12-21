@@ -4090,7 +4090,8 @@ function drawPonrFX(){if(!ponr||vs)return;
 function drawLowHpFX(){
   const low=lowHpPlayers();
   if(!low.length)return;
-  const rgb=low.length>=2?[255,0,77]:hx(PCOL[low[0].id]||'#ff004d');
+  const multi=(PS||[]).filter(p=>!p.left).length>1;
+  const rgb=!multi||low.length>=2?[255,0,77]:hx(PCOL[low[0].id]||'#ff004d');
   let pu;
   if(RM){
     pu=.45;
