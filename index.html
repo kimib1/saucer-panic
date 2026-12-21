@@ -139,15 +139,13 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
 .ctl{display:flex;gap:8px;margin-left:auto}
 .ib{display:flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0 10px;font:19px/1 "VT323",monospace;color:var(--ink);background:#0a0816;border:2px solid var(--edge);border-bottom-width:4px;border-radius:6px;cursor:pointer;white-space:nowrap}
 .ib svg{width:18px;height:18px;flex:none;fill:currentColor;shape-rendering:crispEdges}
-#pz svg{color:var(--yellow)}#skip svg{color:var(--red)}#ponrSkip svg{color:#ff38c8}#snd svg{color:#29adff}#fs svg{color:var(--green)}
+#pz svg{color:var(--yellow)}#skip svg{color:var(--red)}#snd svg{color:#29adff}#fs svg{color:var(--green)}
 .ib:hover:not(:disabled){border-color:var(--green)}
 .ib:disabled{opacity:.4;cursor:default}
 .heatchip{color:#ff7a1a}
 .ponrchip{color:#ff2a6d;text-shadow:0 0 8px #ff004d;animation:bl .55s steps(2) infinite}
 .screen.hot{box-shadow:0 0 0 3px #ff7a1a,0 0 28px #ff4d1a66}
 .screen.ponr{box-shadow:0 0 0 3px #ff004d,0 0 38px #ff004d99}
-.ponr-btn{border-color:#ff004d;color:#ff77a8}
-.ponr-btn:hover{border-color:#ffec27;color:#ffec27}
 .hb[aria-pressed=true]{border-color:#ff7a1a;color:#ff7a1a}
 .cb[aria-pressed=true]{border-color:#7fd0ff;color:#7fd0ff}
 .cb[aria-pressed=false]{opacity:.72}
@@ -206,7 +204,6 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
       <div class="ctl">
         <button class="ib" id="pz" disabled><svg viewBox="0 0 8 8" aria-hidden="true"><path/></svg><span class="lb"></span></button>
         <button class="ib" id="skip" disabled><svg viewBox="0 0 8 8" aria-hidden="true"><path/></svg><span class="lb"></span></button>
-        <button class="ib" id="ponrSkip" disabled><svg viewBox="0 0 8 8" aria-hidden="true"><path/></svg><span class="lb"></span></button>
         <button class="ib" id="snd"><svg viewBox="0 0 8 8" aria-hidden="true"><path/></svg><span class="lb"></span></button>
         <button class="ib" id="fs"><svg viewBox="0 0 8 8" aria-hidden="true"><path/></svg><span class="lb"></span></button>
       </div>
@@ -218,8 +215,8 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
         <h2>READY, ZORP?</h2>
         <p class="intro">An asteroid storm is heading straight for your saucer. Dodge it, blast it, survive.</p>
         <div class="brow"><button class="btn blink" id="go">PRESS START</button><button class="btn alt" id="botBtn">VS BOT</button><button class="btn alt" id="duoBtn">2 PLAYERS</button><button class="btn alt" id="partyBtn">PARTY</button><button class="btn alt" id="custom">CUSTOM GAME</button><button class="btn alt" id="labBtn">PHYSICS LAB</button><button class="btn alt" id="mgBtn">MINIGAME MAKER</button><button class="btn alt" id="lb1">LEADERBOARD</button><button class="btn alt" id="passBtn">SPACE PASS</button></div>
-        <div class="warp">Warp to level <button class="wb" data-lv="5">5</button><button class="wb" data-lv="10">10</button><button class="wb" data-lv="15">15</button><button class="wb" data-lv="20">20</button><button class="wb" data-lv="25">25</button><button class="wb" data-lv="30">30</button><button class="wb" data-lv="35">35</button><button class="wb" data-lv="50">50</button><button class="wb ponr-btn" data-ponr="1">1M+ NO RETURN</button><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
-        <p class="keys"><span class="only-kb">Arrows/WASD fly · Space fire · Special button (E / Shift / Right-Click): tap for 1-Orb Attack, hold 1.4s at 5 orbs for SUPER! · P pause · N skip · 0 test 1M · M sound · F full screen. 2P: P1 arrows + / (Special: Shift or .), P2 WASD + T (Special: E)</span><span class="only-touch">Drag one finger to fly · second finger fires · third finger: tap for 1-Orb Attack, hold 1.4s at 5 orbs for SUPER!</span></p>
+        <div class="warp"><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
+        <p class="keys"><span class="only-kb">Arrows/WASD fly · Space fire · Special button (E / Shift / Right-Click): tap for 1-Orb Attack, hold 1.4s at 5 orbs for SUPER! · P pause · N skip · M sound · F full screen. 2P: P1 arrows + / (Special: Shift or .), P2 WASD + T (Special: E)</span><span class="only-touch">Drag one finger to fly · second finger fires · third finger: tap for 1-Orb Attack, hold 1.4s at 5 orbs for SUPER!</span></p>
       </div>
       <div class="ov hide" id="ovPause">
         <h2 id="pauseH">PAUSED</h2>
@@ -259,7 +256,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
           <p class="keys">Party code</p><div class="pcode" id="pcode"></div>
           <ul class="plist" id="plist" aria-label="Players"></ul>
           <div class="pmodes" id="pmodes" role="group" aria-label="Game mode"></div><p class="keys" id="pmodeTxt" hidden></p>
-          <div class="warp" id="pwarp" hidden>Warp to level <button class="wb" data-plv="1" aria-pressed="true">1</button><button class="wb" data-plv="5" aria-pressed="false">5</button><button class="wb" data-plv="10" aria-pressed="false">10</button><button class="wb" data-plv="15" aria-pressed="false">15</button><button class="wb" data-plv="20" aria-pressed="false">20</button><button class="wb" data-plv="25" aria-pressed="false">25</button><button class="wb" data-plv="30" aria-pressed="false">30</button><button class="wb" data-plv="35" aria-pressed="false">35</button><button class="wb" data-plv="50" aria-pressed="false">50</button><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button></div>
+          <div class="warp" id="pwarp" hidden><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button></div>
           <p id="plast" hidden></p>
           <div class="brow"><button class="btn" id="pstart">START</button><button class="wb" id="pleave">LEAVE PARTY</button></div>
         </div>
@@ -277,7 +274,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
         <p class="pnote" id="pnote" hidden></p>
         <p class="pnote" id="passNote" hidden></p>
         <div class="brow"><button class="btn" id="again">PLAY AGAIN</button><button class="btn alt" id="lb2">LEADERBOARD</button><button class="btn alt" id="custom2">CUSTOM GAME</button><button class="btn alt" id="normal" hidden>NORMAL GAME</button><button class="btn alt" id="modes2" hidden>2P MODES</button><button class="btn alt" id="toTitle">TITLE SCREEN</button></div>
-        <div class="warp" id="overWarp">Warp to level <button class="wb" data-lv="5">5</button><button class="wb" data-lv="10">10</button><button class="wb" data-lv="15">15</button><button class="wb" data-lv="20">20</button><button class="wb" data-lv="25">25</button><button class="wb" data-lv="30">30</button><button class="wb" data-lv="35">35</button><button class="wb" data-lv="50">50</button><button class="wb ponr-btn" data-ponr="1">1M+ NO RETURN</button><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
+        <div class="warp" id="overWarp"><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
       </div>
       <button class="labtog" id="labToggle" hidden>HIDE LAB</button>
       <div class="mgctl" id="mgCtl" hidden></div>
@@ -686,9 +683,22 @@ function mPerc(dur,vol,freq,hp,delay=0){
   v.gain.exponentialRampToValueAtTime(.0008,t+dur);
   s.connect(f);f.connect(v);v.connect(master);s.start(t);s.stop(t+dur+.03);
 }
+let partyWinT=0;
+function vsLocalWon(winIds){
+  if(!Array.isArray(winIds)||!winIds.length)return false;
+  if(mode==='party'&&net){const slot=net.host?0:net.mySlot;return slot>=0&&winIds.includes(slot)}
+  if(botMode!=null)return winIds.includes(0);
+  return true;
+}
+function vsFinishMusic(winIds){
+  if(vsLocalWon(winIds)){mStep=0;musicStart();mRem=.45}
+  else musicStop();
+}
 function musicPickTrack(){
   if(forceVoid)return'void';
-  if(st==='over')return vsEnd?'hero':'gameover';
+  if(st==='party'&&partyWinT>0)return'hero';
+  if(st==='dying'&&vs&&vsEnd&&vsLocalWon(vsEnd.winIds))return'hero';
+  if(st==='over')return(vsEnd&&vsLocalWon(vsEnd.winIds))?'hero':'gameover';
   if(isLab()){
     if(LAB.mgPlay){
       if(LAB.mgOver)return LAB.mgOver.win?'hero':'gameover';
@@ -702,7 +712,6 @@ function musicPickTrack(){
   }
   if(vs)return'party';
   if(PS&&PS.some(p=>p.bal))return'galaxy';
-  if(PS&&PS.some(p=>!p.dead&&p.sup&&p.sup!=='clone'&&p.sup!=='nebula'&&p.sup!=='roche'&&p.supT>0))return'hero';
   if(boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade')return'boss';
   if(placeables&&placeables.some(p=>!p.dead&&p.kind==='roche'&&p.galaxy))return'lava';
   if(ponr)return'ponr';
@@ -895,7 +904,7 @@ let cfg=loadCfg(),mode='normal',runT=0,aimT=2,mines=[],prevSt='title';
 /* difficulty: climbs to level 57 as before, then keeps rising forever, a little more slowly:
    spawn rates about 2.6x at level 100, 4x at 300, 4.6x at 600; rock speed rises more gently (capped at 2.9x) */
 const PONR_SCORE=1e6;
-let ponr=false,ponrT=0,ponrGwT=6,ponrTest=false;
+let ponr=false,ponrT=0,ponrGwT=6;
 const ponrK=()=>ponr?1+Math.min(2.5,ponrT/45):1;
 const deepL=()=>Math.max(0,level-57),ramp=()=>(1+Math.min(.8,Math.max(0,level-25)*.025)+.85*Math.log2(1+deepL()/45))*(ponr?2.85*ponrK():1),
   rampS=()=>ponr?Math.min(3.45,2.25+.38*ponrK()):Math.min(2.9,1+Math.min(.8,Math.max(0,level-25)*.025)+.3*Math.log2(1+deepL()/45)),
@@ -995,7 +1004,7 @@ function eachP(fn){for(const p of PS){if(p.dead)continue;P=p;fn(p)}P=PS[0]}
 const tgt=()=>{const a=PS.filter(p=>!p.dead);return a.length?pick(a):PS[0]};
 /* revive pressure: the longer a downed partner waits, the harder the game gets (1x up to 3.5x) */
 const gk=()=>Math.max(0,...PS.map(p=>p.bal?cl(p.bal.t/BPOP,0,1):0)),grief=()=>1+2.5*gk();
-function reset(lv=1){P=mkP(0,H/2);P.ship=myShip(0);P.superId=mySuper(0);P.exId=myEx(0);PS=[P];ponr=false;ponrT=0;ponrGwT=6;ponrTest=false;if(typeof scr!=='undefined'&&scr)scr.classList.remove('ponr');timeScale=1;timeFocus=null;tdT=0;tdM=22;tdRoll=rr(45,65);supFreeze=0;supBurst=null;cw=[];rocks=[];shots=[];magma=[];flares=[];knovas=[];gwWaves=[];nebulas=[];placeables=[];placeArcs=[];starPairs.clear();ligoStopAll();parts=[];pops=[];items=[];haz=[];warn=null;
+function reset(lv=1){P=mkP(0,H/2);P.ship=myShip(0);P.superId=mySuper(0);P.exId=myEx(0);PS=[P];ponr=false;ponrT=0;ponrGwT=6;if(typeof scr!=='undefined'&&scr)scr.classList.remove('ponr');timeScale=1;timeFocus=null;tdT=0;tdM=22;tdRoll=rr(45,65);supFreeze=0;supBurst=null;cw=[];rocks=[];shots=[];magma=[];flares=[];knovas=[];gwWaves=[];nebulas=[];placeables=[];placeArcs=[];starPairs.clear();ligoStopAll();parts=[];pops=[];items=[];haz=[];warn=null;
   dpT=cust()&&cfg.obs.volcs?1.5:4;stT=2.5;puT=3;bhT=3;coT=2;runT=0;evN={belt:0,nova:0,void:0};lastEv='';evGap=0;aimT=2;mines=[];score=0;level=lv;lvlT=0;spawnT=1.2;evt=null;boss=null;shake=0;flash=0;banner={t:0,txt:'',sub:''}}
 const newRock=(size,x,y,vx,vy,hot)=>({size,x,y,vx,vy,hot,hp:SZ[size].hp,R:SZ[size].R,v:R()*3|0,a:R()*TAU,spin:rr(-3,3)*(size?.7:1),hit:0});
 const hitP=(x,y,rad)=>{const dx=x-P.x,dy=y-P.y-2.5;if((dx/(10+rad))**2+(dy/(3.5+rad))**2<1)return true;return Math.hypot(x-P.x,y-P.y+3)<5.5+rad};
@@ -5209,7 +5218,8 @@ function drawFlares(){
   }
   g.restore()}
 function draw(){
-  menuMusic(MENU.st.has(st)&&!(net&&net.playing));
+  if(partyWinT>0){const now=performance.now(),pdt=Math.min(.1,(now-(draw.pwT||now))/1000);draw.pwT=now;partyWinT=Math.max(0,partyWinT-pdt);if(partyWinT<=0&&st==='party')musicStop()}else draw.pwT=0;
+  menuMusic(MENU.st.has(st)&&!(net&&net.playing)&&!(st==='party'&&partyWinT>0));
   if(st==='intro'){INTRO.draw();return}
   if(MENU.st.has(st)&&!(net&&net.playing)){const now=performance.now(),dt=Math.min(.1,(now-(draw.ml||now))/1000);draw.ml=now;MENU.draw(dt);return}MENU.reset();draw.ml=0;
   g.save();
@@ -5313,13 +5323,12 @@ function draw(){
 /* ---------- HUD and screens ---------- */
 let hudKey='';
 function hud(){const sc=Math.floor(score),c=cust(),lb=isLab(),L=Math.max(0,P.lives),L2=duo()?(PS[1].dead?0:PS[1].lives):-1,key=[sc,level,L,L2,PS.filter(p=>!p.dead).length,PS[0].dead,hi,hi2,st,heat,ponr,mode,runT|0,vs,vsT|0,vsRound,TS.join(),GD.deaths.join(),PS.map(p=>(p.pts|0)+'.'+(p.wins|0)+'.'+p.dead).join(),lb?LAB.mgPlay+':'+LAB.tab:''].join('|');if(key===hudKey)return;hudKey=key;
-  $('score').textContent=pad(sc);$('lvlab').textContent=lb?'MODE':c?'TIME':'LV';$('lvl').textContent=lb?(LAB.mgPlay?'MINI':LAB.tab==='minigame'?'MAKE':'LAB'):c?fmtT(runT):level;$('hiwrap').hidden=c||lb||mode==='party';$('hi').textContent=pad(Math.max(mode==='duo'?hi2:hi,ponrTest?0:sc));
+  $('score').textContent=pad(sc);$('lvlab').textContent=lb?'MODE':c?'TIME':'LV';$('lvl').textContent=lb?(LAB.mgPlay?'MINI':LAB.tab==='minigame'?'MAKE':'LAB'):c?fmtT(runT):level;$('hiwrap').hidden=c||lb||mode==='party';$('hi').textContent=pad(Math.max(mode==='duo'?hi2:hi,sc));
   $('lives').textContent=lb?'physics lab':mode==='party'?`${PS.filter(p=>!p.dead).length} of ${PS.length} players flying`:L2>=0?`P1 ${PS[0].dead?'down':L+' lives'}, ${pTag(PS[1])} ${PS[1].dead?'down':L2+' lives'}`:L===Infinity?'unlimited lives':L+(L===1?' life':' lives');
   $('heat').hidden=!heat||st==='title'||st==='setup'||st==='board'||lb;$('ponrChip').hidden=!ponr||st==='title'||st==='setup'||st==='board'||lb;
-  $('pz').disabled=!(st==='play'||st==='paused');$('skip').disabled=st!=='play'||c||lb||!!vs||(mode==='party'&&!(net&&net.host));$('ponrSkip').disabled=st!=='play'||lb||!!vs||ponr||(mode==='party'&&!(net&&net.host));if(vs)vsHud()}
+  $('pz').disabled=!(st==='play'||st==='paused');$('skip').disabled=st!=='play'||c||lb||!!vs||(mode==='party'&&!(net&&net.host));if(vs)vsHud()}
 const OVS=['ovStart','ovPause','ovDuo','ovPass','ovParty','ovOver','ovCustom','ovBoard'];
 const ICON={pause:'M1 1h2v6H1zM5 1h2v6H5z',play:'M2 1h1v6H2zM3 2h1v4H3zM4 2h1v4H4zM5 3h1v2H5z',skip:'M0 1h1v6H0zM1 2h1v4H1zM2 3h1v2H2zM3 1h1v6H3zM4 2h1v4H4zM5 3h1v2H5zM7 1h1v6H7z',
-  ponr:'M4 0h2v2H5v1h2v1H5v1H4v3H2V5h1V4H1V3h2V2h1V0z',
   son:'M0 3h2v2H0zM2 2h1v4H2zM3 1h1v6H3zM5 2h1v1H5zM5 5h1v1H5zM6 3h1v2H6z',soff:'M0 3h2v2H0zM2 2h1v4H2zM3 1h1v6H3zM5 2h1v1H5zM7 2h1v1H7zM6 3h1v1H6zM5 4h1v1H5zM7 4h1v1H7z',
   fs:'M0 0h3v1H1v2H0zM5 0h3v3H7V1H5zM0 5h1v2h2v1H0zM7 5h1v3H5V7h2z',fsx:'M2 0h1v3H0V2h2zM5 0h1v2h2v1H5zM0 5h3v3H2V6H0zM5 5h3v1H6v2H5z'};
 const setBtn=(id,label,icon,key)=>{const b=$(id);b.querySelector('.lb').textContent=label;b.querySelector('path').setAttribute('d',ICON[icon]);b.title=`${label} (${key})`;b.setAttribute('aria-label',label)};
@@ -5332,7 +5341,7 @@ function setBG(kind,instant){const t=bgSpot(kind);if(instant){bgA=t;bgB=null;bgT
   if(bgB)bgA=bgB;bgA.x0=bgA.x;bgB={...t,tx:t.x,x:W+bgW(kind)/2+6};bgB.x0=bgB.x;bgT=BGD}
 function setHeat(on,instant){heat=on;scr.classList.toggle('hot',on);setBG(on?'heat':nextPlanet(),instant)}
 function rollBG(allowHeat,instant){setHeat(allowHeat&&heatRoll(false),instant)}
-function begin(m,lv=1,v=null){passNote({txt:''});if(st!=='title'&&st!=='over'&&st!=='setup'&&st!=='party')return;if(typeof labHideUI==='function')labHideUI();mode=m;vs=(m==='duo'||m==='party')&&VSM[v]?v:null;vsEnd=null;$('ovOver').querySelector('h2').textContent='GAME OVER';$('modes2').hidden=true;audioInit();const c=m==='custom',two=m==='duo',hasBot=two&&botMode!=null;ranked=!c&&lv===1&&m!=='party'&&!vs&&!hasBot;runBoard=two?(forceHeat?'duoheat':'duo'):(forceHeat?'heat':'scores');
+function begin(m,lv=1,v=null){passNote({txt:''});if(st!=='title'&&st!=='over'&&st!=='setup'&&st!=='party')return;if(typeof labHideUI==='function')labHideUI();partyWinT=0;mode=m;vs=(m==='duo'||m==='party')&&VSM[v]?v:null;vsEnd=null;$('ovOver').querySelector('h2').textContent='GAME OVER';$('modes2').hidden=true;audioInit();const c=m==='custom',two=m==='duo',hasBot=two&&botMode!=null;ranked=!c&&lv===1&&m!=='party'&&!vs&&!hasBot;runBoard=two?(forceHeat?'duoheat':'duo'):(forceHeat?'heat':'scores');
   reset(c?DIFF[cfg.diff][1]:lv);if(two||c&&cfg.players===1){P.y=H*.35;PS=[P,mkP(1,H*.65)];PS[1].ship=hasBot?['chrome','neon','void'][botMode]||'chrome':myShip(1);PS[1].superId=mySuper(1);PS[1].exId=hasBot?'laser':myEx(1);if(hasBot){PS[1].ai=1;PS[1].aiD=botMode;PS[1].aiS={t:0,jx:0,jy:0,sy:H/2,st:0,sw:1,ft:0}}
     if(two&&vs==='guard'){const d2=hasBot?botMode:1;for(const id of[2,3]){const vp=mkP(id,H/2);vp.ship=id===2?'gold':'disco';vp.ai=1;vp.aiD=d2;vp.aiS={t:0,jx:0,jy:0,sy:H/2,st:0,sw:1,ft:0};PS.push(vp)}}}
   if(m==='party'){const n=net.roster.length;PS=net.roster.map(([pe,nm,sk,su,ex],i)=>{const p=i?mkP(i,0):P;p.y=H*(i+1)/(n+1);p.nick=nm;p.ship=SHIPART[sk]?sk:'saucer';p.superId=SUPKEYS.includes(su)?su:'nova';p.exId=EXKEYS.includes(ex)?ex:'laser';return p});P=PS[0];netIn=[]}if(c){for(const p of PS){p.lives=LIVES[cfg.lives][1];if(tw('infSup'))p.orbs=5}const tdOpt=TDF[cfg.tdFreq]||TDF[1];if(tdOpt[1]>=1){tdT=Infinity;tdM=1}else if(tdOpt[1]<=0){tdT=0;tdRoll=1e9}else if(tdOpt[2]<30)tdRoll=rr(10,18)}const ev=null;
@@ -5344,9 +5353,8 @@ function begin(m,lv=1,v=null){passNote({txt:''});if(st!=='title'&&st!=='over'&&s
     if(vs)vsSetup();else if(ev)startEvent(ev,true);show(null);musicStart();if(heat)tone(200,900,.6,'sawtooth',.08);else if(!ev)sfx.level()};
   if(cutsceneOn&&!c&&!vs&&m!=='party'&&lv===1){rollBG(!ev&&!vs,true);INTRO.start(launchPlay)}else launchPlay()}
 function skip(){if(st==='play'&&(mode!=='party'||(net&&net.host))&&!vs&&PS.some(p=>!p.dead)&&!cust()&&!isLab()){ranked=false;levelUp()}}
-function skipToPONR(){if(st==='play'&&(mode!=='party'||(net&&net.host))&&!vs&&!isLab()&&PS.some(p=>!p.dead)){ranked=false;if(score<PONR_SCORE){ponrTest=true;score=PONR_SCORE}if(!ponr)triggerPONR()}}
-function gameOver(){if(mode==='party'&&net){partyOver();return}if(vs){passNote(addXP(2000));vsOverScreen();return}passNote(addXP(ponrTest?Math.max(0,score-PONR_SCORE):score));st='over';mStep=0;musicStart();const sc=Math.floor(score),c=cust(),two=duo(),best=two?hi2:hi,nh=!c&&!ponrTest&&sc>best;if(nh){if(two){hi2=sc;store.set('sp-hi2',hi2)}else{hi=sc;store.set('sp-hi',hi)}}
-  $('final').textContent=c?`Score ${pad(sc)} · Survived ${fmtT(runT)}`:`${two?'Team score':'Score'} ${pad(sc)} · Best ${pad(Math.max(best,ponrTest?0:sc))} · Reached level ${level}`;$('newhi').hidden=!nh;
+function gameOver(){if(mode==='party'&&net){partyOver();return}if(vs){passNote(addXP(2000));vsOverScreen();return}passNote(addXP(score));st='over';mStep=0;musicStart();const sc=Math.floor(score),c=cust(),two=duo(),best=two?hi2:hi,nh=!c&&sc>best;if(nh){if(two){hi2=sc;store.set('sp-hi2',hi2)}else{hi=sc;store.set('sp-hi',hi)}}
+  $('final').textContent=c?`Score ${pad(sc)} · Survived ${fmtT(runT)}`:`${two?'Team score':'Score'} ${pad(sc)} · Best ${pad(Math.max(best,sc))} · Reached level ${level}`;$('newhi').hidden=!nh;
   $('overWarp').hidden=c;$('modes2').hidden=!two;$('modes2').textContent=botMode!=null?'BOT MODES':'2P MODES';$('normal').hidden=!(c||two);$('normal').textContent=two?'1 PLAYER':'NORMAL GAME';$('custom2').textContent=c?'CHANGE SETTINGS':'CUSTOM GAME';show('ovOver');
   lastRun={score:sc,level,board:runBoard};const canPost=lbAfterRun();(canPost?$('pname'):$('again')).focus({preventScroll:true})}
 function togglePause(){const now=performance.now();if(now-lastToggle<250)return;
@@ -5384,7 +5392,7 @@ addEventListener('keydown',e=>{
   keys[k]=true;if(!tch.size&&(['arrowup','arrowdown','arrowleft','arrowright'].includes(k)||!(mode==='duo'&&botMode==null)&&'wasd'.includes(k)&&k.length===1))ptr=null;if(e.repeat)return;
   if(st==='intro'){if(k==='m'){audioInit();toggleSound()}else if(k==='f')toggleFS();return}
   if(k==='p'||k==='escape')togglePause();
-  else if(k==='0'){if(st==='play'&&isLab()&&!LAB.mgPlay){LAB.paused=!LAB.paused;renderLabBar()}else skipToPONR()}
+  else if(k==='0'&&st==='play'&&isLab()&&!LAB.mgPlay){LAB.paused=!LAB.paused;renderLabBar()}
   else if(k==='.'&&st==='play'&&isLab()&&!LAB.mgPlay&&LAB.paused){LAB.stepOnce=1}
   else if(k==='r'&&st==='play'&&isLab()&&LAB.mgPlay){mgStartPlay(true)}
   else if(k==='m'){audioInit();toggleSound()}
@@ -5429,8 +5437,6 @@ for(const ev of['pointerup','pointercancel','lostpointercapture'])scr.addEventLi
 scr.addEventListener('pointerleave',e=>{INTRO.setPtr(false);if(e.pointerType==='mouse'){ptr=null;ptrFire=false;ptrSpec=false}});
 addEventListener('pointerup',e=>{INTRO.setPtr(false);if(isLab()&&!LAB.mgPlay&&(LAB.drag||LAB.grab)){labFinishDrag();return}if(e.pointerType==='mouse'){if(e.button===0)ptrFire=false;else if(e.button===2)ptrSpec=false;else{ptrFire=false;ptrSpec=false}}});
 $('go').addEventListener('click',()=>begin('normal',1));$('botBtn').addEventListener('click',()=>duoOpen(true));$('duoBtn').addEventListener('click',()=>duoOpen(false));$('again').addEventListener('click',()=>begin(mode,1,vs));$('resume').addEventListener('click',togglePause);
-for(const b of document.querySelectorAll('.wb[data-lv]'))b.addEventListener('click',()=>begin(mode==='duo'&&st==='over'?'duo':'normal',+b.dataset.lv));
-for(const b of document.querySelectorAll('.wb[data-ponr]'))b.addEventListener('click',()=>{begin(mode==='duo'&&st==='over'?'duo':'normal',36);ranked=false;ponrTest=true;score=PONR_SCORE;triggerPONR()});
 for(const b of document.querySelectorAll('.hb'))b.addEventListener('click',()=>{forceHeat=!forceHeat;
   for(const x of document.querySelectorAll('.hb')){x.textContent='HEAT RUSH: '+(forceHeat?'ALWAYS':'RANDOM');x.setAttribute('aria-pressed',String(forceHeat))}
   if(net&&net.host){net.room.presence({hr:forceHeat?1:0}).catch(()=>{});lobbyRender()}});
@@ -6693,7 +6699,7 @@ for(const row of document.querySelectorAll('.btabs'))row.addEventListener('keydo
   if(row.id==='bsec')LB.sec=LB.sec==='solo'?'duo':'solo';else LB.sub=LB.sub==='r'?'a':'r';renderBoard();row.querySelector('.tab[aria-selected=true]').focus()});$('lb2').addEventListener('click',openBoard);$('bback').addEventListener('click',closeBoard);
 $('post').addEventListener('submit',e=>{e.preventDefault();postScore()});
 const deckBtn=(id,fn)=>$(id).addEventListener('click',e=>{fn();e.currentTarget.blur()});
-deckBtn('pz',togglePause);deckBtn('skip',skip);deckBtn('ponrSkip',skipToPONR);deckBtn('snd',()=>{audioInit();toggleSound()});deckBtn('fs',toggleFS);
+deckBtn('pz',togglePause);deckBtn('skip',skip);deckBtn('snd',()=>{audioInit();toggleSound()});deckBtn('fs',toggleFS);
 
 /* ---------- versus modes (2 players or a party) ----------
    duel: lasers hit each other, last saucer flying takes the round, first to 3 rounds
@@ -6755,9 +6761,9 @@ function stormCombo(from){from.combo=(from.combo||0)+1;from.comboT=1.8;const c=f
   if(c===5){haz.push({type:'star',x:W+16,y:t+lh/2,vx:-rr(28,36),vy:0,R:10,ang:0,spin:1,ph:0,fired:0,mode:''});what='A STAR'}
   else{for(let i=0;i<9;i++){const size=R()<.5?0:1,z=SZ[size],r=newRock(size,W+10+rr(0,110),rr(t+z.R+2,t+lh-z.R-2),-rr(45,65),rr(-10,10),R()<.3);r.lane=o.id;rocks.push(r)}what='A BELT'}
   pops.push({x:from.x+20,y:from.y-14,txt:`x${c}! ${what} TO ${pTag(o)}`,l:1.4,c:'#ffec27'});sfx.warn()}
-function vsFinish(w,sub){if(vsEnd)return;const M=VSM[vs];
-  vsEnd={txt:(w?`${pTag(w)}${w.nick?' '+w.nick:''} wins ${M.title}!`:`${M.title}: a draw!`)+(sub?` (${sub})`:'')};
-  banner={t:2.8,txt:w?`${pTag(w)} WINS!`:'DRAW!',sub};st='dying';dieT=3;musicStop();if(w)w.inv=9;[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,0,.14,'square',.07,i*.1))}
+function vsFinish(w,sub){if(vsEnd)return;const M=VSM[vs],winIds=w?[w.id]:[];
+  vsEnd={txt:(w?`${pTag(w)}${w.nick?' '+w.nick:''} wins ${M.title}!`:`${M.title}: a draw!`)+(sub?` (${sub})`:''),winIds};
+  banner={t:2.8,txt:w?`${pTag(w)} WINS!`:'DRAW!',sub};st='dying';dieT=3;vsFinishMusic(winIds);if(w)w.inv=9;[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,0,.14,'square',.07,i*.1))}
 const ptsLine=()=>PS.filter(p=>!p.left||p.pts).map(p=>`${pTag(p)} ${Math.floor(p.pts)}`).join(' · ');
 function vsTick(dt){vsT+=dt;if(vsEnd)return;
   if(vs==='tag'){tagTick(dt);return}if(vs==='ctf'){ctfTick(dt);return}if(vs==='tennis'){tennisTick(dt);return}
@@ -6829,7 +6835,7 @@ function vsHud(){if(vs==='ctf'||vs==='tennis'){$('score').textContent=pad(Math.m
   const lead=Math.max(0,...PS.map(p=>Math.floor(p.pts||0)));$('score').textContent=pad(lead);$('lvlab').textContent=vs==='duel'?'RND':'TIME';
   $('lvl').textContent=vs==='duel'?vsRound+1:(vs==='storm'||vs==='wall')?fmtT(vsT):fmtT(Math.max(0,VS_T[vs]-vsT));$('hiwrap').hidden=true;$('skip').disabled=true;
   $('lives').textContent=`${VSM[vs].title}. `+PS.map(p=>`${p.ai?'Bot':'Player '+(p.id+1)}: ${p.left?'left':p.dead?'out':vs==='tag'?(p.it?'IT':'running'):vs==='duel'?p.wins+' rounds':vs==='wall'?p.lives+' lives':Math.floor(p.pts||0)+' points'}`).join(', ')}
-function vsOverScreen(){st='over';mStep=0;musicStart();$('ovOver').querySelector('h2').textContent='MATCH OVER';$('final').textContent=vsEnd?vsEnd.txt:'';$('newhi').hidden=true;$('post').hidden=true;$('pnote').hidden=true;
+function vsOverScreen(){st='over';if(vsEnd&&vsLocalWon(vsEnd.winIds)){if(!mTimer)musicStart()}else{mStep=0;musicStart()}$('ovOver').querySelector('h2').textContent='MATCH OVER';$('final').textContent=vsEnd?vsEnd.txt:'';$('newhi').hidden=true;$('post').hidden=true;$('pnote').hidden=true;
   $('overWarp').hidden=true;$('normal').hidden=false;$('normal').textContent='1 PLAYER';$('custom2').textContent='CUSTOM GAME';$('modes2').hidden=mode!=='duo';$('modes2').textContent=botMode!=null?'BOT MODES':'2P MODES';show('ovOver');$('again').focus({preventScroll:true})}
 /* ---------- solo AI bot for minigames and co-op ---------- */
 const BOT_NM=['EASY','NORMAL','HARD'];
@@ -8699,10 +8705,10 @@ const INTRO=(()=>{
 /* ---------- team modes: Capture the Flag and Tennis (left team: P1 & P3, right team: P2 & P4) ---------- */
 let TS=[0,0];
 const teamOf=p=>p.id%2,sided=()=>vs==='duel'||vs==='ctf'||vs==='tennis'||vs==='guard',wallMode=()=>vs==='tag'||vs==='ctf'||vs==='tennis';
-function teamFinish(t){if(vsEnd)return;const win=PS.filter(p=>p.id%2===t&&!p.left),M=VSM[vs],one=win.length===1;
+function teamFinish(t){if(vsEnd)return;const win=PS.filter(p=>p.id%2===t&&!p.left),winIds=win.map(p=>p.id),M=VSM[vs],one=win.length===1;
   const nm=one?`${pTag(win[0])}${win[0].nick?' '+win[0].nick:''}`:win.map(pTag).join(' & ');
-  vsEnd={txt:`${nm} win${one?'s':''} ${M.title}, ${TS[t]} to ${TS[1-t]}!`};
-  banner={t:2.8,txt:one?`${pTag(win[0])} WINS!`:(t?'RIGHT':'LEFT')+' TEAM WINS!',sub:`${TS[0]} - ${TS[1]}`};st='dying';dieT=3;musicStop();[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,0,.14,'square',.07,i*.1))}
+  vsEnd={txt:`${nm} win${one?'s':''} ${M.title}, ${TS[t]} to ${TS[1-t]}!`,winIds};
+  banner={t:2.8,txt:one?`${pTag(win[0])} WINS!`:(t?'RIGHT':'LEFT')+' TEAM WINS!',sub:`${TS[0]} - ${TS[1]}`};st='dying';dieT=3;vsFinishMusic(winIds);[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,0,.14,'square',.07,i*.1))}
 /* Capture the Flag: grab the other team's flag and carry it back over the middle line. On their side you can be tagged and sent home. */
 const CTF={f:[{x:16,y:H/2,cid:-1},{x:W-16,y:H/2,cid:-1}],obsT:6},homeX=t=>t?W-44:44,onEnemy=p=>teamOf(p)?p.x<W/2:p.x>W/2,carrying=p=>!!p&&CTF.f.some(f=>f.cid===p.id);
 function ctfRock(seed){const up=R()<.5,size=R()<.6?2:1,z=SZ[size];rocks.push(newRock(size,rr(54,W-54),seed?rr(14,H-14):up?H+z.R+3:-z.R-3,rr(-4,4),(up?-1:1)*rr(12,28),false))}
@@ -8820,8 +8826,9 @@ function guardVipHit(v){const t=teamOf(v);GD.deaths[t]++;boom(v.x,v.y,10,true);s
 function guardFinish(t,reason){if(vsEnd)return;
   const label=t<0?'DRAW!':(t?'RIGHT TEAM':'LEFT TEAM')+' WINS!';
   const scoreSub=`Coins ${TS[0]}-${TS[1]} · VIP hits ${GD.deaths[0]}-${GD.deaths[1]}`;
-  vsEnd={txt:(t<0?'Bodyguard: a draw!':`${t?'Right':'Left'} Team wins Bodyguard! `)+(reason?reason+' ':'')+`(${scoreSub})`};
-  banner={t:3,txt:label,sub:reason||scoreSub};st='dying';dieT=3;musicStop();[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,0,.14,'square',.07,i*.1))}
+  const winIds=t<0?[]:PS.filter(p=>p.id%2===t&&!p.left).map(p=>p.id);
+  vsEnd={txt:(t<0?'Bodyguard: a draw!':`${t?'Right':'Left'} Team wins Bodyguard! `)+(reason?reason+' ':'')+`(${scoreSub})`,winIds};
+  banner={t:3,txt:label,sub:reason||scoreSub};st='dying';dieT=3;vsFinishMusic(winIds);[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,0,.14,'square',.07,i*.1))}
 function guardTick(dt){
   if((GD.coinT-=dt)<=0){GD.coinT=.9;guardCoins()}
   if((vsPU-=dt)<=0){vsPU=rr(7,10);const t=pick(['tri','rocket','buddy','rico']),top=R()<.5;items.push({x:W/2,y:top?-10:H+10,vy:top?rr(15,20):-rr(15,20),t:0,type:t})}
@@ -8858,9 +8865,9 @@ function tagTick(dt){for(const r of rocks)if(r.x<-r.R-2){r.x=W+r.R+2;r.y=tagFree
   if(it&&!it.frz)for(const o of PS){if(o===it||o.left||o.frz)continue;if(Math.hypot(o.x-it.x,o.y-it.y)<15){it.it=0;o.it=1;o.frz=1;o.vx=o.vy=0;
       pops.push({x:o.x,y:o.y-18,txt:'TAGGED!',l:1,c:'#ff004d'});tone(880,440,.12,'square',.08);tone(660,1320,.1,'sine',.06,.05);break}}
   if(vsT>=VS_T.tag)tagFinish(PS.find(p=>p.it&&!p.left)||null)}
-function tagFinish(L){if(vsEnd)return;const others=PS.filter(p=>p!==L&&!p.left);
-  vsEnd={txt:L?`${pTag(L)}${L.nick?' '+L.nick:''} was IT when time ran out and loses Tag!`+(others.length?` ${others.map(pTag).join(' & ')} win${others.length>1?'':'s'}!`:''):'Tag: a draw!'};
-  banner={t:2.8,txt:L?`${pTag(L)} LOSES!`:'DRAW!',sub:L?'IT when the time ran out':''};st='dying';dieT=3;musicStop();[784,659,523,392].forEach((f,i)=>tone(f,0,.16,'square',.07,i*.12))}
+function tagFinish(L){if(vsEnd)return;const others=PS.filter(p=>p!==L&&!p.left),winIds=L?others.map(p=>p.id):[];
+  vsEnd={txt:L?`${pTag(L)}${L.nick?' '+L.nick:''} was IT when time ran out and loses Tag!`+(others.length?` ${others.map(pTag).join(' & ')} win${others.length>1?'':'s'}!`:''):'Tag: a draw!',winIds};
+  banner={t:2.8,txt:L?`${pTag(L)} LOSES!`:'DRAW!',sub:L?'IT when the time ran out':''};st='dying';dieT=3;vsFinishMusic(winIds);[784,659,523,392].forEach((f,i)=>tone(f,0,.16,'square',.07,i*.12))}
 /* the IT marker, and the one-second bubble a tagged player is stuck in */
 function drawTagMark(p){const x=Math.round(p.x),y=Math.round(p.y);
   if(p.frz>0){const r=13;g.globalAlpha=.18;g.fillStyle=PCOL[p.id];g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.globalAlpha=1;
@@ -9025,9 +9032,9 @@ const NOROOM="Party games need everyone signed in to Claude with access to this 
 function pstat(t){$('pstat').textContent=t||''}
 function pview(v){for(const k of['Home','Join','Lobby'])$('pv'+k).hidden=k!==v}
 function partyOpen(){if(st!=='title'&&st!=='over')return;audioInit();st='party';$('pnick').value=nick8(store.get('sp-pnick','')||store.get('sp-name',''));pview('Home');pstat('');show('ovParty');$('pmake').focus({preventScroll:true})}
-function partyClose(){st='title';mode='normal';show('ovStart');$('partyBtn').focus({preventScroll:true})}
+function partyClose(){partyWinT=0;musicStop();st='title';mode='normal';show('ovStart');$('partyBtn').focus({preventScroll:true})}
 function myNick(){const n=nick8($('pnick').value)||'ZORP';$('pnick').value=n;store.set('sp-pnick',n);return n}
-function partyEnd(msg){const n=net;net=null;vs=null;if(n)try{n.room.leave().catch(()=>{})}catch(_){}
+function partyEnd(msg){const n=net;net=null;vs=null;partyWinT=0;if(n)try{n.room.leave().catch(()=>{})}catch(_){}
   fitScreen();netIn=[];ptr=null;musicStop();mode='normal';reset();setHeat(false,true);st='party';pview('Home');show('ovParty');pstat(msg||'')}
 addEventListener('pagehide',()=>{if(net&&net.room)try{net.room.leave()}catch(_){}});
 
@@ -9062,29 +9069,28 @@ function hostPeers(ch){if(!net||!net.host)return;const ps=ch.peers,me=ps.find(p=
 function lobbyUpdate(ps){const gs=ps.filter(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&p.presence.r==='g').sort((a,b)=>net.seen.get(a.peer)-net.seen.get(b.peer));
   const lob=[[net.me||'',net.nick,myShip(0),mySuper(0),myEx(0)],...gs.slice(0,3).map(p=>[p.peer,nick8(p.presence.n)||'ZORP',String(p.presence.sk||'saucer').slice(0,12),String(p.presence.su||'nova').slice(0,8),String(p.presence.ex||'laser').slice(0,8)])],w=Math.max(0,gs.length-3),k=JSON.stringify([lob,w]);
   if(k!==net.lobK){net.lobK=k;net.lob=lob;net.watch=w;net.room.presence({ro:lob,wn:w}).catch(()=>{})}lobbyRender()}
-const PWARPS=[1,5,10,15,20,25,30,35,50];
 function lobbyRender(){if(!net)return;$('pcode').textContent=net.code;const ro=net.host?net.lob:net.ro,ul=$('plist');ul.textContent='';
   ro.forEach(([pe,nm],i)=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('small');li.style.setProperty('--c',PCOL[i]);
     a.textContent=`P${i+1} ${nm}`;b.textContent=[i===0?'host':'',pe&&pe===net.me?'you':''].filter(Boolean).join(' · ');li.append(a,b);ul.append(li)});
   const w=net.host?net.watch:net.wn;if(w){const li=document.createElement('li');li.textContent=`+${w} watching (4 players max)`;ul.append(li)}
   const pm=$('pmodes');pm.hidden=!net.host;if(net.host){if(!pm.children.length)vsButtons(pm,net.vs,v=>{net.vs=v;net.room.presence({vs:VSL.indexOf(v)}).catch(()=>{});lobbyRender()},true);
     for(const b of pm.children)b.setAttribute('aria-pressed',String((b.dataset.v||null)===(net.vs||null)))}
-  const lv=PWARPS.includes(net.lv|0)?(net.lv|0):1,hr=net.host?forceHeat:!!net.hr;
+  const hr=net.host?forceHeat:!!net.hr;
   const pw=$('pwarp');pw.hidden=!(net.host&&!net.vs);
-  if(net.host)for(const b of pw.querySelectorAll('.wb[data-plv]'))b.setAttribute('aria-pressed',String(+b.dataset.plv===lv));
   const md=VSDESC.find(d=>d[0]===(net.vs||null)),need=net.vs==='guard'?4:net.vs?2:1;$('pmodeTxt').hidden=false;
-  const warpNote=!net.vs?(lv>1?` · Warp: Level ${lv}`:'')+(hr?' · Heat Rush: Always':''):'';
-  $('pmodeTxt').textContent=`Mode: ${md[1]}. ${md[2]}${warpNote}`+(ro.length<need?` (needs ${need} players)`:'');
+  const hrNote=!net.vs&&hr?' · Heat Rush: Always':'';
+  $('pmodeTxt').textContent=`Mode: ${md[1]}. ${md[2]}${hrNote}`+(ro.length<need?` (needs ${need} players)`:'');
   $('pstart').hidden=!net.host;$('plast').hidden=!net.last;if(net.last)$('plast').textContent=net.last[2]||`Last game: team score ${pad(net.last[0])} · level ${net.last[1]}`;
   pstat(net.host?(ro.length<need?(net.vs==='guard'?'Bodyguard needs 4 players (or try VS BOT on the main menu).':'Friends pick PARTY › JOIN A GAME and type this code. Press START when everyone is in.'):'Everyone in? Press START.')
     :net.ro.length&&net.mySlot<0?"The party is full. You'll watch the next game.":'Waiting for the host to start…')}
 function partyStart(){if(!net||!net.host||net.phase!=='lobby')return;
   if(net.vs==='guard'&&net.lob.length<4){pstat('Bodyguard requires 4 players! Wait for 4 players or try VS BOT from the main menu.');return}
   net.roster=net.lob.map(r=>[...r]);if(!net.roster[0][0])net.roster[0][0]=net.me||'';
-  net.phase='game';fitScreen();NETQ=[];netIn=[];const v=net.roster.length>1?net.vs:null,lv=v?1:(PWARPS.includes(net.lv|0)?(net.lv|0):1);
-  net.room.presence({ph:'game',ro:net.roster,last:null,vs:VSL.indexOf(v),lv,hr:forceHeat?1:0,aw:W,ah:H}).catch(()=>{});begin('party',lv,v)}
-function partyOver(){const sc=Math.floor(score),xr=addXP(vs?2000:ponrTest?Math.max(0,sc-PONR_SCORE):sc);net.last=[sc,level,vsEnd?vsEnd.txt:''];vs=null;net.phase='lobby';net.lobK='';fitScreen();musicStop();mode='normal';reset();setHeat(false,true);st='party';
-  net.room.presence({ph:'lobby',s:null,last:net.last,lv:net.lv||1,hr:forceHeat?1:0}).catch(()=>{});lobbyUpdate(net.room.peers());if(xr.got.length)pstat(xr.txt);pview('Lobby');show('ovParty');$('pstart').focus({preventScroll:true})}
+  net.phase='game';fitScreen();NETQ=[];netIn=[];const v=net.roster.length>1?net.vs:null;
+  net.room.presence({ph:'game',ro:net.roster,last:null,vs:VSL.indexOf(v),hr:forceHeat?1:0,aw:W,ah:H}).catch(()=>{});begin('party',1,v)}
+function partyOver(){const sc=Math.floor(score),xr=addXP(vs?2000:sc),winIds=vsEnd&&Array.isArray(vsEnd.winIds)?vsEnd.winIds:[],won=!!(vs&&vsLocalWon(winIds));
+  net.last=[sc,level,vsEnd?vsEnd.txt:'',winIds];vs=null;vsEnd=null;net.phase='lobby';net.lobK='';fitScreen();partyWinT=won?8.5:0;if(won){if(!mTimer)musicStart()}else musicStop();mode='normal';reset();setHeat(false,true);st='party';
+  net.room.presence({ph:'lobby',s:null,last:net.last,hr:forceHeat?1:0}).catch(()=>{});lobbyUpdate(net.room.peers());if(xr.got.length)pstat(xr.txt);pview('Lobby');show('ovParty');$('pstart').focus({preventScroll:true})}
 function hostTick(now){if(net.phase!=='game'||now-net.sent<33)return;net.sent=now;net.room.presence({s:buildSnap()}).catch(()=>{})}
 function buildSnap(){NETQ=NETQ.filter(e=>clk-e[1]<.4&&clk>=e[1]);
   const r2=v=>Math.round(v*100)/100,ki=o=>o?KIND.indexOf(o.kind):-1,r=[],sh=[],it=[];
@@ -9116,6 +9122,7 @@ function buildSnap(){NETQ=NETQ.filter(e=>clk-e[1]<.4&&clk>=e[1]);
   if(tdT>0)s.td=Number.isFinite(tdT)?(tdT*10|0):300;
   if(bgA.kind==='belt'||(bgB&&bgB.kind==='belt'))s.bv=beltVar;
   if(ponr)s.pr=1;
+  if(vsEnd&&Array.isArray(vsEnd.winIds))s.vw=vsEnd.winIds;
   if(banner.t>0)s.bn=[banner.txt,banner.sub,banner.t*10|0];if(flash>0)s.fc=flashCol;
   /* a presence object holds at most 4 KiB, so thin the busiest lists until the snapshot fits */
   for(let i=0;i<8&&JSON.stringify(s).length>3500;i++){s.f=s.f.slice(-Math.max(4,s.f.length>>1));s.s=s.s.slice(0,(s.s.length/3*.6|0)*3);
@@ -9139,12 +9146,14 @@ function guestPeers(ch){if(!net||net.host)return;const ps=ch.peers,me=ps.find(p=
   if(!h){if(net.hostPeer)partyEnd('The host closed the party.');return}
   net.hostPeer=h.peer;const q=h.presence||{};
   net.ro=Array.isArray(q.ro)?q.ro.slice(0,4).map(r=>[String(r&&r[0]||''),nick8(r&&r[1])||'ZORP']):[];net.wn=q.wn|0;
-  net.mySlot=net.ro.findIndex(r=>r[0]&&r[0]===net.me);if(!net.playing){net.vs=VSL[q.vs|0]||null;net.lv=PWARPS.includes(q.lv|0)?(q.lv|0):1;net.hr=q.hr?1:0}
+  net.mySlot=net.ro.findIndex(r=>r[0]&&r[0]===net.me);if(!net.playing){net.vs=VSL[q.vs|0]||null;net.hr=q.hr?1:0}
   if(q.ph==='game'){if(q.aw>0&&q.ah>0){net.aw=cl(q.aw|0,180,900);net.ah=cl(q.ah|0,160,640)}if(!net.playing)guestStart();if(q.s)applySnap(q.s)}
   else{if(net.playing)guestStop(q.last);else if(net.phase==='wait'){net.phase='lobby';pview('Lobby')}
     if(!net.playing&&Array.isArray(q.last))net.last=[q.last[0]|0,q.last[1]|0,String(q.last[2]||'').slice(0,90)];lobbyRender()}}
-function guestStart(){Object.assign(net,{playing:true,phase:'game',lastFx:-1,lastQ:0,ep:0,hz:new Map()});fitScreen();mode='party';reset(1);st='play';ptr=null;show(null);audioInit();musicStart()}
-function guestStop(last){const xr=addXP(vs?2000:Array.isArray(last)?last[0]|0:0);net.playing=false;net.phase='lobby';net.aw=0;net.ah=0;vs=null;fitScreen();setTimeout(()=>{if(xr.got.length)pstat(xr.txt)},0);net.last=Array.isArray(last)?[last[0]|0,last[1]|0,String(last[2]||'').slice(0,90)]:null;musicStop();mode='normal';reset();setHeat(false,true);st='party';ptr=null;pview('Lobby');show('ovParty')}
+function guestStart(){Object.assign(net,{playing:true,phase:'game',lastFx:-1,lastQ:0,ep:0,hz:new Map()});partyWinT=0;vsEnd=null;fitScreen();mode='party';reset(1);st='play';ptr=null;show(null);audioInit();musicStart()}
+function guestStop(last){const xr=addXP(vs?2000:Array.isArray(last)?last[0]|0:0),winIds=Array.isArray(last)&&Array.isArray(last[3])?last[3].map(x=>x|0):[],won=!!(vs&&vsLocalWon(winIds));
+  net.playing=false;net.phase='lobby';net.aw=0;net.ah=0;vs=null;vsEnd=null;fitScreen();setTimeout(()=>{if(xr.got.length)pstat(xr.txt)},0);net.last=Array.isArray(last)?[last[0]|0,last[1]|0,String(last[2]||'').slice(0,90)]:null;
+  partyWinT=won?8.5:0;if(won){if(!mTimer)musicStart()}else musicStop();mode='normal';reset();setHeat(false,true);st='party';ptr=null;pview('Lobby');show('ovParty')}
 /* rebuild the host's game from its snapshot; everything in it is untrusted data, so each value is clamped */
 function applySnap(s){if(!s||typeof s!=='object'||!(s.q>net.lastQ))return;net.lastQ=s.q;
   if(Array.isArray(s.dm)){const aw=cl(s.dm[0]|0,180,900),ah=cl(s.dm[1]|0,160,640);
@@ -9152,6 +9161,8 @@ function applySnap(s){if(!s||typeof s!=='object'||!(s.q>net.lastQ))return;net.la
   const gg=Array.isArray(s.g)?s.g:[];st=gg[0]===1?'dying':'play';level=num(gg[1],1,1e6,1);score=num(gg[2],0,1e12);
   const ht=!!gg[3];if(ht!==heat){heat=ht;scr.classList.toggle('hot',ht)}const pr=!!s.pr;if(pr!==ponr){ponr=pr;if(!pr)ponrT=0;scr.classList.toggle('ponr',pr)}evt=EVS[gg[4]|0]||null;voidK=num(gg[5],0,100)/100;nebI=num(gg[6],0,NEB.length-1)|0;
   flash=num(gg[7],0,100)/100;if(typeof s.fc==='string')flashCol=s.fc.replace(/[^0-9,]/g,'').slice(0,15)||flashCol;if(gg[8])shake=Math.max(shake,.06);warpK=num(gg[9],10,60,10)/10;vs=VSL[gg[10]]||null;vsT=num(gg[11],0,1e6)/10;vsRound=gg[12]|0;vsWait=gg[13]?1:0;TS=[num(gg[14],0,99)|0,num(gg[15],0,99)|0];
+  if(st==='play')vsEnd=null;
+  else if(st==='dying'&&vs&&Array.isArray(s.vw)){const vw=s.vw.map(x=>x|0);if(!vsEnd){vsEnd={txt:'',winIds:vw};vsFinishMusic(vw)}else vsEnd.winIds=vw}
   if(Array.isArray(s.cf))CTF.f=s.cf.slice(0,2).map((f,i)=>({x:num(f&&f[0],-20,W+20,i?W-16:16),y:num(f&&f[1],-20,H+20,H/2),cid:f&&f[2]>=0?f[2]|0:-1}));
   if(Array.isArray(s.tb))TEN.bub=[num(s.tb[0],0,300)/10,num(s.tb[1],0,300)/10];else if(vs==='tennis')TEN.bub=[0,0];
   if(Array.isArray(s.hw)){const wasG=HIW.ev.gold>0;HIW.shrink=num(s.hw[0],0,1000)/1000;const m=s.hw[1]|0;
@@ -9245,13 +9256,12 @@ $('partyBtn').addEventListener('click',partyOpen);$('pback').addEventListener('c
 $('pjoinV').addEventListener('click',()=>{myNick();pview('Join');pstat('');$('pcodeIn').focus()});$('pback2').addEventListener('click',()=>{pview('Home');pstat('')});
 $('pjoinF').addEventListener('submit',e=>{e.preventDefault();partyJoin()});$('pnameF').addEventListener('submit',e=>e.preventDefault());
 $('pstart').addEventListener('click',partyStart);$('passBtn').addEventListener('click',passOpen);$('passBack').addEventListener('click',passClose);$('pleave').addEventListener('click',()=>partyEnd(''));
-for(const b of document.querySelectorAll('#pwarp .wb[data-plv]'))b.addEventListener('click',()=>{if(!net||!net.host)return;const lv=+b.dataset.plv;if(!PWARPS.includes(lv))return;net.lv=lv;net.room.presence({lv}).catch(()=>{});lobbyRender()});
 
 /* ---------- boot ---------- */
 const root=document.documentElement.style;
 $('mq').src=UF.base[0][0].toDataURL();
 if(document.fonts)document.fonts.load('16px "Press Start 2P"').catch(()=>{});
-reset();rollBG(false,true);setSoundLabel();lbInit();setBtn('pz','Pause','pause','P');setBtn('skip','Skip level','skip','N');setBtn('ponrSkip','Skip to 1M','ponr','0');setBtn('fs','Full screen','fs','F');
+reset();rollBG(false,true);setSoundLabel();lbInit();setBtn('pz','Pause','pause','P');setBtn('skip','Skip level','skip','N');setBtn('fs','Full screen','fs','F');
 const topEl=$('top');
 let fitBusy=false,myAr=16/9;
 function arToDim(ar){ar=cl(ar||16/9,.45,4.5);return ar>=1?[cl(Math.round(180*ar)&~1,220,900),180]:[200,cl(Math.round(200/ar)&~1,180,460)]}
