@@ -7977,8 +7977,27 @@ function startWorldEvent(forceKind){
     }));
     worldEv={kind:'solarflare',ang,t:0,dur:4.6,knots};
   }else if(kind==='eclipse'){
-    /* #9 Total Solar Eclipse (Sun: silhouetted Moon + corona + diamond ring! Earth: dark umbra shadow transit!) */
-    worldEv={kind:'eclipse',sub:k==='sun'?'sun':'earth',t:0,dur:10.8,dir:R()<.5?1:-1,yOff:rr(-menuS.R*.28,menuS.R*.28),
+    /* #9 Total Solar Eclipse (Sun: real cratered Moon gliding from opposite edge, darkening into totality + corona + diamond ring!) */
+    let moonCv=null,mRad=0;
+    if(k==='sun'){
+      mRad=Math.round(menuS.R*.98);
+      const sz=mRad*2+2,mMap=bodyMap('moon',(R()*1e9)|0);
+      const L=[-0.48,-0.18,0.86],ll=Math.hypot(...L);L[0]/=ll;L[1]/=ll;L[2]/=ll;
+      const LV=[1.08,.96,.84,.70,.56,.42],pal=mMap.pal.map(rgbOf),sh=LV.map(f=>pal.map(([r,gg,b])=>px32(r*f,gg*f,b*f)));
+      moonCv=document.createElement('canvas');moonCv.width=sz;moonCv.height=sz;
+      const mc=moonCv.getContext('2d'),im=mc.createImageData(sz,sz),o32=new Uint32Array(im.data.buffer),mid=mRad+1;
+      for(let y=0;y<sz;y++)for(let x=0;x<sz;x++){
+        const nx=(x+.5-mid)/mRad,ny=(y+.5-mid)/mRad,q=nx*nx+ny*ny;if(q>=1)continue;
+        const nz=Math.sqrt(1-q),lat=Math.asin(cl(ny,-1,1)),lon=Math.atan2(nx,nz);
+        const val=Math.max(0,nx*L[0]+ny*L[1]+nz*L[2])**.75;
+        const lv=cl(Math.round((1-val)*5+(bay(x,y)-.5)*.9),0,5);
+        const rw=Math.min(MTH-1,Math.floor((lat/Math.PI+.5)*MTH))*MTW,clm=Math.floor((lon/TAU+.5)*MTW)&(MTW-1);
+        o32[y*sz+x]=sh[lv][mMap.T[rw+clm]];
+      }
+      mc.putImageData(im,0,0);
+    }
+    worldEv={kind:'eclipse',sub:k==='sun'?'sun':'earth',t:0,dur:k==='sun'?16.5:10.8,dir:R()<.5?1:-1,yOff:rr(-menuS.R*.28,menuS.R*.28),
+      moonCv,mRad,yArc:rr(-10,10),
       rays:Array.from({length:28},(_,i)=>({a:i/28*TAU+rr(-.06,.06),len:rr(.35,.95),w:rr(1.2,2.6)}))};
   }else if(kind==='pearls'){
     /* #11 String of Pearls Comet Impact (Shoemaker-Levy 9): 6 comet fragments slamming Jupiter/Saturn in a line! */
@@ -8131,12 +8150,18 @@ function updateDrawWorldEvent(dt){
       g.fillRect(Math.round(cx+kn.ox*(1+f*2)),Math.round(ky),2,3);
     }
   }else if(e.kind==='eclipse'){
-    /* #9 Total Solar Eclipse (Sun: silhouetted Moon + pearly corona + diamond ring; Earth: drifting umbra shadow) */
+    /* #9 Total Solar Eclipse (Sun: real cratered Moon entering from opposite edge, darkening into totality + corona + diamond ring!) */
     const u=t/e.dur,cx=menuS.cx,cy=menuS.cy,R0=menuS.R;
     if(e.sub==='sun'){
       if(menuS.kind!=='sun'){worldEv=null;g.restore();return}
-      const span=R0*2.4,mx=cx+e.dir*(u*2-1)*span,my=cy+Math.sin(u*Math.PI)*4;
+      const mRad=e.mRad||Math.round(R0*.98);
+      /* Sun sits on the left (cx < W/2), so enter cleanly from completely off-screen on the opposite (right) side! */
+      const startX=cx<W*.5?W+mRad+16:-mRad-16,endX=cx<W*.5?-mRad-18:W+mRad+18;
+      const mx=startX+(endX-startX)*u;
+      const distX=Math.abs(mx-cx),my=cy+(1-cl(1-distX/(R0*2.2),0,1))*e.yArc;
       const dist=Math.hypot(mx-cx,my-cy),tot=cl(1-dist/(R0*.42),0,1);
+      /* Progressive darkening: bright cratered Moon far away -> deeper shadow & silhouette as it approaches the Sun! */
+      const dark=Math.pow(cl(1-(dist-R0*.18)/(R0*1.95),0,1),1.35);
       /* Pearly-white solar corona streamers blossoming around totality! */
       if(tot>.05){
         const cg=g.createRadialGradient(cx,cy,R0*.95,cx,cy,R0*1.85);
@@ -8151,14 +8176,35 @@ function updateDrawWorldEvent(dt){
         }
         g.globalAlpha=1;
       }
-      /* Pitch-black silhouetted Moon gliding over the Sun */
-      const mRad=R0*.98;
-      g.fillStyle='#06040e';g.beginPath();g.arc(mx,my,mRad,0,TAU);g.fill();
-      if(tot>.1){g.globalAlpha=.85*tot;g.strokeStyle='#fff8e0';g.lineWidth=1.3;g.beginPath();g.arc(mx,my,mRad+.5,0,TAU);g.stroke();g.globalAlpha=1}
-      /* Blinding Diamond-Ring flash right at 2nd & 3rd contact! */
-      const dRing=Math.max(0,1-Math.abs(dist-R0*.12)/(R0*.11));
+      /* Real cratered Moon sprite with progressive phase-darkening into eclipse silhouette! */
+      g.save();
+      g.beginPath();g.arc(mx,my,mRad,0,TAU);g.clip();
+      if(e.moonCv)g.drawImage(e.moonCv,Math.round(mx-mRad-1),Math.round(my-mRad-1));
+      else{g.fillStyle='#b4b4b4';g.fillRect(mx-mRad,my-mRad,mRad*2,mRad*2)}
+      /* Sweeping lunar shadow + overall backlight darkening as the Moon nears the Sun */
+      if(dark>.01){
+        const sxOff=(cx<W*.5?1:-1)*mRad*(.55-dark*.55);
+        const sg=g.createRadialGradient(mx+sxOff,my,mRad*.15,mx+sxOff*.3,my,mRad*1.35);
+        sg.addColorStop(0,`rgba(7,5,16,${(dark*.96).toFixed(3)})`);
+        sg.addColorStop(.72,`rgba(7,5,16,${(dark*.90).toFixed(3)})`);
+        sg.addColorStop(1,`rgba(12,8,24,${(dark*.76).toFixed(3)})`);
+        g.fillStyle=sg;g.fillRect(mx-mRad-2,my-mRad-2,mRad*2+4,mRad*2+4);
+      }
+      g.restore();
+      /* Subtle warm sunlit rim on the side facing the Sun, intensifying into a glowing corona ring at totality */
+      if(dark>.15){
+        const rimA=Math.atan2(cy-my,cx-mx);
+        g.globalAlpha=cl(dark*.55,0,.55);g.strokeStyle='#fff4cc';g.lineWidth=1.1;
+        g.beginPath();g.arc(mx,my,mRad-.3,rimA-1.05,rimA+1.05);g.stroke();
+      }
+      if(tot>.1){g.globalAlpha=.85*tot;g.strokeStyle='#fff8e0';g.lineWidth=1.3;g.beginPath();g.arc(mx,my,mRad+.5,0,TAU);g.stroke()}
+      g.globalAlpha=1;
+      /* Blinding Diamond-Ring flash on the visible solar limb right at 2nd & 3rd contact! */
+      const dRing=Math.max(0,1-Math.abs(dist-R0*.11)/(R0*.10));
       if(dRing>.08){
-        const ba=Math.atan2(cy-my,cx-mx),bx=cx+Math.cos(ba)*R0*.97,by=cy+Math.sin(ba)*R0*.97,fl=6+dRing*24;
+        const visSide=cx<W*.5?0:Math.PI;
+        const ba=(mx-cx)*(cx<W*.5?1:-1)>0?visSide-.44:visSide;
+        const bx=cx+Math.cos(ba)*R0*.98,by=cy+Math.sin(ba)*R0*.98,fl=6+dRing*24;
         g.globalAlpha=dRing;g.fillStyle='#ffffff';
         g.fillRect(Math.round(bx-fl),Math.round(by),Math.round(fl*2+1),1);
         g.fillRect(Math.round(bx),Math.round(by-fl),1,Math.round(fl*2+1));
