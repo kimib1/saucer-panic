@@ -216,6 +216,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
         <p class="intro">An asteroid storm is heading straight for your saucer. Dodge it, blast it, survive.</p>
         <div class="brow"><button class="btn blink" id="go">PRESS START</button><button class="btn alt" id="botBtn">VS BOT</button><button class="btn alt" id="duoBtn">2 PLAYERS</button><button class="btn alt" id="partyBtn">PARTY</button><button class="btn alt" id="custom">CUSTOM GAME</button><button class="btn alt" id="labBtn">PHYSICS LAB</button><button class="btn alt" id="mgBtn">MINIGAME MAKER</button><button class="btn alt" id="lb1">LEADERBOARD</button><button class="btn alt" id="passBtn">SPACE PASS</button></div>
         <div class="warp"><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
+        <div class="warp" id="testWarps"><span>TEST WARPS:</span><button class="wb" data-tw="cow">COW INTRO</button><button class="wb" data-tw="button">WRONG BTN</button><button class="wb" data-tw="ponr">1M PONR</button><button class="wb" data-tw="quasar">QUASAR</button><button class="wb" data-tw="hitch">HITCHHIKER</button><button class="wb" data-tw="lv100">LV 100</button><button class="wb" data-tw="boss">SMBH BOSS</button><button class="wb" data-tw="belt">BELT</button><button class="wb" data-tw="void">VOID</button><button class="wb" data-tw="lowhp">1 HP</button></div>
         <p class="keys"><span class="only-kb">Arrows/WASD fly · Space fire · Special button (E / Shift / Right-Click): tap for 1-Orb Attack, hold 1.4s at 5 orbs for SUPER! · P pause · N skip · M sound · F full screen. 2P: P1 arrows + / (Special: Shift or .), P2 WASD + T (Special: E)</span><span class="only-touch">Drag one finger to fly · second finger fires · third finger: tap for 1-Orb Attack, hold 1.4s at 5 orbs for SUPER!</span></p>
       </div>
       <div class="ov hide" id="ovPause">
@@ -773,7 +774,7 @@ function musicPickTrack(){
   if(vs)return'party';
   if(PS&&PS.some(p=>p.bal))return'galaxy';
   if(boss&&boss.phase!=='star'&&boss.phase!=='die'&&boss.phase!=='fade')return'boss';
-  if(placeables&&placeables.some(p=>!p.dead&&p.kind==='roche'&&p.galaxy))return'lava';
+  if(placeables&&placeables.some(p=>!p.dead&&p.type==='roche'&&p.galaxy))return'lava';
   if(ponr)return'ponr';
   if(tdT>0&&timeScale<.94)return'warp';
   if(lowHpPlayers().length>0)return'lowhp';
@@ -5626,6 +5627,34 @@ for(const b of document.querySelectorAll('.hb'))b.addEventListener('click',()=>{
 const syncCutsceneUI=()=>{for(const x of document.querySelectorAll('.cb')){x.textContent='CUTSCENE: '+(cutsceneOn?'ON':'OFF');x.setAttribute('aria-pressed',String(cutsceneOn))}};
 syncCutsceneUI();
 for(const b of document.querySelectorAll('.cb'))b.addEventListener('click',()=>{cutsceneOn=!cutsceneOn;store.set('sp-cutscene',cutsceneOn);syncCutsceneUI()});
+if($('testWarps'))$('testWarps').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-tw]');if(!b)return;
+  const w=b.dataset.tw;audioInit();
+  if(w==='cow'||w==='button'){
+    mode='normal';vs=null;ranked=false;reset(1);rollBG(true,true);
+    CUTS.play(w,()=>{PS.forEach(pl=>{pl.x=48;pl.y=H/2;pl.vx=pl.vy=0});st='play';banner={t:2.4,txt:'LEVEL 1',sub:''};show(null);musicStart();sfx.level()},{keepMusic:false});
+  }else if(w==='ponr'){
+    begin('normal',36);ranked=false;score=PONR_SCORE;triggerPONR();
+  }else if(w==='quasar'){
+    begin('normal',10);ranked=false;
+    const pl=spawnPlaceable('roche',P);
+    const bh={type:'hole',_id:++hazUid,mass:2.2,x:pl.x,y:pl.y,vx:0,vy:0,R:13,F:88,gMul:1.4};
+    haz.push(bh);igniteMiniGalaxy(pl,bh);
+  }else if(w==='hitch'){
+    mode='normal';vs=null;ranked=false;reset(1);score=12345;
+    CUTS.play('hitchhiker',()=>gameOver({txt:'',got:[]}),{keepMusic:false});
+  }else if(w==='lv100'){
+    begin('normal',99);ranked=false;levelUp();
+  }else if(w==='boss'){
+    begin('normal',50);ranked=false;startEvent('nova',true);
+  }else if(w==='belt'){
+    begin('normal',10);ranked=false;startEvent('belt',true);
+  }else if(w==='void'){
+    begin('normal',10);ranked=false;startEvent('void',true);
+  }else if(w==='lowhp'){
+    begin('normal',5);ranked=false;P.lives=1;
+  }
+});
 const chip=(g2,k,label,on,desc,col)=>`<label class="chip${desc?' big':''}"${col?` style="--c:${col}"`:''}><input type="checkbox" data-g="${g2}" data-k="${k}"${on?' checked':''}><span>${label}${desc?`<small>${desc}</small>`:''}</span></label>`;
 const seg=(name,opts,val,label)=>`<div class="seg" role="radiogroup" aria-label="${label}">${opts.map(([l],i)=>`<label><input type="radio" name="${name}" value="${i}"${i===val?' checked':''}><span>${l}</span></label>`).join('')}</div>`;
 const slider=(g2,k,label,opts)=>{const v=cfg[g2][k]??2,o=opts[v]||opts[2];return `<label class="sl"><span>${label}</span><input type="range" min="0" max="${opts.length-1}" step="1" value="${v}" data-g="${g2}" data-k="${k}" aria-valuetext="${o[0]}"><output>${o[0]}</output></label>`};
@@ -6393,7 +6422,7 @@ function labUpdatePost(wdt,dt){
       for(const h of haz)if(!h.dead&&isStar(h))chkOrb(h);
     }
     if(haz.some(h=>!h.dead&&h.type==='dwarf'&&((h.pals&&h.pals.length>=4)||(h.merged||0)>=4)))labWinGoal('world4');
-    if(boss&&placeables.some(p=>!p.dead&&p.kind==='roche'&&p.galaxy))labWinGoal('qboss');
+    if(boss&&placeables.some(p=>!p.dead&&p.type==='roche'&&p.galaxy))labWinGoal('qboss');
   }
   /* 4. Minigame Play Mode Rules, Pieces & Win/Lose Checks */
   if(LAB.mgPlay&&!LAB.mgOver){
