@@ -8360,12 +8360,21 @@ function updateDrawMini(dt,layer){
       }
       g.globalAlpha=fade*(1-peak*.75);g.fillStyle=e.col;g.fillRect(Math.round(e.x),Math.round(e.y),2,2);
     }else if(e.kind==='constellation'){
-      /* #7 Real Constellation Shimmer: gossamer lines & spectral-colored stars (+ hover check for fg tooltip!) */
+      /* #7 Real Constellation Shimmer: gossamer lines, spectral stars & occluded hover tooltip (drawn behind planets & eclipse Moon!) */
       const fade=t<1.4?t/1.4:t>e.dur-1.8?cl((e.dur-t)/1.8,0,1):1;
       const trace=cl(t/2.4,0,1);
       const[x0,x1,y0,y1]=e.box;
-      let hov=menuMX>=x0-16&&menuMX<=x1+16&&menuMY>=y0-14&&menuMY<=y1+14;
-      if(!hov)for(const p of e.pts)if(Math.hypot(menuMX-p.x,menuMY-p.y)<15){hov=true;break}
+      /* Check if the pointer is blocked by the eclipse Moon or main planet/Sun */
+      let blocked=false;
+      if(menuS&&menuS.kind!=='hole'&&Math.hypot(menuMX-menuS.cx,menuMY-menuS.cy)<=menuS.R)blocked=true;
+      if(!blocked&&worldEv&&worldEv.kind==='eclipse'&&worldEv.sub==='sun'&&menuS&&menuS.kind==='sun'){
+        const eu=cl(worldEv.t/worldEv.dur,0,1),ecx=menuS.cx,ecy=menuS.cy,eR=menuS.R,emR=worldEv.mRad||Math.round(eR*.98);
+        const esx=ecx<W*.5?W+emR+16:-emR-16,eex=ecx<W*.5?-emR-18:W+emR+18;
+        const emx=esx+(eex-esx)*eu,emy=ecy+(1-cl(1-Math.abs(emx-ecx)/(eR*2.2),0,1))*worldEv.yArc;
+        if(Math.hypot(menuMX-emx,menuMY-emy)<=emR)blocked=true;
+      }
+      let hov=!blocked&&(menuMX>=x0-16&&menuMX<=x1+16&&menuMY>=y0-14&&menuMY<=y1+14);
+      if(!hov&&!blocked)for(const p of e.pts)if(Math.hypot(menuMX-p.x,menuMY-p.y)<15){hov=true;break}
       e.hov=hov?1:0;
       const nEdges=e.def.edges.length;
       g.strokeStyle=hov?'#ffec27':'#8ecbff';g.lineWidth=hov?1.35:.95;
@@ -8386,6 +8395,23 @@ function updateDrawMini(dt,layer){
           const sp=hov?3:2;g.fillStyle=p.col;
           g.fillRect(Math.round(p.x-sp),Math.round(p.y),sp*2+1,1);g.fillRect(Math.round(p.x),Math.round(p.y-sp),1,sp*2+1);
         }
+      }
+      if(hov){
+        /* Draw tooltip in deep-space bg layer so planets & the eclipse Moon naturally occlude it! */
+        const tx=Math.round(cl((x0+x1)/2,48,W-48));
+        const above=y0>26,ty=Math.round(above?y0-16:Math.min(H-16,y1+16));
+        const title='★ '+e.def.name,sub=e.def.sub;
+        g.globalAlpha=fade;
+        g.font='6px "Press Start 2P",monospace';g.textAlign='center';g.textBaseline='middle';
+        const w1=Math.ceil(g.measureText(title).width);
+        g.font='5px "Press Start 2P",monospace';
+        const w2=Math.ceil(g.measureText(sub).width);
+        const bw=Math.max(w1,w2)+12,bh=20,bx=Math.round(cl(tx-(bw>>1),4,W-bw-4)),by=Math.round(cl(ty-(bh>>1),4,H-bh-4)),tcx=bx+(bw>>1);
+        g.fillStyle='#140c22';g.fillRect(bx-1,by,bw+2,bh);g.fillRect(bx,by-1,bw,bh+2);
+        g.fillStyle='rgba(12,8,28,0.92)';g.fillRect(bx,by,bw,bh);
+        g.fillStyle='#ffec27';g.fillRect(bx+1,by,bw-2,1);
+        g.font='6px "Press Start 2P",monospace';g.fillStyle='#ffec27';g.fillText(title,tcx,by+7);
+        g.font='5px "Press Start 2P",monospace';g.fillStyle='#8ecbff';g.fillText(sub,tcx,by+15);
       }
     }else if(e.kind==='dyson'){
       /* #8 Ultra-Rare Distant Dyson Sphere: geometric golden-cyan megastructure pulsing around a star! */
@@ -8428,24 +8454,7 @@ function updateDrawMini(dt,layer){
       }
     }
   }else if(layer==='fg'){
-    if(e.kind==='constellation'&&e.hov){
-      /* Crisp interactive Constellation Hover Name Tooltip! */
-      const fade=t<1.4?t/1.4:t>e.dur-1.8?cl((e.dur-t)/1.8,0,1):1;
-      const[x0,x1,y0,y1]=e.box,tx=Math.round(cl((x0+x1)/2,48,W-48));
-      const above=y0>26,ty=Math.round(above?y0-16:Math.min(H-16,y1+16));
-      const title='★ '+e.def.name,sub=e.def.sub;
-      g.globalAlpha=fade;
-      g.font='6px "Press Start 2P",monospace';g.textAlign='center';g.textBaseline='middle';
-      const w1=Math.ceil(g.measureText(title).width);
-      g.font='5px "Press Start 2P",monospace';
-      const w2=Math.ceil(g.measureText(sub).width);
-      const bw=Math.max(w1,w2)+12,bh=20,bx=Math.round(cl(tx-(bw>>1),4,W-bw-4)),by=Math.round(cl(ty-(bh>>1),4,H-bh-4)),tcx=bx+(bw>>1);
-      g.fillStyle='#140c22';g.fillRect(bx-1,by,bw+2,bh);g.fillRect(bx,by-1,bw,bh+2);
-      g.fillStyle='rgba(12,8,28,0.92)';g.fillRect(bx,by,bw,bh);
-      g.fillStyle='#ffec27';g.fillRect(bx+1,by,bw-2,1);
-      g.font='6px "Press Start 2P",monospace';g.fillStyle='#ffec27';g.fillText(title,tcx,by+7);
-      g.font='5px "Press Start 2P",monospace';g.fillStyle='#8ecbff';g.fillText(sub,tcx,by+15);
-    }else if(e.kind==='tde'){
+    if(e.kind==='tde'){
       /* #10 Black Hole Tidal Disruption Event: golden star spaghettifying around the main Black Hole! */
       if(menuS.kind!=='hole'){miniEv=null;g.restore();return}
       const cx=menuS.cx,cy=menuS.cy,Rs=27,u=t/e.dur;
