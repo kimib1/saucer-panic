@@ -7713,12 +7713,63 @@ function startCosmicEvent(forceKind){
     cosEv={kind:'galcollide',x:s.x,y:s.y,t:0,dur:12.2,ang:rr(-.5,.5),g1:mkG('#7fd0ff','#ffd27a'),g2:mkG('#c8a8ff','#ff9ec8'),
       tails:Array.from({length:44},(_,i)=>({side:i%2?1:-1,u:i/44,off:rr(-2.4,2.4),c:i%3===0?'#ffec27':i%2?'#7fd0ff':'#ff9ec8',s:R()<.25?2:1}))};
   }else if(kind==='pillars'){
-    /* #5 Pillars of Creation: golden-rimmed violet dust pillars birthing newborn blue stars! */
-    const s=pickOpenStar(38);
-    const cols=[{ox:-12,h:28,w:7},{ox:0,h:34,w:8.5},{ox:13,h:23,w:6.5}];
-    const babies=[{ox:-11,oy:-24,t0:2.2,pop:0},{ox:1,oy:-30,t0:3.5,pop:0},{ox:12,oy:-19,t0:4.8,pop:0},{ox:-4,oy:-14,t0:5.9,pop:0}];
-    const dust=Array.from({length:36},()=>({ox:rr(-18,18),oy:rr(-32,4),vy:-rr(1.2,3.4),c:pick(['#ffd27a','#ff9b6a','#a35bff','#7fd0ff']),ph:R()*TAU}));
-    cosEv={kind:'pillars',x:s.x,y:cl(s.y+12,48,H-16),t:0,dur:11.4,cols,babies,dust};
+    /* #5 Pillars of Creation: procedural Bayer-dithered cosmic dust pillars melting seamlessly into the deep-space Milky Way! */
+    const s=pickOpenStar(46),sd=(R()*1e9)|0,N=mkNoise(sd),N2=mkNoise(sd+31);
+    const pw=104,ph=88,cv=document.createElement('canvas');cv.width=pw;cv.height=ph;
+    const pc=cv.getContext('2d'),im=pc.createImageData(pw,ph),d32=im.data;
+    const segs=[
+      {x0:36,y0:66,x1:25,y1:18,r0:13,r1:6.2,w:2.4,p:0},
+      {x0:54,y0:68,x1:50,y1:26,r0:11.5,r1:5.4,w:2.0,p:2.1},
+      {x0:71,y0:70,x1:74,y1:39,r0:10,r1:4.8,w:1.8,p:4.2}
+    ];
+    const field=(fx,fy)=>{
+      const nx=(fx-52)/50,ny=(fy-44)/42,edge=cl(1-(nx*nx+ny*ny)*1.08,0,1);
+      if(edge<=0)return 0;
+      let m=Math.max(0,1-Math.hypot((fx-52)/33,(fy-65)/15)**2)*.72;
+      for(const g2 of segs){
+        const vx=g2.x1-g2.x0,vy=g2.y1-g2.y0,l2=vx*vx+vy*vy||1;
+        const f=cl(((fx-g2.x0)*vx+(fy-g2.y0)*vy)/l2,0,1);
+        const bx=g2.x0+vx*f+Math.sin(f*4.6+g2.p)*g2.w,by=g2.y0+vy*f;
+        const rad=g2.r0+(g2.r1-g2.r0)*f,dd=Math.hypot(fx-bx,fy-by)/rad;
+        if(dd<1.45){const v=Math.max(0,1-(dd/1.45)**2);if(v>m)m=v}
+      }
+      const n1=N(fx/34,fy/34,4,4);
+      return cl(m*(.52+.84*n1)*edge,0,1);
+    };
+    const putPx=(x,y,r,gg,b,a)=>{const i=(y*pw+x)*4;d32[i]=r;d32[i+1]=gg;d32[i+2]=b;d32[i+3]=a};
+    for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){
+      const d=field(x,y);if(d<.09)continue;
+      const b=bay(x,y),n2=N2(x/18,y/18,5,3),du=field(x-2.2,y-3.2),rim=d-du;
+      if(d<.26){
+        /* Soft outer ionized gas haze matching MNEB indigo-teal so edges dissolve into space */
+        const k=(d-.09)/.17;
+        if(b<k*.85){
+          if(rim>.035&&y<56)putPx(x,y,46,82,118,Math.round(95*k));
+          else putPx(x,y,32,26,74,Math.round(110*k));
+        }
+      }else if(rim>.062&&d<.68&&y<64){
+        /* Warm golden-amber photo-evaporated pillar rim carved by UV starlight */
+        const rk=cl((rim-.062)/.13,0,1);
+        if(rk+b*.35>.78)putPx(x,y,246,210,136,Math.round(165+65*rk));
+        else if(rk+b*.35>.44)putPx(x,y,198,136,86,Math.round(145+55*rk));
+        else putPx(x,y,118,74,116,145);
+      }else{
+        /* Smoky turbulent molecular dust column — deep violet-umber interior with wispy filaments */
+        const core=cl((d-.26)/.52,0,1),fil=n2*.45+b*.35;
+        if(core>.62&&fil<.64)putPx(x,y,19,12,38,Math.round(190+45*core));
+        else if(core>.34&&fil<.78)putPx(x,y,38,24,68,Math.round(165+50*core));
+        else if(b<.82)putPx(x,y,64,44,104,Math.round(125+55*core));
+      }
+    }
+    pc.putImageData(im,0,0);
+    const babies=[
+      {ox:25-52,oy:18-44,t0:2.4,pop:0,rgb:'127,208,255'},
+      {ox:50-52,oy:26-44,t0:4.0,pop:0,rgb:'255,232,158'},
+      {ox:74-52,oy:39-44,t0:5.5,pop:0,rgb:'180,212,255'},
+      {ox:33-52,oy:41-44,t0:6.8,pop:0,rgb:'255,196,136'}
+    ];
+    const dust=Array.from({length:24},()=>({ox:rr(-28,28),oy:rr(-26,16),vy:-rr(1.0,2.4),c:pick(['#ffd890','#9bb8ff','#c8a8ff','#7fd0ff']),ph:R()*TAU}));
+    cosEv={kind:'pillars',x:cl(s.x,56,W-56),y:cl(s.y,46,H-46),t:0,dur:13.2,cv,pw,ph,babies,dust};
   }else if(kind==='grb'){
     /* #6 Gamma-Ray Burst: pinpoint hypernova cracking open twin needle-thin beams across the entire sky! */
     const s=pickOpenStar(28);
@@ -8016,39 +8067,33 @@ function updateDrawCosmic(dt){
       g.fillStyle=sg;g.beginPath();g.arc(e.x,e.y,18*sb,0,TAU);g.fill();
     }
   }else if(e.kind==='pillars'){
-    /* #5 Pillars of Creation: glowing golden-rimmed violet dust pillars birthing newborn blue stars! */
-    const fade=t<1.4?t/1.4:t>e.dur-1.8?cl((e.dur-t)/1.8,0,1):1;
-    const gr=g.createRadialGradient(e.x,e.y-16,4,e.x,e.y-16,38);
-    gr.addColorStop(0,`rgba(255,190,95,${(.26*fade).toFixed(3)})`);gr.addColorStop(.55,`rgba(125,58,195,${(.22*fade).toFixed(3)})`);gr.addColorStop(1,'rgba(0,0,0,0)');
-    g.fillStyle=gr;g.beginPath();g.arc(e.x,e.y-16,38,0,TAU);g.fill();
-    /* Sculpted dusty pillars with bright golden photo-evaporated rims */
-    for(const c of e.cols){
-      const px=e.x+c.ox,topY=e.y-c.h;
-      g.globalAlpha=.82*fade;
-      g.fillStyle='#2a164a';
-      g.beginPath();g.moveTo(px-c.w,e.y+4);g.lineTo(px-c.w*.62,topY+4);g.arc(px,topY+4,c.w*.62,Math.PI,TAU);g.lineTo(px+c.w,e.y+4);g.closePath();g.fill();
-      g.strokeStyle='rgba(255,214,122,0.72)';g.lineWidth=1.2;
-      g.beginPath();g.arc(px,topY+4,c.w*.64,Math.PI*1.05,TAU-.05);g.stroke();
-      g.fillStyle='#4a2678';
-      g.beginPath();g.arc(px-1,topY+8,c.w*.45,0,TAU);g.arc(px+1.5,topY+14,c.w*.52,0,TAU);g.fill();
-    }
-    /* Drifting stardust wisps */
+    /* #5 Pillars of Creation: Bayer-dithered nebula pillars dissolving seamlessly into deep space + newborn luminous stars! */
+    const fade=t<2.2?t/2.2:t>e.dur-2.4?cl((e.dur-t)/2.4,0,1):1;
+    const dx=Math.sin(t*.18)*1.8,dy=-t*.22,cx=e.x+dx,cy=e.y+dy;
+    /* Subtle background ionizing nebula glow matching MNEB tones so the pillars sit naturally inside the galaxy */
+    const gr=g.createRadialGradient(cx-4,cy-6,4,cx,cy,52);
+    gr.addColorStop(0,`rgba(110,165,210,${(.14*fade).toFixed(3)})`);
+    gr.addColorStop(.45,`rgba(95,62,155,${(.18*fade).toFixed(3)})`);
+    gr.addColorStop(1,'rgba(5,3,12,0)');
+    g.fillStyle=gr;g.beginPath();g.arc(cx,cy,52,0,TAU);g.fill();
+    g.globalAlpha=.88*fade;
+    g.drawImage(e.cv,Math.round(cx-(e.pw>>1)),Math.round(cy-(e.ph>>1)));
+    /* Delicate evaporating stardust wisps rising off the ridges */
     for(const d of e.dust){
-      const yy=((d.oy+t*d.vy)%36);
-      g.globalAlpha=fade*(.4+.4*Math.sin(t*2.6+d.ph));g.fillStyle=d.c;
-      g.fillRect(Math.round(e.x+d.ox+Math.sin(t+d.ph)*1.5),Math.round(e.y+yy),1,1);
+      const yy=(((d.oy+t*d.vy+28)%44)-28);
+      g.globalAlpha=fade*(.18+.26*Math.sin(t*2.1+d.ph));g.fillStyle=d.c;
+      g.fillRect(Math.round(cx+d.ox+Math.sin(t*.8+d.ph)*1.4),Math.round(cy+yy),1,1);
     }
-    /* Newborn blue protostars igniting inside the pillar tips! */
+    /* Newborn luminous protostars igniting inside the pillar tips using real star sprites! */
     for(const b of e.babies){
       if(t<b.t0)continue;
-      const bt=t-b.t0,bx=e.x+b.ox,by=e.y+b.oy;
-      if(!b.pop){b.pop=1;mSpark(bx,by,8,['#ffffff','#7fd0ff','#ffec27'],6,22,.7)}
-      const pop=cl(bt/.5,0,1),ringU=cl(bt/1.4,0,1);
-      if(ringU<1){g.globalAlpha=(1-ringU)*.75*fade;g.strokeStyle='#7fd0ff';g.lineWidth=1;g.beginPath();g.arc(bx,by,2+ringU*11,0,TAU);g.stroke()}
-      const sp=Math.round((3+pop*4+Math.sin(t*5+b.t0)*1.2)*fade);
-      g.globalAlpha=pop*fade;g.fillStyle='#7fd0ff';
-      g.fillRect(Math.round(bx-sp),Math.round(by),sp*2+1,1);g.fillRect(Math.round(bx),Math.round(by-sp),1,sp*2+1);
-      g.fillStyle='#ffffff';g.fillRect(Math.round(bx)-1,Math.round(by)-1,2,2);
+      const bt=t-b.t0,bx=cx+b.ox,by=cy+b.oy;
+      if(!b.pop){b.pop=1;mSpark(bx,by,7,['#ffffff','#7fd0ff','#ffe89e'],5,18,.65)}
+      const pop=cl(bt/.65,0,1),ringU=cl(bt/1.5,0,1);
+      if(ringU<1){g.globalAlpha=(1-ringU)*.48*fade;g.strokeStyle=`rgba(${b.rgb},0.85)`;g.lineWidth=.9;g.beginPath();g.arc(bx,by,2+ringU*10,0,TAU);g.stroke()}
+      const spr=getStarSpr(b.rgb,pop>.7?2:1),half=spr.width>>1;
+      g.globalAlpha=pop*fade*(.82+.18*Math.sin(t*4.2+b.t0));
+      g.drawImage(spr,Math.round(bx)-half,Math.round(by)-half);
     }
   }else if(e.kind==='grb'){
     /* #6 Gamma-Ray Burst: pinpoint hypernova ripping twin needle-thin beams across the entire starfield! */
