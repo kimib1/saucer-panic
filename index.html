@@ -204,6 +204,41 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
 .comm-act{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:auto;padding-top:4px}
 .comm-act .lbt{font-size:8px;padding:4px 7px}
 .comm-act .liked{border-color:#ff77a8;background:#44112c;color:#fff1e8}
+/* visual onboarding: tactile pixel keycaps, live 2P split controller & arcade field guide */
+.kstrip{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;padding:6px 12px;background:#0a0816cc;border:1.5px solid #3c3360;border-radius:6px}
+.kgrp{display:inline-flex;align-items:center;gap:6px;font:clamp(8px,1.8cqmin,10px)/1.1 "Press Start 2P",monospace;color:#d6d0ea}
+.kgrp i{font-style:normal;color:#ffec27}
+.kcap{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;font:clamp(7px,1.6cqmin,9px)/1 "Press Start 2P",monospace;color:#fff1e8;background:#191233;border:1.5px solid #6b6194;border-bottom:3px solid #3c3360;border-radius:3px;transition:transform .06s,background .06s,border-color .06s}
+.kcap.wide{min-width:44px;padding:0 7px}
+.kcap.lit{transform:translateY(2px);border-bottom-width:1.5px;background:var(--pc,#00e436);border-color:#fff1e8;color:#0b0718;box-shadow:0 0 10px var(--pc,#00e436)}
+.kcross{display:grid;grid-template-columns:repeat(3,18px);grid-template-rows:repeat(2,18px);gap:2px}
+.kcross .kcap{min-width:18px;height:18px;padding:0;font-size:8px}
+.kcross .ku{grid-column:2;grid-row:1}.kcross .kl{grid-column:1;grid-row:2}.kcross .kd{grid-column:2;grid-row:2}.kcross .kr{grid-column:3;grid-row:2}
+.ksep{color:#5f5778;font:8px/1 "Press Start 2P",monospace}
+.korb{display:inline-block;width:9px;height:9px;border-radius:50%;background:#29adff;border:1.5px solid #fff1e8;box-shadow:0 0 6px #29adff}
+.ksup{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ffec27;border:1.5px solid #ff7a1a;box-shadow:0 0 8px #ffec27}
+.klaser{display:inline-block;width:16px;height:4px;background:linear-gradient(90deg,var(--pc,#00e436),#fff1e8);box-shadow:0 0 6px var(--pc,#00e436)}
+.duovis{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:min(820px,94%)}
+.dcard{flex:1 1 280px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#0a0816e6;border:2px solid var(--pc,#00e436);border-bottom-width:4px;border-radius:6px}
+.dwho{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:56px}
+.dwho img{width:44px;height:26px;image-rendering:pixelated}
+.dwho b{font:9px/1 "Press Start 2P",monospace;color:var(--pc,#00e436)}
+.dctrls{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;flex:1}
+.ditem{display:flex;flex-direction:column;align-items:center;gap:4px}
+.ditem span{font:7px/1 "Press Start 2P",monospace;color:#b8b0d8}
+.dtry{font:7px/1.2 "Press Start 2P",monospace;color:#83769c;text-align:center;width:100%}
+.vsb-hdr{display:flex;align-items:center;gap:8px;width:100%}
+.vs-ico{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;background:#161030;border:1.5px solid #484068;border-radius:4px;font-size:13px}
+.vguide{width:100%;max-width:var(--cabw,100%);margin:6px auto 0;padding:8px 10px;background:#0e0920;border:2px solid #2e2850;border-radius:6px;display:flex;flex-direction:column;gap:7px}
+.vg-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.vg-lbl{font:8px/1 "Press Start 2P",monospace;color:#ffec27;min-width:74px;letter-spacing:.4px}
+.vg-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 7px;background:#140e2a;border:1.5px solid #38305a;border-radius:4px}
+.vg-pill img{width:22px;height:22px;object-fit:contain;image-rendering:pixelated}
+.vg-pill b{display:block;font:7px/1.2 "Press Start 2P",monospace;color:#fff1e8}
+.vg-pill small{display:block;font:13px/1 "VT323",monospace;color:#a89fd0}
+.kstrip.only-touch{display:none}
+@media (pointer:coarse){.kstrip.only-kb{display:none}.kstrip.only-touch{display:flex}}
+@container (max-width:470px){.kstrip{display:none}}
 </style></head>
 <body>
 <main class="wrap">
@@ -233,7 +268,16 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
         <p class="intro">An asteroid storm is heading straight for your saucer. Dodge it, blast it, survive.</p>
         <div class="brow"><button class="btn blink" id="go">PRESS START</button><button class="btn alt" id="botBtn">VS BOT</button><button class="btn alt" id="duoBtn">2 PLAYERS</button><button class="btn alt" id="partyBtn">PARTY</button><button class="btn alt" id="custom">CUSTOM GAME</button><button class="btn alt" id="labBtn">PHYSICS LAB</button><button class="btn alt" id="mgBtn">MINIGAME MAKER</button><button class="btn alt" id="commBtn">COMMUNITY</button><button class="btn alt" id="lb1">LEADERBOARD</button><button class="btn alt" id="passBtn">SPACE PASS</button></div>
         <div class="warp"><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
-        <p class="keys"><span class="only-kb">Arrows/WASD fly · Space fire · Special button (E / Shift / Right-Click): tap for 1-Orb Attack, hold 1.4s at 5 orbs for SUPER! · P pause · N skip · M sound · F full screen. 2P: P1 arrows + / (Special: Shift or .), P2 WASD + T (Special: E)</span><span class="only-touch">Drag one finger to fly · second finger fires · third finger: tap for 1-Orb Attack, hold 1.4s at 5 orbs for SUPER!</span></p>
+        <div class="kstrip only-kb" aria-label="Controls">
+          <span class="kgrp"><span class="kcross"><span class="kcap ku">↑</span><span class="kcap kl">←</span><span class="kcap kd">↓</span><span class="kcap kr">→</span></span><span class="ksep">/</span><span class="kcross"><span class="kcap ku">W</span><span class="kcap kl">A</span><span class="kcap kd">S</span><span class="kcap kr">D</span></span><i>FLY</i></span>
+          <span class="kgrp"><span class="kcap wide">SPACE</span><span class="klaser"></span><i>FIRE</i></span>
+          <span class="kgrp"><span class="kcap">E</span><span class="ksep">/</span><span class="kcap wide">SHIFT</span><span class="korb" title="Tap at 1 orb"></span><i>TAP</i><span class="ksup" title="Hold at 5 orbs"></span><i>HOLD 5</i></span>
+        </div>
+        <div class="kstrip only-touch" aria-label="Touch controls">
+          <span class="kgrp"><span class="kcap">1👆</span><i>DRAG FLY</i></span>
+          <span class="kgrp"><span class="kcap">2👆</span><span class="klaser"></span><i>FIRE</i></span>
+          <span class="kgrp"><span class="kcap">3👆</span><span class="korb"></span><i>TAP</i><span class="ksup"></span><i>HOLD</i></span>
+        </div>
       </div>
       <div class="ov hide" id="ovPause">
         <h2 id="pauseH">PAUSED</h2>
@@ -243,7 +287,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
       <div class="ov hide" id="ovDuo" role="dialog" aria-labelledby="dtitle">
         <h2 id="dtitle">2 PLAYERS</h2>
         <div class="brow" id="duoWho" role="group" aria-label="Opponent"></div>
-        <p class="keys" id="duoKeys">P1: arrows + / (Special: Shift/.) · P2: WASD + T (Special: E)</p>
+        <div class="duovis" id="duoKeys"></div>
         <div class="vsgrid" id="vsgrid"></div>
         <div class="brow"><button class="wb" id="dback">BACK</button></div>
       </div>
@@ -344,7 +388,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
       <div class="comm-grid" id="commList"></div>
     </div>
   </div>
-  <p class="foot"><b>How it works:</b> big rocks take three hits and split. Red-hot rocks arrive at level 3, small <b>stars</b> that can't be shot down at level 5, <b>dwarf planets</b> at level 10 (a red bracket warns where; about one in five carries up to four mini volcanoes that spray lava across the screen, and 1 to 4 hits knock each one out), <b>comets</b> at 15 (a blue arrow warns), <b>pulsars</b> at 20 (a dotted line comes before each blast) and <b>black holes</b> at 25. Power-ups recolour Zorp: red heart (extra life), blue shield (blocks one hit), yellow triple-shot, purple anti-gravity, orange rockets (exploding shots — careful: hitting stars or pulsars unleashes a dangerous solar flare!), mint cash (triple asteroid points) and pink buddies (three helper saucers). Hearts and power-up timers sit in the bottom-left corner. Every level hops to a new backdrop, and rarely, about one level in 33, a <b>Heat Rush</b> doubles the danger and the points. Special event levels happen at <b>random</b>: <b>Supervoid</b>, a short empty break among nebulas that heals you back to 3 hearts; <b>Asteroid Belt</b>, nothing but a flood of asteroids; and (only after level 50) <b>Supernova</b>, a boss battle against a supermassive black hole that pulls you in, then turns into a white hole and spits out rocks — shoot it while it's black. No Heat Rush happens during an event. <b>Custom game</b> has no levels and no high scores: pick the obstacles, difficulty, heat rushes, lives, which power-ups drop and how often, and twists such as Supernova, Aimbot, Infinity, Asteroid terrorism and Black-hole Zorp.</p>
+  <section class="vguide" id="vguide" aria-label="Visual field guide"></section>
 </main>
 <script>
 {
@@ -5037,14 +5081,28 @@ function update(dt){
               const stp=P.chg>=1.12?4:P.chg>=.78?3:P.chg>=.42?2:1;
               if(stp>(P.chgStep||0)){P.chgStep=stp;tone(220+stp*140,320+stp*180,.18,'sawtooth',.06+.015*stp)}
             }
-            if(P.chg>=SUP_HOLD){P.chg=0;P.chgStep=0;P.specLock=1;if(!infOrbs)P.orbs=0;superStart(P)}
-          }else if((P.orbs||0)>=1){P.specLock=1;P.chg=0;P.chgStep=0;exTrigger(P)}
+            if(P.chg>=SUP_HOLD){P.chg=0;P.chgStep=0;P.specLock=1;if(!infOrbs)P.orbs=0;if(P.tut){P.tut.supDone=true;P.tut.supT=0}superStart(P)}
+          }else if((P.orbs||0)>=1){P.specLock=1;P.chg=0;P.chgStep=0;if(P.tut){P.tut.orbDone=true;P.tut.orbT=0}exTrigger(P)}
           else{P.specLock=1;tone(180,140,.05,'square',.03)}
         }else if(!spec){
-          if(P.chg>0&&P.chg<.25&&(P.orbs||0)>=1&&canLaser(P)&&P.beam<=0)exTrigger(P);
+          if(P.chg>0&&P.chg<.25&&(P.orbs||0)>=1&&canLaser(P)&&P.beam<=0){if(P.tut){P.tut.orbDone=true;P.tut.orbT=0}exTrigger(P)}
           P.chg=0;P.chgStep=0;P.specLock=0
         }
       }else{P.chg=0;P.chgStep=0;P.specLock=0}
+      if(P.tut&&!rem&&!bot&&!labOn){
+        const T=P.tut;
+        if(!T.moved&&Math.hypot(P.x-T.sx,P.y-T.sy)>8){T.moved=true;T.moveOk=.65}
+        if(!T.fired&&fire){T.fired=true;T.fireOk=.65}
+        if(T.t>0)T.t=Math.max(0,T.t-dt);
+        if(T.moveOk>0)T.moveOk=Math.max(0,T.moveOk-dt);
+        if(T.fireOk>0)T.fireOk=Math.max(0,T.fireOk-dt);
+        if(!vs){
+          if((P.orbs||0)>=1&&!T.orbDone&&!T.orbShown){T.orbShown=true;T.orbT=4.2}
+          if((P.orbs||0)>=5&&!T.supDone&&!T.supShown){T.supShown=true;T.supT=4.8}
+          if(T.orbT>0)T.orbT=Math.max(0,T.orbT-dt);
+          if(T.supT>0)T.supT=Math.max(0,T.supT-dt);
+        }
+      }
       beamTick(P,dt);exTick(P,dt);superTick(P,dt);
       P.inv-=dt;P.heartT-=dt;if(P.slow>0)P.slow=Math.max(0,P.slow-dt);if(P.pushCd>0)P.pushCd=Math.max(0,P.pushCd-dt);for(const k of MET)P[k]-=dt;
       if(P.buddy>0&&(P.bT-=dt)<=0){const y=budY(P)[P.bi];shots.push({x:bx(P,20+P.id*6),y:y+1,vx:240*faceOf(P),vy:0,bd:1,bnc:P.rico>0?1:0,o:P});P.bi=(P.bi+1)%3;P.bT=.2;tone(1600,500,.05,'square',.02)}
@@ -5753,10 +5811,107 @@ function draw(){
   if(banner.t>0&&(banner.t>1||(clk*8|0)%2)){const isPonrB=banner.txt==='POINT OF NO RETURN';g.font='16px "Press Start 2P",monospace';g.fillStyle='#140c22';g.fillText(banner.txt,W/2+2,H/2-30);g.fillStyle=isPonrB?((clk*10|0)%2?'#ff004d':'#ff38c8'):'#00e436';g.fillText(banner.txt,W/2,H/2-32);
     if(banner.sub){g.font='8px "Press Start 2P",monospace';g.fillStyle='#140c22';g.fillText(banner.sub,W/2+1,H/2-13);g.fillStyle=isPonrB?'#ffd8e8':'#ffccaa';g.fillText(banner.sub,W/2,H/2-14)}}
   /* status corners: P1 bottom-left, P2 bottom-right: hearts with power-up timers stacked above */
+  if(st==='play'&&!isLab())drawLivePrompts();
   if(st==='play'||st==='paused'||st==='dying'){if(!isLab()||LAB.zorp||LAB.mgPlay)PS.forEach((p,i)=>{if(i<4)drawStatus(p,i%2===1,i>1)})}
   if(isLab()&&(st==='play'||st==='paused'))drawLabOverlay();
   g.restore();
   if(flash>0){g.fillStyle=`rgba(${flashCol},${(flash*(RM?.4:.8)).toFixed(2)})`;g.fillRect(0,0,W,H)}}
+
+/* ---------- Diegetic on-canvas visual control prompts (float around each saucer & fade as you try them!) ---------- */
+const PG3={
+  '^':['010','111','010','010','000'],'v':['000','010','010','111','010'],
+  '<':['001','011','111','011','001'],'>':['100','110','111','110','100'],
+  W:['101','101','111','111','101'],A:['010','101','111','101','101'],
+  S:['011','100','010','001','110'],D:['110','101','101','101','110'],
+  '/':['001','001','010','100','100'],T:['111','010','010','010','010'],
+  E:['111','100','110','100','111'],P:['110','101','110','100','100'],
+  C:['011','100','100','100','011'],H:['101','101','111','101','101'],
+  F:['111','100','110','100','100'],O:['010','101','101','101','010'],
+  L:['100','100','100','100','111'],K:['000','001','101','010','000']
+};
+function drawMiniKey(cx,cy,txt,col,ok){
+  const n=txt.length,w=n*4+3,h=8,x0=Math.round(cx-w/2),y0=Math.round(cy-h/2);
+  g.fillStyle='#140c22';g.fillRect(x0-1,y0-1,w+2,h+3);
+  g.fillStyle=ok?'#00e436':col;g.fillRect(x0,y0+h-1,w,2);
+  g.fillStyle=ok?'#0d3b20':'#1e163d';g.fillRect(x0,y0,w,h-1);
+  g.fillStyle=ok?'#8dffb0':col;g.fillRect(x0,y0,w,1);
+  g.fillStyle=ok?'#fff1e8':'#fff1e8';
+  for(let ci=0;ci<n;ci++){
+    const bm=PG3[txt[ci]];if(!bm)continue;
+    const gx=x0+2+ci*4,gy=y0+1;
+    for(let r=0;r<5;r++)for(let c=0;c<3;c++)if(bm[r][c]==='1')g.fillRect(gx+c,gy+r,1,1);
+  }
+}
+function drawLivePrompts(){
+  const is2p=duo()&&mode!=='party'&&!(PS[1]&&PS[1].ai);
+  const pulse=.78+.22*Math.sin(clk*7);
+  g.save();
+  /* 2P Co-op bubble rescue visual pointer: immediately shows the free player to touch the trapped teammate! */
+  if(!vs&&duo()){
+    for(const o of PS){
+      if(!o.bal)continue;
+      const bx=o.bal.x,by=o.bal.y,br=o.bal.r,bob=Math.round(Math.sin(clk*8)*2);
+      const rescuer=PS.find(p=>p!==o&&!p.dead&&!p.bal);
+      if(rescuer){
+        const dx=bx-rescuer.x,dy=by-rescuer.y,d=Math.hypot(dx,dy)||1;
+        g.globalAlpha=.55+.25*Math.sin(clk*10);g.fillStyle='#8dffb0';
+        for(let t=16;t<d-br-4;t+=8){const u=(t+((clk*38)%8))/d;if(u<1)g.fillRect(Math.round(rescuer.x+dx*u),Math.round(rescuer.y+dy*u),2,2)}
+      }
+      g.globalAlpha=.95;
+      const ay=Math.max(12,Math.round(by-br-10+bob));
+      g.fillStyle='#ff004d';g.fillRect(Math.round(bx-3),ay-3,2,2);g.fillRect(Math.round(bx+1),ay-3,2,2);g.fillRect(Math.round(bx-3),ay-2,6,2);g.fillRect(Math.round(bx-2),ay,4,1);g.fillRect(Math.round(bx-1),ay+1,2,1);
+      g.fillStyle='#8dffb0';g.fillRect(Math.round(bx-2),ay+4,5,1);g.fillRect(Math.round(bx-1),ay+5,3,1);g.fillRect(Math.round(bx),ay+6,1,1);
+    }
+  }
+  for(const pl of PS){
+    if(pl.dead||pl.ai||!pl.tut)continue;
+    const T=pl.tut,col=PCOL[pl.id]||'#00e436',f=faceOf(pl),bob=RM?0:Math.round(Math.sin(clk*5+pl.id*2));
+    const showMove=(!T.moved&&T.t>0)||T.moveOk>0;
+    const showFire=(!T.fired&&T.t>0)||T.fireOk>0&&!(vs==='tag'||vs==='ctf');
+    const upY=pl.y<40?pl.y+22:pl.y-24;
+    if(showMove){
+      const a=T.moveOk>0?cl(T.moveOk/.65,0,1):cl(Math.min(T.t/1.2,1),0,1)*pulse;
+      g.globalAlpha=a;
+      const mx=cl(pl.x,20,W-20),my=cl(upY+bob,14,H-18);
+      if(T.moveOk>0){drawMiniKey(mx,my,'K','#00e436',true)}
+      else if(is2p&&pl.id===1){
+        drawMiniKey(mx,my-4,'W',col,false);drawMiniKey(mx-8,my+5,'A',col,false);drawMiniKey(mx,my+5,'S',col,false);drawMiniKey(mx+8,my+5,'D',col,false);
+      }else{
+        drawMiniKey(mx,my-4,'^',col,false);drawMiniKey(mx-8,my+5,'<',col,false);drawMiniKey(mx,my+5,'v',col,false);drawMiniKey(mx+8,my+5,'>',col,false);
+      }
+    }
+    if(showFire&&!(vs==='tag'||vs==='ctf')){
+      const a=T.fireOk>0?cl(T.fireOk/.65,0,1):cl(Math.min(T.t/1.2,1),0,1)*pulse;
+      g.globalAlpha=a;
+      const kTxt=is2p?(pl.id===0?'/':'T'):'SPC';
+      const fx=cl(pl.x+f*(is2p?24:30),20,W-20),fy=cl(pl.y+bob,14,H-14);
+      drawMiniKey(fx,fy,T.fireOk>0?'K':kTxt,col,T.fireOk>0);
+      if(T.fireOk<=0){
+        const dash=((clk*24)%10)|0;
+        g.fillStyle='#fff1e8';g.fillRect(Math.round(fx+f*(is2p?8:12)+f*dash),Math.round(fy-1),3,2);
+        g.fillStyle=col;g.fillRect(Math.round(fx+f*(is2p?6:10)+f*dash),Math.round(fy-1),2,2);
+      }
+    }
+    /* First 1-Orb / 5-Orb Super visual prompt */
+    if(!vs&&!showMove&&(T.supT>0||T.orbT>0)){
+      const isSup=T.supT>0,remT=isSup?T.supT:T.orbT;
+      g.globalAlpha=cl(Math.min(remT/.8,1),0,1)*pulse;
+      const sx=cl(pl.x,22,W-22),sy=cl(upY+bob,16,H-16);
+      const spKey=is2p?(pl.id===0?'SHF':'E'):'E';
+      if(isSup){
+        drawMiniKey(sx-10,sy,'HLD','#ffec27',false);
+        drawMiniKey(sx+10,sy,spKey,'#ffec27',false);
+        const prog=(clk*1.4)%1;
+        g.strokeStyle='#ffec27';g.lineWidth=1.5;g.beginPath();g.arc(sx,sy-10,4,-Math.PI/2,-Math.PI/2+prog*TAU);g.stroke();
+      }else{
+        drawMiniKey(sx+4,sy,spKey,'#29adff',false);
+        g.fillStyle='#29adff';g.fillRect(Math.round(sx-9),Math.round(sy-2),5,5);
+        g.fillStyle='#fff1e8';g.fillRect(Math.round(sx-8),Math.round(sy-1),2,2);
+      }
+    }
+  }
+  g.restore();
+}
 
 /* ---------- HUD and screens ---------- */
 let hudKey='';
@@ -5787,8 +5942,10 @@ function begin(m,lv=1,v=null){passNote({txt:''});if(st!=='title'&&st!=='over'&&s
   const launchPlay=()=>{
     PS.forEach((pl,i)=>{pl.x=48;pl.y=PS.length===2?(i?H*.65:H*.35):H*(i+1)/(PS.length+1);pl.vx=pl.vy=0});
     if(ev!=='belt')rollBG(!ev&&!vs,false);st='play';
-    banner=heat?{t:3,txt:'HEAT RUSH!',sub:'Double danger, double points'}:c?{t:2.6,txt:'CUSTOM GAME',sub:PS.length>1?'P1 arrows+/ · P2 WASD+T':ntw?`${ntw} twist${ntw>1?'s':''} on. Have fun!`:'Just fun. Have at it!'}:{t:2.6,txt:'LEVEL '+lv,sub:NEWS[lv]||(hasBot?`Arrows/WASD + Space · Teammate: BOT (${BOT_NM[botMode]})`:two?'P1 arrows+/ · P2 WASD+T':m==='party'?`${PS.length} players · party ${net.code}`:'')};
-    if(vs)vsSetup();else if(ev)startEvent(ev,true);show(null);musicStart();if(heat)tone(200,900,.6,'sawtooth',.08);else if(!ev)sfx.level()};
+    banner=heat?{t:3,txt:'HEAT RUSH!',sub:'Double danger, double points'}:c?{t:2.6,txt:'CUSTOM GAME',sub:PS.length>1?'2 PLAYERS READY!':ntw?`${ntw} twist${ntw>1?'s':''} on. Have fun!`:'Just fun. Have at it!'}:{t:2.6,txt:'LEVEL '+lv,sub:NEWS[lv]||(hasBot?`VS BOT (${BOT_NM[botMode]})`:two?'CO-OP · SAVE EACH OTHER!':m==='party'?`${PS.length} players · party ${net.code}`:'')};
+    if(vs)vsSetup();else if(ev)startEvent(ev,true);
+    for(const pl of PS)if(!pl.ai&&(m!=='party'||pl.id===0))pl.tut={t:9,sx:pl.x,sy:pl.y,moved:false,fired:false,moveOk:0,fireOk:0,orbT:0,supT:0,orbDone:false,supDone:false,orbShown:false,supShown:false};
+    show(null);musicStart();if(heat)tone(200,900,.6,'sawtooth',.08);else if(!ev)sfx.level()};
   if(cutsceneOn&&!c&&!vs&&(!net||net.host)&&lv===1){
     rollBG(!ev&&!vs,true);
     const cr=R();
@@ -5902,7 +6059,7 @@ const seg=(name,opts,val,label)=>`<div class="seg" role="radiogroup" aria-label=
 const slider=(g2,k,label,opts)=>{const v=cfg[g2][k]??2,o=opts[v]||opts[2];return `<label class="sl"><span>${label}</span><input type="range" min="0" max="${opts.length-1}" step="1" value="${v}" data-g="${g2}" data-k="${k}" aria-valuetext="${o[0]}"><output>${o[0]}</output></label>`};
 function renderCfg(){$('cform').innerHTML=`
   <fieldset class="wide"><legend>Obstacles</legend><div class="orows">${OBS.map(([k,l])=>`<div class="orow${cfg.obs[k]?'':' off'}" data-row="${k}">${chip('obs',k,l,cfg.obs[k])}${slider('spn',k,'Spawns',SPN)}${slider('spd',k,'Speed',SPD)}</div>`).join('')}</div><p class="sub">Volcanoes on dwarf planets</p>${seg('volcChance',VOLC,cfg.volcChance,'Volcanoes on dwarf planets')}<p class="warnnote" id="cwarn" hidden>Nothing to dodge. Enjoy the view!</p></fieldset>
-  <fieldset><legend>Difficulty</legend>${seg('diff',DIFF,cfg.diff,'Difficulty')}<div class="chips" style="margin-top:8px">${chip('x','ramp','Gets harder every 25 seconds',cfg.ramp)}</div><p class="sub">Lives</p>${seg('lives',LIVES,cfg.lives,'Lives')}<p class="sub">Players</p>${seg('players',PLY,cfg.players,'Players')}<p class="sub">2 players share one keyboard: P1 arrows + / (Laser: Shift/.), P2 WASD + T (Laser: E). Save each other from the bubble.</p></fieldset>
+  <fieldset><legend>Difficulty</legend>${seg('diff',DIFF,cfg.diff,'Difficulty')}<div class="chips" style="margin-top:8px">${chip('x','ramp','Gets harder every 25 seconds',cfg.ramp)}</div><p class="sub">Lives</p>${seg('lives',LIVES,cfg.lives,'Lives')}<p class="sub">Players</p>${seg('players',PLY,cfg.players,'Players')}<div class="kstrip" style="margin-top:8px;justify-content:flex-start"><span class="kgrp" style="color:#00e436">P1 <span class="kcap">↑←↓→</span><span class="kcap">/</span><span class="kcap">SHIFT</span></span><span class="kgrp" style="color:#ffa300">P2 <span class="kcap">WASD</span><span class="kcap">T</span><span class="kcap">E</span></span></div></fieldset>
   <fieldset><legend>Heat rushes</legend>${seg('heat',HEATS,cfg.heat,'Heat rushes')}<p class="sub">Double danger and double points while one lasts (25 seconds).</p></fieldset>
   <fieldset class="wide"><legend>Time dilation</legend><p class="sub" style="margin-top:0">Frequency</p>${seg('tdFreq',TDF,cfg.tdFreq,'Time dilation frequency')}<p class="sub">Duration</p>${seg('tdDur',TDD,cfg.tdDur,'Time dilation duration')}<p class="sub">Strength</p>${seg('tdStr',TDS,cfg.tdStr,'Time dilation strength')}<p class="sub">Your speed and nearby mass (stars, planets, black holes) bend and slow time around you.</p></fieldset>
   <fieldset class="wide"><legend>Power-ups</legend><div class="chips">${PWN.map(([k,l])=>chip('pw',k,l,cfg.pw[k],'',ITEM[k].col)).join('')}</div><p class="sub">How often they drop</p>${seg('drop',DROPS,cfg.drop,'Drop rate')}</fieldset>
@@ -7690,9 +7847,13 @@ function aiInput(p,dt){
   if(fire&&vs!=='wall'&&C.fire<1){s.ft=(s.ft||0)+dt;if((s.ft%1.1)>1.1*C.fire)fire=false}
   return[ax,ay,fire];
 }
-/* the 2 players / vs bot menu: pick co-op or a versus mode */
+/* the 2 players / vs bot menu: visual saucer + live-lighting keycap cards & icon mode grid */
+const VS_ICO={'':'🤝',duel:'⚔️',rush:'⏱️',storm:'☄️',king:'🕳️',tag:'🏷️',ctf:'🚩',tennis:'🎾',wall:'🧱',guard:'🛡️'};
 function vsButtons(el,cur,onPick,compact){el.textContent='';for(const[v,nm,d]of VSDESC){const b=document.createElement('button');b.type='button';b.className='vsb';b.dataset.v=v||'';b.setAttribute('aria-pressed',String((v||null)===(cur||null)));
-  const s1=document.createElement('span');s1.textContent=nm;b.append(s1);if(!compact){const s2=document.createElement('small');s2.textContent=d;b.append(s2)}else b.title=d;b.addEventListener('click',()=>onPick(v));el.append(b)}}
+  const hdr=document.createElement('span');hdr.className='vsb-hdr';
+  if(!compact){const ic=document.createElement('span');ic.className='vs-ico';ic.setAttribute('aria-hidden','true');ic.textContent=VS_ICO[v||'']||'★';hdr.append(ic)}
+  const s1=document.createElement('span');s1.textContent=nm;hdr.append(s1);b.append(hdr);
+  if(!compact){const s2=document.createElement('small');s2.textContent=d;b.append(s2)}else b.title=d;b.addEventListener('click',()=>onPick(v));el.append(b)}}
 function renderDuoWho(){
   const el=$('duoWho');el.textContent='';
   for(const[val,lbl]of[[null,'2P LOCAL'],[0,'BOT: EASY'],[1,'BOT: NORMAL'],[2,'BOT: HARD']]){
@@ -7701,8 +7862,51 @@ function renderDuoWho(){
     el.append(b);
   }
   $('dtitle').textContent=botMode!=null?'VS BOT':'2 PLAYERS';
-  $('duoKeys').textContent=botMode!=null?`You: arrows/WASD + Space (Laser: E/Shift/Right-Click) · Opponent: BOT (${BOT_NM[botMode]})`:'P1: arrows + / (Laser: Shift/.) · P2: WASD + T (Laser: E)';
+  const dk=$('duoKeys');
+  const p1Img=shipUF(myShip(0)).base[0][0].toDataURL();
+  const p2Img=shipUF(botMode!=null?(['chrome','neon','void'][botMode]||'chrome'):myShip(1))[botMode!=null?'robot':'p2'][0][0].toDataURL();
+  if(botMode!=null){
+    dk.innerHTML=`
+      <div class="dcard" style="--pc:#00e436">
+        <div class="dwho"><img src="${p1Img}" alt="Player 1 saucer"><b>YOU</b></div>
+        <div class="dctrls">
+          <div class="ditem"><span class="kcross"><span class="kcap ku" data-dk="arrowup">↑</span><span class="kcap kl" data-dk="arrowleft">←</span><span class="kcap kd" data-dk="arrowdown">↓</span><span class="kcap kr" data-dk="arrowright">→</span></span><span>FLY</span></div>
+          <div class="ditem"><span class="kcap wide" data-dk=" ">SPACE</span><span class="klaser"></span><span>FIRE</span></div>
+          <div class="ditem"><span class="kcap" data-dk="e">E</span><span><span class="korb"></span> / <span class="ksup"></span></span></div>
+        </div>
+      </div>
+      <div class="dcard" style="--pc:#7fd0ff">
+        <div class="dwho"><img src="${p2Img}" alt="Bot saucer"><b>BOT</b></div>
+        <div class="dctrls"><div class="ditem"><span class="kcap wide" style="border-color:#7fd0ff;color:#7fd0ff">${BOT_NM[botMode]}</span><span>AI PILOT</span></div></div>
+      </div>`;
+  }else{
+    dk.innerHTML=`
+      <div class="dcard" style="--pc:#00e436">
+        <div class="dwho"><img src="${p1Img}" alt="P1 saucer"><b>P1</b></div>
+        <div class="dctrls">
+          <div class="ditem"><span class="kcross"><span class="kcap ku" data-dk="arrowup">↑</span><span class="kcap kl" data-dk="arrowleft">←</span><span class="kcap kd" data-dk="arrowdown">↓</span><span class="kcap kr" data-dk="arrowright">→</span></span><span>FLY</span></div>
+          <div class="ditem"><span class="kcap" data-dk="/">/</span><span class="klaser"></span><span>FIRE</span></div>
+          <div class="ditem"><span class="kcap wide" data-dk="shift">SHIFT</span><span><span class="korb"></span> / <span class="ksup"></span></span></div>
+        </div>
+      </div>
+      <div class="dcard" style="--pc:#ffa300">
+        <div class="dwho"><img src="${p2Img}" alt="P2 saucer"><b>P2</b></div>
+        <div class="dctrls">
+          <div class="ditem"><span class="kcross"><span class="kcap ku" data-dk="w">W</span><span class="kcap kl" data-dk="a">A</span><span class="kcap kd" data-dk="s">S</span><span class="kcap kr" data-dk="d">D</span></span><span>FLY</span></div>
+          <div class="ditem"><span class="kcap" data-dk="t">T</span><span class="klaser" style="--pc:#ffa300"></span><span>FIRE</span></div>
+          <div class="ditem"><span class="kcap" data-dk="e">E</span><span><span class="korb"></span> / <span class="ksup"></span></span></div>
+        </div>
+      </div>
+      <div class="dtry">PRESS YOUR KEYS NOW TO TEST THEM!</div>`;
+  }
 }
+function duoKeyLight(k,on){
+  if(st!=='choose')return;
+  const nk=k==='?'||k==='slash'?'/':k;
+  for(const el of document.querySelectorAll('#duoKeys .kcap[data-dk]'))if(el.dataset.dk===nk)el.classList.toggle('lit',on);
+}
+addEventListener('keydown',e=>{if(st==='choose')duoKeyLight(e.key.toLowerCase(),true)});
+addEventListener('keyup',e=>{if(st==='choose')duoKeyLight(e.key.toLowerCase(),false)});
 function duoOpen(asBot){if(st!=='title'&&st!=='over')return;if(typeof asBot==='boolean')botMode=asBot?botDiff:null;chooseFrom=st;st='choose';audioInit();renderDuoWho();vsButtons($('vsgrid'),vs,v=>{st=chooseFrom;begin('duo',1,v)});show('ovDuo');$('ovDuo').scrollTop=0;$('vsgrid').querySelector('button').focus({preventScroll:true})}
 function duoClose(){st=chooseFrom;show(st==='over'?'ovOver':'ovStart');if(st==='over')musicStart();$(st==='over'?'again':botMode!=null?'botBtn':'duoBtn').focus({preventScroll:true})}
 $('dback').addEventListener('click',duoClose);$('modes2').addEventListener('click',()=>duoOpen());
@@ -11979,6 +12183,32 @@ $('pstart').addEventListener('click',partyStart);$('passBtn').addEventListener('
 /* ---------- boot ---------- */
 const root=document.documentElement.style;
 $('mq').src=UF.base[0][0].toDataURL();
+function buildVisualGuide(){
+  const vg=$('vguide');if(!vg)return;
+  const dwThumb=dwarf(24,1337,DWT[0]);
+  const pill=(cv2,nm,sub)=>`<span class="vg-pill"><img src="${cv2.toDataURL()}" alt="${nm}"><span><b>${nm}</b><small>${sub}</small></span></span>`;
+  const threats=[
+    [ROCK[0][2][0].c[0],'ROCK','3 HITS → SPLITS'],
+    [ROCK[1][2][0].c[0],'HOT ROCK','LV 3 · FAST'],
+    [STAR.img,'STAR','LV 5 · DODGE!'],
+    [dwThumb,'DWARF','LV 10 · VOLCANOES'],
+    [ROCK[2][1][0].c[0],'COMET','LV 15 · FAST ICE'],
+    [PULS.img,'PULSAR','LV 20 · BEAM WARN'],
+    [HOLE,'B-HOLE','LV 25 · BENDS SHOTS'],
+    [BHOLE,'SMBH BOSS','LV 50+ · SHOOT BLACK']
+  ].map(([c,n,s])=>pill(c,n,s)).join('');
+  const pws=[
+    [ITEM.heart.img,'HEART','+1 LIFE'],
+    [ITEM.shield.img,'SHIELD','BLOCKS 1 HIT'],
+    [ITEM.tri.img,'TRIPLE','3× LASER'],
+    [ITEM.anti.img,'ANTI-G','PUSHES ROCKS'],
+    [ITEM.rocket.img,'ROCKET','SPLASH BOOM'],
+    [ITEM.cash.img,'CASH','3× POINTS'],
+    [ITEM.buddy.img,'BUDDIES','3 HELPERS']
+  ].map(([c,n,s])=>pill(c,n,s)).join('');
+  vg.innerHTML=`<div class="vg-row"><span class="vg-lbl">HAZARDS</span>${threats}</div><div class="vg-row"><span class="vg-lbl">POWER-UPS</span>${pws}</div>`;
+}
+buildVisualGuide();
 if(document.fonts)document.fonts.load('16px "Press Start 2P"').catch(()=>{});
 reset();rollBG(false,true);setSoundLabel();lbInit();setBtn('pz','Pause','pause','P');setBtn('skip','Skip level','skip','N');setBtn('fs','Full screen','fs','F');
 const topEl=$('top');
