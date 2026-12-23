@@ -1044,10 +1044,22 @@ const _starCache=new Map();
 function getStarSpr(rgb,tier){
   const key=rgb+'|'+tier;
   let cv=_starCache.get(key);if(cv)return cv;
-  const sz=tier===1?5:tier===2?11:17,mid=sz>>1;
+  const sz=tier==='g1'?3:tier==='g2'?5:tier===1?5:tier===2?11:17,mid=sz>>1;
   cv=document.createElement('canvas');cv.width=sz;cv.height=sz;
   const x=cv.getContext('2d');
-  if(tier===1){
+  if(tier==='g1'){
+    /* Compact 3x3 gameplay micro-star: crisp white pinpoint with subtle spectral + glint */
+    x.fillStyle=`rgba(${rgb},0.30)`;
+    x.fillRect(mid-1,mid,1,1);x.fillRect(mid+1,mid,1,1);x.fillRect(mid,mid-1,1,1);x.fillRect(mid,mid+1,1,1);
+    x.fillStyle='#ffffff';x.fillRect(mid,mid,1,1);
+  }else if(tier==='g2'){
+    /* Delicate 5x5 gameplay bright star: razor-thin tapered 4-point starlight rays + white-hot pinpoint core */
+    x.fillStyle=`rgba(${rgb},0.16)`;
+    x.fillRect(mid-2,mid,1,1);x.fillRect(mid+2,mid,1,1);x.fillRect(mid,mid-2,1,1);x.fillRect(mid,mid+2,1,1);
+    x.fillStyle=`rgba(${rgb},0.48)`;
+    x.fillRect(mid-1,mid,1,1);x.fillRect(mid+1,mid,1,1);x.fillRect(mid,mid-1,1,1);x.fillRect(mid,mid+1,1,1);
+    x.fillStyle='#ffffff';x.fillRect(mid,mid,1,1);
+  }else if(tier===1){
     /* Soft luminous field star: translucent spectral + glow around a white-hot pinpoint core */
     x.fillStyle=`rgba(${rgb},0.11)`;
     x.fillRect(mid-1,mid-1,1,1);x.fillRect(mid+1,mid-1,1,1);x.fillRect(mid-1,mid+1,1,1);x.fillRect(mid+1,mid+1,1,1);
@@ -1087,7 +1099,8 @@ function getStarSpr(rgb,tier){
   _starCache.set(key,cv);
   return cv;
 }
-const stars=Array.from({length:145},(_,i)=>{const l=i<62?0:i<112?1:2,q=R();return{x:R()*W,y:R()*H,l,ci:pickStarSpec(),tier:l===0?0:l===1?(q<.32?1:0):(q<.16?2:q<.62?1:0),tw:R()*TAU,f:.7+R()*2.1}});
+const mkGameStar=i=>{const l=i%3,q=R();return{x:R()*W,y:R()*H,l,ci:pickStarSpec(),tier:l===0?0:l===1?(q<.28?'g1':0):(q<.20?'g2':q<.74?'g1':0),tw:R()*TAU,f:.7+R()*2.1}};
+const stars=Array.from({length:135},(_,i)=>mkGameStar(i));
 const HEAT_P=.03,BGD=1.6;
 let bgA={kind:'saturn',x:250,y:46},bgB=null,bgT=0,warpK=1,heat=false,forceHeat=false,cutsceneOn=store.get('sp-cutscene',true);const hm=()=>heat?2:1;
 const keys={};let ptr=null;
@@ -5166,7 +5179,7 @@ function update(dt){
   if(parts.length>700)parts.splice(0,parts.length-700);
   shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
   if(st==='dying'&&(dieT-=dt)<=0)gameOver()}
-function bg(dt){const bdt=st==='play'&&!vs?dt*timeScale:dt;bgMove(bdt);voidK=cl(voidK+(evt==='void'?dt:-dt)/1.5,0,1);const k=(st==='play'?1+Math.min(level,15)*.06:1)*warpK*(ponr?2.1:1);for(const s of stars){s.x-=[5,12,28][s.l]*k*bdt;if(s.x<0){s.x+=W;s.y=R()*H}}}
+function bg(dt){const bdt=st==='play'&&!vs?dt*timeScale:dt;bgMove(bdt);voidK=cl(voidK+(evt==='void'?dt:-dt)/1.5,0,1);const k=(st==='play'?1+Math.min(level,15)*.06:1)*warpK*(ponr?2.1:1);for(const s of stars){s.x-=[5,12,28][s.l]*k*bdt;while(s.x<0){s.x+=W;s.y=R()*H}}}
 const bgScale=k=>k==='belt'?Math.max(1.36,H/132):1,bgW=k=>BGI[k].width*bgScale(k);
 function bgMove(dt){
   if(bgT>0){bgT=Math.max(0,bgT-dt);const k=1-bgT/BGD;bgA.x=bgA.x0+(-bgW(bgA.kind)/2-6-bgA.x0)*k*k;bgB.x=bgB.x0+(bgB.tx-bgB.x0)*(1-(1-k)**2);
@@ -5184,6 +5197,7 @@ function drawPlanet(o){const bv=o.v!=null?o.v:beltVar,img=o.kind==='belt'?beltIm
   if(o.kind==='belt'){g.save();g.imageSmoothingEnabled=true;g.drawImage(img,x-(dw>>1),y-(dh>>1),dw,dh);g.restore()}
   else g.drawImage(img,x-(img.width>>1),y-(img.height>>1))}
 function drawStars(near){
+  const baseA=g.globalAlpha,warpAmt=Math.max(0,warpK-1);
   g.save();
   for(const s of stars){
     if((s.l===2)!==near)continue;
@@ -5192,20 +5206,21 @@ function drawStars(near){
     const sp=STAR_PAL[s.ci]||STAR_PAL[2];
     const rgb=ponr?(s.l===2?'255,190,224':s.l===1?'220,64,128':'120,28,72'):heat?(s.l===2?'255,212,170':s.l===1?'210,104,70':'110,42,36'):sp.rgb;
     const col=ponr?(s.l===2?'#ffd8ee':s.l===1?'#dc4080':'#781c48'):heat?(s.l===2?'#ffd4aa':s.l===1?'#d26846':'#6e2a24'):sp.c;
-    const tw=.72+.28*Math.sin(clk*s.f+s.tw);
-    if(warpK>2||(ponr&&!RM)){
-      const len=warpK>2?Math.max(2,Math.round(warpK*(s.l+1))):(s.l===2?4:s.l===1?2:1);
-      g.globalAlpha=(s.l===0?.38:s.l===1?.62:.85)*tw;
-      g.fillStyle=col;g.fillRect(rx,ry,len,1);
-      if(s.l>0){g.globalAlpha=.92*tw;g.fillStyle='#ffffff';g.fillRect(rx,ry,1,1)}
-      continue;
+    const tw=.72+.28*Math.sin(clk*(s.f||1.2)+s.tw);
+    /* Smooth warp tail during level transitions & PONR — stars stay continuously visible instead of disappearing! */
+    const tailLen=warpAmt>.15?Math.round(warpAmt*(s.l+1)*1.5):((ponr&&!RM)?(s.l===2?3:s.l===1?2:0):0);
+    if(tailLen>0){
+      const midLen=Math.max(1,tailLen>>1);
+      g.globalAlpha=baseA*(s.l===0?.26:s.l===1?.40:.58)*tw;
+      g.fillStyle=col;g.fillRect(rx+1,ry,tailLen,1);
+      if(midLen>0){g.globalAlpha=baseA*(s.l===0?.44:s.l===1?.65:.82)*tw;g.fillRect(rx+1,ry,midLen,1)}
     }
-    if(s.tier===0){
-      g.globalAlpha=(s.l===0?.34:s.l===1?.56:.76)*tw;
+    if(!s.tier){
+      g.globalAlpha=baseA*(s.l===0?.38:s.l===1?.58:.78)*tw;
       g.fillStyle=col;g.fillRect(rx,ry,1,1);
     }else{
       const spr=getStarSpr(rgb,s.tier),half=spr.width>>1;
-      g.globalAlpha=(s.l===1?.62:.88)*tw;
+      g.globalAlpha=baseA*(s.l===1?.68:.90)*tw;
       g.drawImage(spr,rx-half,ry-half);
     }
   }
@@ -11586,7 +11601,7 @@ function playFx(e){const n=i=>+e[i]||0;switch(e[1]){
 function guestFrame(dt){clk+=dt;
   if(st==='intro'){INTRO.update(dt);return}
   if(st==='cut'){CUTS.update(dt);return}
-  if(ponr)ponrT+=dt;const k=(1+Math.min(level,15)*.06)*warpK*(ponr?2.1:1);for(const s of stars){s.x-=[5,12,28][s.l]*k*dt;if(s.x<0){s.x+=W;s.y=R()*H}}
+  if(ponr)ponrT+=dt;const k=(1+Math.min(level,15)*.06)*warpK*(ponr?2.1:1);for(const s of stars){s.x-=[5,12,28][s.l]*k*dt;while(s.x<0){s.x+=W;s.y=R()*H}}
   banner.t-=dt;flash=Math.max(0,flash-dt);shake=Math.max(0,shake-dt);if(boss)boss.pt+=dt;for(const it of items)it.t+=dt;
   const me=PS[net.mySlot],sh=net.ship,alive=me&&!me.dead&&st==='play';let fire=false,spec=false;
   if(alive){let ax=k2('arrowright','d')-k2('arrowleft','a'),ay=k2('arrowdown','s')-k2('arrowup','w');fire=!!(keys[' ']||keys.z||keys.j||ptrFire);spec=!!(keys.e||keys.shift||keys.x||keys.k||ptrSpec);
@@ -11655,9 +11670,9 @@ function resizeGame(nw,nh){
   if(bgA){bgA.x*=sx;bgA.y*=sy}if(bgB){bgB.x*=sx;bgB.y*=sy;if(bgB.tx!=null)bgB.tx*=sx}
   if(boss){boss.x=W*.74;boss.y=cl(boss.y*sy,24,H-24)}
   for(const fl of CTF.f)if(fl.cid<0){fl.x=fl===CTF.f[0]?16:W-16;fl.y=H/2}
-  const needStars=Math.max(60,Math.round(90*W*H/(320*180)));
+  const needStars=Math.max(84,Math.round(135*W*H/(320*180)));
   for(const s of stars){s.x*=sx;s.y*=sy}
-  while(stars.length<needStars)stars.push({x:R()*W,y:R()*H,l:stars.length%3,tw:R()*6});
+  while(stars.length<needStars)stars.push(mkGameStar(stars.length));
   if(stars.length>needStars)stars.length=needStars;
   MENU.resize();
 }
