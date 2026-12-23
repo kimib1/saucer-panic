@@ -3316,7 +3316,7 @@ function updatePlaceables(dt,live){
     if(pl.dead)continue;
     pl.ph+=dt;
     if(Number.isFinite(pl.life)){
-      const tRate=pl.type==='dyson'?2:(pl.type==='roche'&&!pl.galaxy&&(pl.energy||0)>=100?.25:1);
+      const tRate=pl.type==='dyson'?2:(pl.type==='roche'&&!pl.galaxy&&(pl.energy||0)>=100?.55:1);
       pl.life-=tRate*dt;
       if(pl.life<=0){
         pl.dead=1;
@@ -3570,7 +3570,7 @@ function updatePlaceables(dt,live){
       let bhHandled=false;
       for(const bh of bhs){
         const d=Math.hypot(bh.x-pl.x,bh.y-pl.y);
-        if((pl.energy||0)>=100&&bh.ref&&bh.ref.type==='hole'&&!bh.ref.dead&&!bh.ref.rocheHost&&d<bh.R+48){
+        if((pl.energy||0)>=100&&bh.ref&&bh.ref.type==='hole'&&!bh.ref.dead&&!bh.ref.rocheHost&&d<bh.R+26){
           igniteMiniGalaxy(pl,bh.ref);
           bhHandled=true;break;
         }
@@ -3607,18 +3607,18 @@ function updatePlaceables(dt,live){
       for(const h of haz){
         if(h.dead||!isStar(h)||h===pl.host||h.rocheHost)continue;
         const dx=pl.x-h.x,dy=pl.y-h.y,d=Math.hypot(dx,dy)||1;
-        const sipR=pl.rocheR+40;
+        const sipR=pl.rocheR+12;
         if(d<sipR){
-          const prox=1-d/sipR,pull=(38+72*prox)*dt;
+          const prox=1-d/sipR,pull=(26+48*prox)*dt;
           h.vx+=(dx/d*.82-dy/d*.57)*pull;h.vy+=(dy/d*.82+dx/d*.57)*pull;
           pl.starSiphons.push({x:h.x,y:h.y});
           h.rocheEat=(h.rocheEat||0)+dt;
-          pl.energy=cl((pl.energy||0)+2.5*dt,0,100);
-          pl.life=Math.min(pl.max,pl.life+2.2*dt);
+          pl.energy=cl((pl.energy||0)+1.0*dt,0,100);
+          pl.life=Math.min(pl.max,pl.life+1.1*dt);
           if(R()<.5){parts.push({x:h.x+rr(-4,4),y:h.y+rr(-4,4),vx:dx/d*95,vy:dy/d*95,l:cl(d/110,.12,.34),m:.34,c:pick(['#ffec27','#d66bff','#fff1e8']),s:1,nod:1})}
-          if(d<16||h.rocheEat>=2.6){
-            const eGain=h.type==='pulsar'?12:h.type==='neutron'?6:8;
-            const tGain=h.type==='pulsar'?12:h.type==='neutron'?7:10;
+          if(d<14||h.rocheEat>=3.4){
+            const eGain=h.type==='pulsar'?6:h.type==='neutron'?3:4;
+            const tGain=h.type==='pulsar'?7:h.type==='neutron'?4:5;
             destroySun(h,true);
             pl.energy=cl((pl.energy||0)+eGain,0,100);
             pl.life=Math.min(pl.max,pl.life+tGain);
@@ -3628,6 +3628,8 @@ function updatePlaceables(dt,live){
           }
         }
       }
+      /* Slowly lose uncompleted Galaxy Energy when starving without nearby stars */
+      if(!pl.starSiphons.length&&(pl.energy||0)>0&&pl.energy<100)pl.energy=Math.max(0,pl.energy-.65*dt);
       if((pl.energy||0)>=100&&!pl.readyPop){
         pl.readyPop=1;
         parts.push({ring:1,x:pl.x,y:pl.y,R:64,l:.48,m:.48,c:'#d66bff'},{ring:1,x:pl.x,y:pl.y,R:42,l:.34,m:.34,c:'#ffec27'});
@@ -4739,8 +4741,12 @@ function bossUpdate(dt,live){const b=boss;b.t+=dt;b.pt+=dt;b.hitT-=dt;
   if(live)eachP(()=>{if(P.inv<=0&&hitP(b.x,b.y,b.R*.85))playerHit()})}
 function heatRoll(was){if(cust()){const p=HEATS[cfg.heat][1];return p>=1||(!was&&R()<p)}return forceHeat||(!was&&R()<HEAT_P)}
 const poof=(x,y)=>{for(let i=0;i<6;i++)parts.push({x,y,vx:rr(-30,30),vy:rr(-30,30),l:.4,m:.4,c:pick(['#c2c3c7','#83769c']),s:1})};
-/* events clear the field; Heat Rush is switched off while one runs */
-function startEvent(ev,fromBegin){evt=ev;lastEv=ev;evGap=0;boss=null;evN[ev]++;for(const h of haz)poof(h.x,h.y);haz=[];cw=[];warn=null;mines=[];magma=[];flares=[];knovas=[];gwWaves=[];nebulas=[];placeables=[];placeArcs=[];starPairs.clear();ligoStopAll();
+/* events clear stray hazards while preserving player-placed supers/specials (nebulas, placeables & their anchored Roche/Quasar cores); Heat Rush is switched off while one runs */
+function startEvent(ev,fromBegin){evt=ev;lastEv=ev;evGap=0;boss=null;evN[ev]++;
+  const keepHaz=[];
+  for(const h of haz){if(!fromBegin&&h.rocheHost&&!h.rocheHost.dead)keepHaz.push(h);else poof(h.x,h.y)}
+  haz=keepHaz;cw=[];warn=null;mines=[];magma=[];flares=[];knovas=[];gwWaves=[];starPairs.clear();ligoStopAll();
+  if(fromBegin){nebulas=[];placeables=[];placeArcs=[]}
   if(ev==='void'){for(const r of rocks)poof(r.x,r.y);rocks=[]}
   if(ev==='belt'){heat=false;scr.classList.remove('hot');beltVar=pickBeltVar();setBG('belt')}
   else if(!fromBegin){heat=false;scr.classList.remove('hot');setBG(nextPlanet())}
