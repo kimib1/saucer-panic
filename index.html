@@ -186,8 +186,25 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
 .lgoal{display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border:1.5px solid #484068;background:#140e2a;font:7px/1.2 "Press Start 2P",monospace;color:#b8b0d8}
 .lgoal.done{border-color:#00e436;background:#0d2818;color:#8dffb0}
 @media (prefers-reduced-motion:reduce){.blink,.ponrchip{animation:none}}
-</style>
-<style>/* standalone copy: world leaderboard still requires a backend; online party uses WebRTC (PeerJS) */#lb1,#lb2,#post,#pnote{display:none!important}</style></head>
+.comm-top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.comm-top input{flex:1;min-width:140px;background:#0b0718;color:#fff1e8;border:2px solid #484068;padding:6px 8px;font:9px/1.2 "Press Start 2P",monospace}
+.comm-pub{background:#120d26;border:2px solid #00e436;padding:10px 12px;margin:0 0 12px;display:flex;flex-direction:column;gap:8px}
+.comm-pub[hidden]{display:none!important}
+.comm-pub h3{margin:0;font:10px/1.3 "Press Start 2P",monospace;color:#00e436}
+.comm-pub .brow{justify-content:flex-start}
+.comm-pub input{background:#0b0718;color:#fff1e8;border:2px solid #484068;padding:6px 8px;font:9px/1.2 "Press Start 2P",monospace}
+.comm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.comm-card{background:#120d26;border:2px solid #3c3360;padding:10px;display:flex;flex-direction:column;gap:6px}
+.comm-card:hover{border-color:#7fd0ff}
+.comm-card h4{margin:0;font:10px/1.35 "Press Start 2P",monospace;color:#ffec27;word-break:break-word}
+.comm-meta{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font:7px/1.3 "Press Start 2P",monospace;color:#b8b0d8}
+.cbadge{padding:2px 5px;border:1.5px solid #484068;background:#1a1334;color:#7fd0ff;font:7px/1.1 "Press Start 2P",monospace}
+.cbadge.ver{border-color:#00e436;background:#0d2818;color:#8dffb0}
+.comm-desc{margin:0;font:15px/1.25 "VT323",monospace;color:#d6d0ea;min-height:18px;word-break:break-word}
+.comm-act{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:auto;padding-top:4px}
+.comm-act .lbt{font-size:8px;padding:4px 7px}
+.comm-act .liked{border-color:#ff77a8;background:#44112c;color:#fff1e8}
+</style></head>
 <body>
 <main class="wrap">
   <div class="cab" id="cab">
@@ -214,7 +231,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
       <div class="ov" id="ovStart">
         <h2>READY, ZORP?</h2>
         <p class="intro">An asteroid storm is heading straight for your saucer. Dodge it, blast it, survive.</p>
-        <div class="brow"><button class="btn blink" id="go">PRESS START</button><button class="btn alt" id="botBtn">VS BOT</button><button class="btn alt" id="duoBtn">2 PLAYERS</button><button class="btn alt" id="partyBtn">PARTY</button><button class="btn alt" id="custom">CUSTOM GAME</button><button class="btn alt" id="labBtn">PHYSICS LAB</button><button class="btn alt" id="mgBtn">MINIGAME MAKER</button><button class="btn alt" id="lb1">LEADERBOARD</button><button class="btn alt" id="passBtn">SPACE PASS</button></div>
+        <div class="brow"><button class="btn blink" id="go">PRESS START</button><button class="btn alt" id="botBtn">VS BOT</button><button class="btn alt" id="duoBtn">2 PLAYERS</button><button class="btn alt" id="partyBtn">PARTY</button><button class="btn alt" id="custom">CUSTOM GAME</button><button class="btn alt" id="labBtn">PHYSICS LAB</button><button class="btn alt" id="mgBtn">MINIGAME MAKER</button><button class="btn alt" id="commBtn">COMMUNITY</button><button class="btn alt" id="lb1">LEADERBOARD</button><button class="btn alt" id="passBtn">SPACE PASS</button></div>
         <div class="warp"><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
         <p class="keys"><span class="only-kb">Arrows/WASD fly · Space fire · Special button (E / Shift / Right-Click): tap for 1-Orb Attack, hold 1.4s at 5 orbs for SUPER! · P pause · N skip · M sound · F full screen. 2P: P1 arrows + / (Special: Shift or .), P2 WASD + T (Special: E)</span><span class="only-touch">Drag one finger to fly · second finger fires · third finger: tap for 1-Orb Attack, hold 1.4s at 5 orbs for SUPER!</span></p>
       </div>
@@ -296,7 +313,35 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
       <div class="btabs" id="bsec" role="tablist" aria-label="Players"><button class="wb tab" role="tab" data-s="solo" aria-selected="true">SOLO</button><button class="wb tab" role="tab" data-s="duo" aria-selected="false" tabindex="-1">2 PLAYERS</button></div>
       <div class="btabs sub" id="bsub" role="tablist" aria-label="Heat Rush"><button class="wb tab" role="tab" data-u="r" aria-selected="true">HEAT RUSH: RANDOM</button><button class="wb tab" role="tab" data-u="a" aria-selected="false" tabindex="-1">HEAT RUSH: ALWAYS</button></div>
       <table class="board"><thead><tr><th class="n">#</th><th>Pilot</th><th class="n">Score</th><th class="n">Level</th><th class="mod" hidden></th></tr></thead><tbody id="blist"></tbody></table>
-      <p class="bfoot">Normal mode only. Runs that start at level 1 with no level skips or test keys can be posted. Solo and 2-player runs have their own sections, each split by the Heat Rush switch (Random or Always). One entry per account on each board: your best. Teams post with both names.</p>
+      <p class="bfoot">Normal mode only. Runs that start at level 1 with no level skips or test keys can be posted. Solo and 2-player runs have their own sections, each split by the Heat Rush switch (Random or Always). One entry per player on each board: your best. Teams post with both names.</p>
+    </div>
+    <div class="cpanel hide" id="ovComm" role="dialog" aria-labelledby="commTitle">
+      <div class="chead">
+        <div><h2 id="commTitle">COMMUNITY MINIGAMES</h2><p id="commStat" role="status">Loading community minigames…</p></div>
+        <div class="brow"><button class="wb" id="commRef">REFRESH</button><button class="wb" id="commBack">BACK</button></div>
+      </div>
+      <form class="comm-pub" id="commPubBox" hidden onsubmit="return false">
+        <h3>PUBLISH YOUR MINIGAME</h3>
+        <p class="pnote" id="commPubInfo"></p>
+        <div class="brow">
+          <input id="commTitleIn" maxlength="20" spellcheck="false" placeholder="MINIGAME TITLE">
+          <input id="commAuthorIn" maxlength="12" autocomplete="nickname" spellcheck="false" placeholder="YOUR NAME">
+          <input id="commDescIn" maxlength="64" spellcheck="false" placeholder="SHORT DESCRIPTION (OPTIONAL)" style="flex:1;min-width:160px">
+          <button class="btn" id="commPubGo" type="submit">PUBLISH LIVE</button>
+          <button class="wb" id="commPubCancel" type="button">CANCEL</button>
+        </div>
+        <p class="pnote" id="commPubMsg" role="status"></p>
+      </form>
+      <div class="btabs" id="commTabs" role="tablist" aria-label="Sort minigames">
+        <button class="wb tab" role="tab" data-cs="likes" aria-selected="true">TOP RATED</button>
+        <button class="wb tab" role="tab" data-cs="createdAt" aria-selected="false" tabindex="-1">NEWEST</button>
+        <button class="wb tab" role="tab" data-cs="plays" aria-selected="false" tabindex="-1">MOST PLAYED</button>
+        <button class="wb tab" role="tab" data-cs="mine" aria-selected="false" tabindex="-1">MY LEVELS</button>
+      </div>
+      <div class="comm-top">
+        <input id="commSearch" maxlength="24" spellcheck="false" placeholder="Search title, creator, or goal…">
+      </div>
+      <div class="comm-grid" id="commList"></div>
     </div>
   </div>
   <p class="foot"><b>How it works:</b> big rocks take three hits and split. Red-hot rocks arrive at level 3, small <b>stars</b> that can't be shot down at level 5, <b>dwarf planets</b> at level 10 (a red bracket warns where; about one in five carries up to four mini volcanoes that spray lava across the screen, and 1 to 4 hits knock each one out), <b>comets</b> at 15 (a blue arrow warns), <b>pulsars</b> at 20 (a dotted line comes before each blast) and <b>black holes</b> at 25. Power-ups recolour Zorp: red heart (extra life), blue shield (blocks one hit), yellow triple-shot, purple anti-gravity, orange rockets (exploding shots — careful: hitting stars or pulsars unleashes a dangerous solar flare!), mint cash (triple asteroid points) and pink buddies (three helper saucers). Hearts and power-up timers sit in the bottom-left corner. Every level hops to a new backdrop, and rarely, about one level in 33, a <b>Heat Rush</b> doubles the danger and the points. Special event levels happen at <b>random</b>: <b>Supervoid</b>, a short empty break among nebulas that heals you back to 3 hearts; <b>Asteroid Belt</b>, nothing but a flood of asteroids; and (only after level 50) <b>Supernova</b>, a boss battle against a supermassive black hole that pulls you in, then turns into a white hole and spits out rocks — shoot it while it's black. No Heat Rush happens during an event. <b>Custom game</b> has no levels and no high scores: pick the obstacles, difficulty, heat rushes, lives, which power-ups drop and how often, and twists such as Supernova, Aimbot, Infinity, Asteroid terrorism and Black-hole Zorp.</p>
@@ -5718,9 +5763,9 @@ let hudKey='';
 function hud(){const sc=Math.floor(score),c=cust(),lb=isLab(),L=Math.max(0,P.lives),L2=duo()?(PS[1].dead?0:PS[1].lives):-1,key=[sc,level,L,L2,PS.filter(p=>!p.dead).length,PS[0].dead,hi,hi2,st,heat,ponr,mode,runT|0,vs,vsT|0,vsRound,TS.join(),GD.deaths.join(),PS.map(p=>(p.pts|0)+'.'+(p.wins|0)+'.'+p.dead).join(),lb?LAB.mgPlay+':'+LAB.tab:''].join('|');if(key===hudKey)return;hudKey=key;
   $('score').textContent=pad(sc);$('lvlab').textContent=lb?'MODE':c?'TIME':'LV';$('lvl').textContent=lb?(LAB.mgPlay?'MINI':LAB.tab==='minigame'?'MAKE':'LAB'):c?fmtT(runT):level;$('hiwrap').hidden=c||lb||mode==='party';$('hi').textContent=pad(Math.max(mode==='duo'?hi2:hi,sc));
   $('lives').textContent=lb?'physics lab':mode==='party'?`${PS.filter(p=>!p.dead).length} of ${PS.length} players flying`:L2>=0?`P1 ${PS[0].dead?'down':L+' lives'}, ${pTag(PS[1])} ${PS[1].dead?'down':L2+' lives'}`:L===Infinity?'unlimited lives':L+(L===1?' life':' lives');
-  $('heat').hidden=!heat||st==='title'||st==='setup'||st==='board'||lb;$('ponrChip').hidden=!ponr||st==='title'||st==='setup'||st==='board'||lb;
+  $('heat').hidden=!heat||st==='title'||st==='setup'||st==='board'||st==='comm'||lb;$('ponrChip').hidden=!ponr||st==='title'||st==='setup'||st==='board'||st==='comm'||lb;
   $('pz').disabled=!(st==='play'||st==='paused');$('skip').disabled=st!=='play'||c||lb||!!vs||(mode==='party'&&!(net&&net.host));if(vs)vsHud()}
-const OVS=['ovStart','ovPause','ovDuo','ovPass','ovParty','ovOver','ovCustom','ovBoard'];
+const OVS=['ovStart','ovPause','ovDuo','ovPass','ovParty','ovOver','ovCustom','ovBoard','ovComm'];
 const ICON={pause:'M1 1h2v6H1zM5 1h2v6H5z',play:'M2 1h1v6H2zM3 2h1v4H3zM4 2h1v4H4zM5 3h1v2H5z',skip:'M0 1h1v6H0zM1 2h1v4H1zM2 3h1v2H2zM3 1h1v6H3zM4 2h1v4H4zM5 3h1v2H5zM7 1h1v6H7z',
   son:'M0 3h2v2H0zM2 2h1v4H2zM3 1h1v6H3zM5 2h1v1H5zM5 5h1v1H5zM6 3h1v2H6z',soff:'M0 3h2v2H0zM2 2h1v4H2zM3 1h1v6H3zM5 2h1v1H5zM7 2h1v1H7zM6 3h1v1H6zM5 4h1v1H5zM7 4h1v1H7z',
   fs:'M0 0h3v1H1v2H0zM5 0h3v3H7V1H5zM0 5h1v2h2v1H0zM7 5h1v3H5V7h2z',fsx:'M2 0h1v3H0V2h2zM5 0h1v2h2v1H5zM0 5h3v3H2V6H0zM5 5h3v1H6v2H5z'};
@@ -5791,6 +5836,7 @@ addEventListener('keydown',e=>{
   if(st==='choose'){if(k==='escape'){e.preventDefault();duoClose()}return}
   if(st==='pass'){if(k==='escape'){e.preventDefault();passClose()}return}
   if(st==='board'){if(k==='escape'){e.preventDefault();closeBoard()}return}
+  if(st==='comm'){if(k==='escape'){e.preventDefault();closeComm()}return}
   if(st==='party'&&k==='escape'&&!net&&!(e.target instanceof HTMLInputElement)){e.preventDefault();partyClose();return}
   if(e.target instanceof HTMLInputElement)return;
   const sl=e.code==='Slash'||k==='/'||k==='?';if(sl){keys.slash=true;e.preventDefault()}
@@ -5955,7 +6001,7 @@ function labClear(keepMg=false){
   if(!keepMg)mgClearObjs();
 }
 function openLab(startTab='spawn'){
-  if(st!=='title'&&st!=='over')return;
+  if(st!=='title'&&st!=='over'&&st!=='comm')return;
   audioInit();mode='lab';vs=null;vsEnd=null;ranked=false;
   reset(25);mgClearObjs();
   LAB.tab=startTab;LAB.tool=startTab==='minigame'?'mg_ring':'star';
@@ -6492,9 +6538,11 @@ function mgStopPlay(){
   $('mgCtl').hidden=true;$('labToggle').hidden=false;$('labBar').hidden=LAB.hidden;
   renderLabBar();
 }
+function mgVerifyKey(bp){if(!bp||!bp.mg)return'';const c=JSON.parse(JSON.stringify(bp));c.mg.name='';return JSON.stringify(c)}
 function mgFinish(win,reason){
   if(LAB.mgOver)return;
   LAB.mgOver={win,reason,score:Math.floor(score),t:LAB.mgT};
+  if(win)LAB.mgClearedBp=mgVerifyKey(LAB.mgSnap||mgMakeBlueprint());
   mStep=0;
   banner={t:99,txt:win?'YOU WIN!':'GAME OVER',sub:`${reason} · Score ${Math.floor(score)} · Press R to retry`};
   if(win)[523,659,784,1047,1318].forEach((f,i)=>tone(f,0,.13,'triangle',.08,i*.07));
@@ -6899,6 +6947,8 @@ function renderLabBar(){
       `<div class="labrow">`+
       `<button class="lbt ok" data-mg="play">▶ PLAY GAME</button>`+
       `<button class="lbt warn" data-mg="rules">⚙ STATS & RULES</button>`+
+      `<button class="lbt ok" data-mg="publish">▲ PUBLISH</button>`+
+      `<button class="lbt pre" data-mg="browse">★ COMMUNITY</button>`+
       `<button class="lbt pre" data-mg="tpl:maze">MAZE</button>`+
       `<button class="lbt pre" data-mg="tpl:shmup">SHMUP</button>`+
       `<button class="lbt pre" data-mg="tpl:golf">GRAV GOLF</button>`+
@@ -6917,7 +6967,7 @@ function renderMgPanel(){
   const savesHtml=LAB.mgSaves.length
     ?LAB.mgSaves.map((s,i)=>`<button class="lbt pre" data-mload="${i}">${s.name}</button><button class="lbt danger" data-mdel="${i}">×</button>`).join('')
     :`<span style="color:#83769c;font-size:7px">No saved minigames yet — click SAVE!</span>`;
-  p.innerHTML=`<h3><span>MINIGAME STUDIO · ${m.name}</span><span><button class="lbt ok" data-mg="play">▶ PLAY</button> <button class="lbt danger" data-mg="closepanel">✕</button></span></h3>
+  p.innerHTML=`<h3><span>MINIGAME STUDIO · ${m.name}</span><span><button class="lbt ok" data-mg="play">▶ PLAY</button> <button class="lbt ok" data-mg="publish">▲ PUBLISH</button> <button class="lbt pre" data-mg="browse">★ COMMUNITY</button> <button class="lbt danger" data-mg="closepanel">✕</button></span></h3>
   <div class="mggrid">
     <div class="mgsec"><b>OBJECTIVE & RULES</b>
       <div class="mgline"><label>NAME</label><input type="text" id="mgNameIn" maxlength="16" value="${m.name}"></div>
@@ -6959,6 +7009,8 @@ function renderMgPanel(){
 }
 function handleMgAction(act){
   if(act==='play'){mgStartPlay(false);return}
+  if(act==='publish'){openComm(true);return}
+  if(act==='browse'){openComm(false);return}
   if(act==='rules'){LAB.mgPanelOpen=!LAB.mgPanelOpen;$('mgPanel').hidden=!LAB.mgPanelOpen;if(LAB.mgPanelOpen)renderMgPanel();return}
   if(act==='closepanel'){LAB.mgPanelOpen=false;$('mgPanel').hidden=true;return}
   if(act.startsWith('tpl:')){mgLoadTemplate(act.slice(4));return}
@@ -7050,32 +7102,79 @@ $('labBar').addEventListener('click',e=>{
   }
   b.blur();
 });
-/* ---------- world leaderboards (normal mode): two boards, one doc per player each (their best)
-   "scores" = Heat Rush: Random (the regular game), "heat" = Heat Rush: Always ---------- */
+/* ---------- Firebase backend (Firestore + Anonymous Auth): World Leaderboards & Community Minigames ---------- */
+const FB_CFG={
+  apiKey:'AIzaSyAB5ylPTtpz4GQHeJQp0RzNtFDaQNjr3bo',
+  authDomain:'saucer-panic.firebaseapp.com',
+  projectId:'saucer-panic',
+  storageBucket:'saucer-panic.firebasestorage.app',
+  messagingSenderId:'394245003620',
+  appId:'1:394245003620:web:0dbc3128167b7311e40271'
+};
+const FB_SCRIPTS=[
+  'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js',
+  'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js',
+  'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js'
+];
+const FB={ready:false,db:null,auth:null,uid:null,FV:null,err:null,authErr:null,_p:null};
+function loadScriptSeq(urls){
+  return urls.reduce((p,u)=>p.then(()=>new Promise((res,rej)=>{
+    const h=document.head||document.documentElement||document.body;
+    if(!h||typeof document.createElement!=='function'){rej(new Error('no-dom'));return}
+    const s=document.createElement('script');s.src=u;s.async=false;s.onload=res;s.onerror=()=>rej(new Error('load-fail:'+u));h.appendChild(s);
+  })),Promise.resolve());
+}
+function fbInit(){
+  if(FB._p)return FB._p;
+  FB._p=(async()=>{
+    try{
+      if(typeof window.firebase==='undefined')await loadScriptSeq(FB_SCRIPTS);
+      if(typeof window.firebase==='undefined'||!window.firebase.firestore)throw new Error('sdk-missing');
+      const fb=window.firebase;
+      if(!fb.apps.length)fb.initializeApp(FB_CFG);
+      FB.db=fb.firestore();
+      FB.auth=fb.auth();
+      FB.FV=fb.firestore.FieldValue;
+      try{
+        const cur=FB.auth.currentUser;
+        if(cur)FB.uid=cur.uid;
+        else{const cred=await FB.auth.signInAnonymously();FB.uid=cred&&cred.user?cred.user.uid:null}
+      }catch(ae){FB.authErr=ae&&(ae.code||ae.message)||'auth-error'}
+      FB.ready=true;
+      return FB;
+    }catch(e){FB.err=e&&(e.code||e.message)||'offline';return null}
+  })();
+  return FB._p;
+}
+
+/* ---------- world leaderboards (normal mode): four boards, one doc per player each (their best) ---------- */
 const BOARDS={scores:'Solo · Heat Rush: Random',heat:'Solo · Heat Rush: Always',duo:'2 Players · Heat Rush: Random',duoheat:'2 Players · Heat Rush: Always'};
 const bkey=(sec,sub)=>(sec==='duo'?'duo':'')+(sub==='a'?'heat':'')||'scores';
-const LB={db:null,user:null,me:null,write:null,owner:false,sec:'solo',sub:'r',posting:false,b:Object.fromEntries(Object.keys(BOARDS).map(k=>[k,{rows:[],best:null,state:'off'}]))};
-const cu=n=>window.claude&&typeof window.claude.use==='function'?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null);
+const LB={db:null,me:null,write:false,owner:false,sec:'solo',sub:'r',posting:false,b:Object.fromEntries(Object.keys(BOARDS).map(k=>[k,{rows:[],best:null,state:'loading'}]))};
 const cleanName=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9 ._!-]/g,'').replace(/\s+/g,' ').trim().slice(0,12);
+const cleanTitle=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9 ._!?-]/g,'').replace(/\s+/g,' ').trim().slice(0,20);
+const cleanDesc=v=>String(v||'').replace(/[<>]/g,'').replace(/\s+/g,' ').trim().slice(0,64);
 const okRow=d=>d&&typeof d.name==='string'&&Number.isFinite(d.score)&&d.score>=0;
 async function lbInit(){
-  LB.db=await cu('db');LB.user=await cu('user');
-  if(LB.user){try{LB.me=await LB.user.id()}catch(e){}try{LB.write=await LB.user.can('data.write')}catch(e){LB.write=null}try{LB.owner=!!(await LB.user.isOwner())}catch(e){}}
-  if(!LB.db){renderBoard();return}
-  for(const k in BOARDS)lbWatch(k)}
+  const fb=await fbInit();
+  if(!fb||!fb.db){for(const k in BOARDS)LB.b[k].state='error';renderBoard();return}
+  LB.db=fb.db;LB.me=fb.uid;LB.write=!!fb.uid;
+  for(const k in BOARDS)lbWatch(k);
+}
 async function lbWatch(k){const B=LB.b[k];
   if(LB.me){try{const d=await LB.db.doc(k+'/'+LB.me).get();if(d.exists&&okRow(d.data()))B.best=d.data()}catch(e){}}
   B.state='loading';renderBoard();
   const slow=setTimeout(()=>{if(B.state==='loading'){B.state='slow';renderBoard()}},10000);
   LB.db.collection(k).orderBy('score','desc').limit(50).onSnapshot(snap=>{
     B.rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(okRow);
-    if(!snap.metadata.fromCache){clearTimeout(slow);B.state='ok'}else if(B.state!=='slow')B.state='loading';
+    clearTimeout(slow);B.state='ok';
     const mine=LB.me&&B.rows.find(r=>r.id===LB.me);if(mine)B.best=mine;renderBoard()},
     ()=>{clearTimeout(slow);B.state='error';renderBoard()})}
 function renderBoard(){const k=bkey(LB.sec,LB.sub),B=LB.b[k],n=B.rows.length,bst=$('bstat'),rank=LB.me?B.rows.findIndex(r=>r.id===LB.me)+1:0;
-  for(const t of document.querySelectorAll('.btabs .tab')){const on=t.dataset.s?t.dataset.s===LB.sec:t.dataset.u===LB.sub;t.setAttribute('aria-selected',String(on));t.tabIndex=on?0:-1}
-  bst.textContent=!LB.db?'Sign in to Claude to see the world leaderboard.':B.state==='error'?"This leaderboard isn't available right now.":
-    B.state==='slow'?"Can't reach the leaderboard yet. It may be out of date.":B.state==='loading'&&!n?'Loading scores…':!n?'No scores yet. Be the first!':
+  for(const t of document.querySelectorAll('#ovBoard .btabs .tab')){const on=t.dataset.s?t.dataset.s===LB.sec:t.dataset.u===LB.sub;t.setAttribute('aria-selected',String(on));t.tabIndex=on?0:-1}
+  bst.textContent=!LB.db?(FB.err?"Can't connect to the leaderboard right now. Check your connection.":'Connecting to the world leaderboard…'):
+    B.state==='error'?"Can't read scores yet — make sure Firestore Database & Rules are enabled.":
+    B.state==='slow'?"Still connecting to the leaderboard…":B.state==='loading'&&!n?'Loading scores…':!n?'No scores yet. Be the first!':
     `Top ${n} pilot${n>1?'s':''}`+(rank?` · You're #${rank}`:B.best?` · Your best: ${pad(B.best.score)}`:'');
   $('btitle').closest('.cpanel').querySelector('th.mod').hidden=!LB.owner;
   const tb=$('blist');tb.textContent='';
@@ -7090,8 +7189,8 @@ function lbAfterRun(){const sc=lastRun.score,note=$('pnote'),B=LB.b[lastRun.boar
   const say=t=>{note.textContent=t;note.hidden=false;return false};
   if(cust()||sc<=0)return false;
   if(!ranked)return say("Level skips or test keys were used, so this run can't go on the leaderboard.");
-  if(!LB.db)return say('Sign in to Claude to post your score to the world leaderboard.');
-  if(LB.write===false||!LB.me)return say("This page only lets invited players post scores. You can still view the leaderboard.");
+  if(!LB.db)return say('Connecting to the world leaderboard…');
+  if(!LB.write||!LB.me)return say(FB.authErr?'Enable Anonymous Auth in Firebase Console to post scores.':"Can't post scores right now. You can still view the leaderboard.");
   if(B.best&&B.best.score>=sc)return say(`Your best on the ${BOARDS[lastRun.board]} board is ${pad(B.best.score)}. Beat it to post again.`);
   const team=lastRun.board.startsWith('duo');$('plabel').textContent=team?`New team score! Post to ${BOARDS[lastRun.board]} as`:`Post to the ${BOARDS[lastRun.board]} leaderboard as`;
   $('pname2').hidden=!team;$('pname').placeholder=team?'PLAYER 1':'YOUR NAME';$('pname2').value=store.get('sp-name2','')||'';
@@ -7100,21 +7199,180 @@ async function postScore(){if(LB.posting||$('post').hidden)return;const nm=clean
   const k=lastRun.board,team=k.startsWith('duo'),nm2=cleanName($('pname2').value);$('pname2').value=nm2;
   if(nm.length<2||team&&nm2.length<2){pmsg(team?'Both players need a name with at least 2 letters or numbers.':'Pick a name with at least 2 letters or numbers.');return}
   store.set('sp-name',nm);if(team)store.set('sp-name2',nm2);LB.posting=true;$('psend').disabled=true;pmsg('Posting…');
-  const doc={name:team?`${nm} & ${nm2}`:nm,score:lastRun.score,level:lastRun.level,at:new Date().toISOString()};if(team){doc.p1=nm;doc.p2=nm2}
+  const doc={name:team?`${nm} & ${nm2}`:nm,score:Math.floor(lastRun.score),level:Math.max(1,Math.floor(lastRun.level||1)),at:new Date().toISOString()};if(team){doc.p1=nm;doc.p2=nm2}
   const send=()=>LB.db.doc(k+'/'+LB.me).set(doc);
   try{try{await send()}catch(e){if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,600+R()*600));await send()}else throw e}
     LB.b[k].best=doc;pmsg('Posted! Open the leaderboard to see your rank.');$('post').querySelector('.brow').hidden=true;$('plabel').hidden=true}
   catch(e){$('psend').disabled=false;
-    if(e&&e.code==='invalid_argument'){LB.write=false;$('post').hidden=true;$('pnote').textContent='This page only lets invited players post scores. You can still view the leaderboard.';$('pnote').hidden=false}
+    if(e&&e.code==='permission-denied')pmsg('Blocked by Firestore Rules — check your Rules in Firebase Console.');
     else if(e&&e.code==='quota_exceeded')pmsg('The leaderboard is full right now.');
     else pmsg("Couldn't post right now. Try again in a moment.")}
   finally{LB.posting=false}}
 function openBoard(){if(st!=='title'&&st!=='over')return;prevSt=st;st='board';if(prevSt==='over'&&lastRun.board){LB.sec=lastRun.board.startsWith('duo')?'duo':'solo';LB.sub=lastRun.board.endsWith('heat')?'a':'r'}renderBoard();show('ovBoard');$('ovBoard').scrollTop=0;$('bback').focus({preventScroll:true})}
 function closeBoard(){if(st!=='board')return;st=prevSt;show(prevSt==='over'?'ovOver':'ovStart');if(st==='over')musicStart()}
 $('lb1').addEventListener('click',openBoard);
-for(const t of document.querySelectorAll('.btabs .tab'))t.addEventListener('click',()=>{if(t.dataset.s)LB.sec=t.dataset.s;else LB.sub=t.dataset.u;renderBoard()});
-for(const row of document.querySelectorAll('.btabs'))row.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();e.stopPropagation();
+for(const t of document.querySelectorAll('#ovBoard .btabs .tab'))t.addEventListener('click',()=>{if(t.dataset.s)LB.sec=t.dataset.s;else LB.sub=t.dataset.u;renderBoard()});
+for(const row of document.querySelectorAll('#ovBoard .btabs'))row.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();e.stopPropagation();
   if(row.id==='bsec')LB.sec=LB.sec==='solo'?'duo':'solo';else LB.sub=LB.sub==='r'?'a':'r';renderBoard();row.querySelector('.tab[aria-selected=true]').focus()});$('lb2').addEventListener('click',openBoard);$('bback').addEventListener('click',closeBoard);
+
+/* ---------- Community Minigames Hub (Firebase Firestore: publish, browse, sort, play, like, delete own) ---------- */
+const COMM={sort:'likes',q:'',rows:[],state:'idle',publishing:false,fromLab:false,
+  likes:store.get('sp-comm-likes',{})||{},played:new Set()};
+const COMM_GOALS={survive:'SURVIVE',score:'SCORE',rings:'RINGS',reach:'REACH GOAL',clear:'CLEAR ALL',endless:'ENDLESS'};
+function commStatus(t){const el=$('commStat');if(el)el.textContent=t}
+function commPubMsg(t){const el=$('commPubMsg');if(el)el.textContent=t}
+async function openComm(showPub=false){
+  const inLab=st==='play'&&isLab();
+  if(st!=='title'&&st!=='over'&&!inLab)return;
+  COMM.fromLab=inLab;prevSt=inLab?'lab':st;
+  if(inLab){LAB.mgPanelOpen=false;$('mgPanel').hidden=true;$('labBar').hidden=true;$('labToggle').hidden=true;$('mgCtl').hidden=true}
+  st='comm';show('ovComm');$('ovComm').scrollTop=0;
+  const pubBox=$('commPubBox');
+  if(showPub&&inLab){
+    const bp=mgMakeBlueprint(),bpStr=JSON.stringify(bp),kb=(bpStr.length/1024).toFixed(1);
+    const verified=mgVerifyKey(bp)===LAB.mgClearedBp;
+    const objs=(bp.objs.goals.length+bp.objs.rings.length+bp.objs.walls.length+bp.objs.spawners.length+bp.objs.boosts.length+bp.haz.length+bp.rocks.length);
+    $('commPubInfo').textContent=`Goal: ${COMM_GOALS[bp.mg.goal]||bp.mg.goal} · ${objs} pieces · ${kb} KB`+(verified?' · ✓ VERIFIED (you beat it!)':' · Tip: beat your level in ▶ PLAY to earn a ✓ VERIFIED badge');
+    $('commTitleIn').value=cleanTitle(LAB.mg.name||'MY MINIGAME');
+    $('commAuthorIn').value=cleanName(store.get('sp-name','')||'');
+    $('commDescIn').value='';
+    commPubMsg('');$('commPubGo').disabled=false;pubBox.hidden=false;
+  }else pubBox.hidden=true;
+  renderComm();
+  await commLoad();
+}
+function closeComm(){
+  if(st!=='comm')return;
+  if(COMM.fromLab){
+    st='play';show(null);
+    $('labToggle').hidden=false;$('labBar').hidden=LAB.hidden;
+    if(LAB.mgPlay)$('mgCtl').hidden=false;
+    renderLabBar();return;
+  }
+  st=prevSt;show(prevSt==='over'?'ovOver':'ovStart');if(st==='over')musicStart();
+}
+async function commLoad(){
+  COMM.state='loading';renderComm();
+  const fb=await fbInit();
+  if(!fb||!fb.db){COMM.state='offline';COMM.rows=[];renderComm();return}
+  try{
+    let ref=fb.db.collection('minigames');
+    if(COMM.sort==='mine'){
+      if(!fb.uid){COMM.rows=[];COMM.state='noauth';renderComm();return}
+      const snap=await ref.where('uid','==',fb.uid).limit(40).get();
+      COMM.rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    }else{
+      const field=COMM.sort==='plays'?'plays':COMM.sort==='createdAt'?'createdAt':'likes';
+      const snap=await ref.orderBy(field,'desc').limit(60).get();
+      COMM.rows=snap.docs.map(d=>({id:d.id,...d.data()}));
+    }
+    COMM.state='ok';
+  }catch(e){COMM.state=e&&e.code==='permission-denied'?'rules':'error';COMM.rows=[]}
+  renderComm();
+}
+function renderComm(){
+  for(const t of document.querySelectorAll('#commTabs .tab')){
+    const on=t.dataset.cs===COMM.sort;t.setAttribute('aria-selected',String(on));t.tabIndex=on?0:-1;
+  }
+  const q=(COMM.q||'').trim().toLowerCase();
+  const list=COMM.rows.filter(r=>{
+    if(!r||typeof r.name!=='string'||typeof r.bp!=='string')return false;
+    if(!q)return true;
+    return r.name.toLowerCase().includes(q)||(r.author||'').toLowerCase().includes(q)||(r.goal||'').toLowerCase().includes(q)||(r.desc||'').toLowerCase().includes(q);
+  });
+  if(COMM.state==='loading')commStatus('Loading community minigames…');
+  else if(COMM.state==='offline')commStatus("Can't connect to Firebase right now.");
+  else if(COMM.state==='noauth')commStatus('Enable Anonymous Auth in Firebase Console to track your published levels.');
+  else if(COMM.state==='rules')commStatus('Update Firestore Rules in Firebase Console to browse & publish minigames.');
+  else if(COMM.state==='error')commStatus("Couldn't load community minigames right now.");
+  else if(!list.length)commStatus(q?'No minigames match your search.':COMM.sort==='mine'?"You haven't published any minigames yet — build one in Minigame Maker!":'No published minigames yet. Be the first to publish one!');
+  else commStatus(`Showing ${list.length} community minigame${list.length===1?'':'s'}`);
+  const grid=$('commList');grid.textContent='';
+  for(const item of list){
+    const card=document.createElement('div');card.className='comm-card';
+    const h4=document.createElement('h4');h4.textContent=item.name;card.appendChild(h4);
+    const meta=document.createElement('div');meta.className='comm-meta';
+    const au=document.createElement('span');au.textContent='BY '+(item.author||'PILOT');meta.appendChild(au);
+    const gb=document.createElement('span');gb.className='cbadge';gb.textContent=COMM_GOALS[item.goal]||String(item.goal||'CUSTOM').toUpperCase();meta.appendChild(gb);
+    if(item.verified){const vb=document.createElement('span');vb.className='cbadge ver';vb.textContent='✓ VERIFIED';meta.appendChild(vb)}
+    card.appendChild(meta);
+    const desc=document.createElement('p');desc.className='comm-desc';desc.textContent=item.desc||'No description.';card.appendChild(desc);
+    const act=document.createElement('div');act.className='comm-act';
+    const pb=document.createElement('button');pb.className='lbt ok';pb.type='button';pb.textContent=`▶ PLAY (${Math.max(0,item.plays|0)})`;
+    pb.addEventListener('click',()=>commPlay(item));act.appendChild(pb);
+    const liked=!!COMM.likes[item.id];
+    const lb=document.createElement('button');lb.className='lbt'+(liked?' liked':'');lb.type='button';lb.textContent=`♥ ${Math.max(0,item.likes|0)}`;
+    lb.addEventListener('click',()=>commLike(item));act.appendChild(lb);
+    if(FB.uid&&item.uid===FB.uid){
+      const db=document.createElement('button');db.className='lbt danger';db.type='button';db.textContent='DELETE';
+      db.addEventListener('click',async()=>{
+        if(!db.classList.contains('sure')){db.classList.add('sure');db.textContent='SURE?';return}
+        db.disabled=true;
+        try{await FB.db.collection('minigames').doc(item.id).delete();COMM.rows=COMM.rows.filter(x=>x.id!==item.id);renderComm()}
+        catch(_){db.textContent='ERR';db.disabled=false}
+      });
+      act.appendChild(db);
+    }
+    card.appendChild(act);grid.appendChild(card);
+  }
+}
+async function commPublish(){
+  if(COMM.publishing)return;
+  const fb=await fbInit();
+  if(!fb||!fb.db||!fb.uid){commPubMsg(FB.authErr?'Enable Anonymous Auth in Firebase Console first.':"Can't reach Firebase right now.");return}
+  const name=cleanTitle($('commTitleIn').value),author=cleanName($('commAuthorIn').value),desc=cleanDesc($('commDescIn').value);
+  $('commTitleIn').value=name;$('commAuthorIn').value=author;$('commDescIn').value=desc;
+  if(name.length<2){commPubMsg('Enter a minigame title (at least 2 letters/numbers).');return}
+  if(author.length<2){commPubMsg('Enter your creator name (at least 2 letters/numbers).');return}
+  LAB.mg.name=name.slice(0,16);
+  const bp=mgMakeBlueprint(),bpStr=JSON.stringify(bp);
+  const totalObj=(bp.objs.goals.length+bp.objs.rings.length+bp.objs.walls.length+bp.objs.spawners.length+bp.objs.boosts.length+bp.haz.length+bp.rocks.length);
+  if(bpStr.length>28000||totalObj>180){commPubMsg('This level is too big to publish (max 28 KB / 180 pieces).');return}
+  store.set('sp-name',author);
+  COMM.publishing=true;$('commPubGo').disabled=true;commPubMsg('Publishing…');
+  const verified=mgVerifyKey(bp)===LAB.mgClearedBp;
+  const doc={uid:fb.uid,name,author,desc,goal:String(LAB.mg.goal||'survive').slice(0,16),bp:bpStr,plays:0,likes:0,verified,createdAt:Date.now()};
+  try{
+    const ref=await fb.db.collection('minigames').add(doc);
+    COMM.rows.unshift({id:ref.id,...doc});
+    commPubMsg('Published live! Everyone can play it now.');
+    $('commPubBox').hidden=true;COMM.sort='createdAt';renderComm();
+  }catch(e){
+    $('commPubGo').disabled=false;
+    commPubMsg(e&&e.code==='permission-denied'?'Blocked by Firestore Rules — paste the Rules in Firebase Console.':"Couldn't publish right now. Try again.");
+  }finally{COMM.publishing=false}
+}
+function commPlay(item){
+  try{
+    const bp=JSON.parse(item.bp);
+    if(!bp||!bp.mg)return;
+    if(FB.db&&FB.uid&&FB.FV&&!COMM.played.has(item.id)){
+      COMM.played.add(item.id);item.plays=(item.plays|0)+1;
+      FB.db.collection('minigames').doc(item.id).update({plays:FB.FV.increment(1)}).catch(()=>{});
+    }
+    if(!COMM.fromLab)openLab('minigame');
+    else{st='play';show(null)}
+    mgLoadBlueprint(bp);LAB.mgSnap=mgMakeBlueprint();
+    LAB.mg.name=String(item.name||bp.mg.name||'COMMUNITY').slice(0,16);
+    mgStartPlay(false);
+  }catch(_){commStatus('This minigame data is corrupted.')}
+}
+async function commLike(item){
+  if(!FB.db||!FB.uid||!FB.FV)return;
+  const was=!!COMM.likes[item.id],delta=was?-1:1;
+  if(was)delete COMM.likes[item.id];else COMM.likes[item.id]=1;
+  store.set('sp-comm-likes',COMM.likes);
+  item.likes=Math.max(0,(item.likes|0)+delta);renderComm();
+  try{await FB.db.collection('minigames').doc(item.id).update({likes:FB.FV.increment(delta)})}
+  catch(_){/* keep UI responsive if offline or rules not yet set */}
+}
+if($('commBtn'))$('commBtn').addEventListener('click',()=>openComm(false));
+$('commBack').addEventListener('click',closeComm);
+$('commRef').addEventListener('click',commLoad);
+$('commPubCancel').addEventListener('click',()=>{$('commPubBox').hidden=true});
+$('commPubBox').addEventListener('submit',e=>{e.preventDefault();commPublish()});
+$('commSearch').addEventListener('input',e=>{COMM.q=e.target.value||'';renderComm()});
+for(const t of document.querySelectorAll('#commTabs .tab'))t.addEventListener('click',()=>{COMM.sort=t.dataset.cs;commLoad()});
 $('post').addEventListener('submit',e=>{e.preventDefault();postScore()});
 const deckBtn=(id,fn)=>$(id).addEventListener('click',e=>{fn();e.currentTarget.blur()});
 deckBtn('pz',togglePause);deckBtn('skip',skip);deckBtn('snd',()=>{audioInit();toggleSound()});deckBtn('fs',toggleFS);
@@ -7451,7 +7709,7 @@ $('dback').addEventListener('click',duoClose);$('modes2').addEventListener('clic
 
 /* ---------- main menu: big 8-bit close-ups of planets, the Sun, coloured stars and (rarely) a huge black hole ---------- */
 const MENU=(()=>{
-const MENU_ST=new Set(['title','choose','pass','party','setup','board']),MENU_VIS=new Set(['title','choose','pass','party']);
+const MENU_ST=new Set(['title','choose','pass','party','setup','board','comm']),MENU_VIS=new Set(['title','choose','pass','party']);
 const MNAME={earth:'EARTH',mars:'MARS',jupiter:'JUPITER',saturn:'SATURN',uranus:'URANUS',neptune:'NEPTUNE',venus:'VENUS',mercury:'MERCURY',pluto:'PLUTO',moon:'THE MOON',sun:'THE SUN',hole:'BLACK HOLE'};
 const MPLAN=['earth','mars','jupiter','saturn','uranus','neptune','venus','mercury','pluto','moon'];
 const MTW=256,MTH=128,BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],bay=(x,y)=>(BAY[(y&3)*4+(x&3)]+.5)/16;
