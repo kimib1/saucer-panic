@@ -245,6 +245,14 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
 .kstrip.only-touch{display:none}
 @media (pointer:coarse){.kstrip.only-kb{display:none}.kstrip.only-touch{display:flex}}
 @container (max-width:470px){.kstrip{display:none}}
+:root{
+  --zcur:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABeUlEQVR42u2VP0jDQBTGvwvdGre46NYsDg5OESQubiI4uIpYcBEyVueQ2ToGuhQsIjg5CMXNJaWgU3GvXRooNEvR/RzKpRFzuVxKGpB8cOT+JHy/ey/3Dppao5paoyhICgBM/T6KglBYpyiIEIB8HRcCoUQHRUBUogNtK8A69hB8f5KVR4CuPQPASs0BgAAIQy5jbg9oI27e2SG30inIYuyaepOzngkktTkrXPaA/mp0NqH2gNLIeiMXc2aIsRHbGExaiEoWGEfbTV4bvSG33WNsUDqb0GpV+7P76DxLhygKShYgdWNbal54DEW7d029afWG8Sm435w/z/zFN8EiBa6pw+oNr3ingqQxB4Cnl4dM6Ts5PAUALgQRmU/9PryP0VL/UPvRQ7fTioUgSeZH55cAgDunjbp9Me+7HurWPgDg/eAaxutN6nfiIIQRYBDLSioCvLIrC9PttML888ozSVsHkuo/T0nGUgCiG5BbFfO4kEqVKlXq3+kHEDsFIbx5LSYAAAAASUVORK5CYII=") 1 1,auto;
+  --zcur-h:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABwElEQVR42u2VMUgCURzGvye6iZOHkA2XDi6BTRESNEdDEbUYpFBD4JaTDnkuOjkGLoIGRlBEDtIcikNTtTmYDTmIN0nbDdcgJ53dO+/dHd7iN93d+3Pf7/7vf9+D3xuS/d6QDIfkAoDRoAOnIFzKhVMQUwBIO45AuFR3DkC4/95wvAQgBvHnkyy+A54XAFioOQAQANOWs5jLYqSu+UJ/94R5C8wYc7wUp6wzgbhZaGUxUleMU+2eak1YG0LoB8Dx4bgCYgSCsJorxr5oQ7Nu/L4PYW0ILhjD6MtzOw/CZWZwaObKmtAPmMwBA1/vizZwOd7Clff8X53y3BdtINXugeOlOG1YLXXAu7LO9NzSDMzu/ewWpAcFAEApmFXNgaLr7bDuLBCjU//4XDcVNIe7E18aBJlnPhp00ProW0q7yl0LzVpZE4Lome8lLgAA1cIpktmbyXW+gmTuDABQyzwgUTwyXKMFMbcDCoRVMXWAFrusMM1aebr/tHgmRnNAL/9p0jNmjmK9E5D6cjvPApW+N6tza1Zfk7YE0axK8lPRaG2aHGRsBZDFSJo5av3dki0AuTf52OwvmN8g91hqqaUo+gUfx91gHF9a5QAAAABJRU5ErkJggg==") 1 1,pointer;
+}
+html,body,.screen,canvas{cursor:var(--zcur)}
+a,button,select,summary,[role="button"],.btn,.ib,.lbt,.labtog,.vsb,.wb,.chip,.seg label,.sl input,.board .x,.tab{cursor:var(--zcur-h)}
+.ib:disabled,button:disabled{cursor:var(--zcur)}
+input[type="text"],input[type="number"],textarea{cursor:text}
 </style></head>
 <body>
 <main class="wrap">
