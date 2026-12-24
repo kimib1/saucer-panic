@@ -6164,7 +6164,10 @@ function buildShipCursor(shipId,hover){
     }
   }
   x.putImageData(id,0,0);
-  return c.toDataURL('image/png');
+  const big=document.createElement('canvas');big.width=64;big.height=64;
+  const bx=big.getContext('2d');bx.imageSmoothingEnabled=false;
+  bx.drawImage(c,0,0,32,32,0,0,64,64);
+  return big.toDataURL('image/png');
 }
 function syncZcurState(){
   const sid=myShip(0);
@@ -6172,8 +6175,8 @@ function syncZcurState(){
     _zcurShip=sid;
     if(!_zcurCache[sid])_zcurCache[sid]=[buildShipCursor(sid,false),buildShipCursor(sid,true)];
     const[nUrl,hUrl]=_zcurCache[sid],rs=document.documentElement.style;
-    rs.setProperty('--zcur',`url("${nUrl}") 1 1,auto`);
-    rs.setProperty('--zcur-h',`url("${hUrl}") 1 1,pointer`);
+    rs.setProperty('--zcur',`url("${nUrl}") 2 2,auto`);
+    rs.setProperty('--zcur-h',`url("${hUrl}") 2 2,pointer`);
   }
   const inGame=(st==='play'||st==='intro'||st==='cut'||st==='dying'||(st==='party'&&net&&net.playing));
   const want=!!zcurOn&&!inGame;
