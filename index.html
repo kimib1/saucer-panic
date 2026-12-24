@@ -6164,19 +6164,17 @@ function buildShipCursor(shipId,hover){
     }
   }
   x.putImageData(id,0,0);
-  const big=document.createElement('canvas');big.width=64;big.height=64;
-  const bx=big.getContext('2d');bx.imageSmoothingEnabled=false;
-  bx.drawImage(c,0,0,32,32,0,0,64,64);
-  return big.toDataURL('image/png');
+  const mk=sz=>{const o=document.createElement('canvas');o.width=sz;o.height=sz;const ox2=o.getContext('2d');ox2.imageSmoothingEnabled=false;ox2.drawImage(c,0,0,32,32,0,0,sz,sz);return o.toDataURL('image/png')};
+  return[mk(128),mk(64)];
 }
 function syncZcurState(){
   const sid=myShip(0);
   if(sid!==_zcurShip){
     _zcurShip=sid;
     if(!_zcurCache[sid])_zcurCache[sid]=[buildShipCursor(sid,false),buildShipCursor(sid,true)];
-    const[nUrl,hUrl]=_zcurCache[sid],rs=document.documentElement.style;
-    rs.setProperty('--zcur',`url("${nUrl}") 2 2,auto`);
-    rs.setProperty('--zcur-h',`url("${hUrl}") 2 2,pointer`);
+    const[[n128,n64],[h128,h64]]=_zcurCache[sid],rs=document.documentElement.style;
+    rs.setProperty('--zcur',`url("${n128}") 4 4,url("${n64}") 2 2,auto`);
+    rs.setProperty('--zcur-h',`url("${h128}") 4 4,url("${h64}") 2 2,pointer`);
   }
   const inGame=(st==='play'||st==='intro'||st==='cut'||st==='dying'||(st==='party'&&net&&net.playing));
   const want=!!zcurOn&&!inGame;
