@@ -139,7 +139,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
 .ctl{display:flex;gap:8px;margin-left:auto}
 .ib{display:flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0 10px;font:19px/1 "VT323",monospace;color:var(--ink);background:#0a0816;border:2px solid var(--edge);border-bottom-width:4px;border-radius:6px;cursor:pointer;white-space:nowrap}
 .ib svg{width:18px;height:18px;flex:none;fill:currentColor;shape-rendering:crispEdges}
-#pz svg{color:var(--yellow)}#skip svg{color:var(--red)}#snd svg{color:#29adff}#fs svg{color:var(--green)}
+#pz svg{color:var(--yellow)}#snd svg{color:#29adff}#fs svg{color:var(--green)}
 .ib:hover:not(:disabled){border-color:var(--green)}
 .ib:disabled{opacity:.4;cursor:default}
 .heatchip{color:#ff7a1a}
@@ -255,7 +255,6 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
       </div>
       <div class="ctl">
         <button class="ib" id="pz" disabled><svg viewBox="0 0 8 8" aria-hidden="true"><path/></svg><span class="lb"></span></button>
-        <button class="ib" id="skip" disabled><svg viewBox="0 0 8 8" aria-hidden="true"><path/></svg><span class="lb"></span></button>
         <button class="ib" id="snd"><svg viewBox="0 0 8 8" aria-hidden="true"><path/></svg><span class="lb"></span></button>
         <button class="ib" id="fs"><svg viewBox="0 0 8 8" aria-hidden="true"><path/></svg><span class="lb"></span></button>
       </div>
@@ -5919,7 +5918,7 @@ function hud(){const sc=Math.floor(score),c=cust(),lb=isLab(),L=Math.max(0,P.liv
   $('score').textContent=pad(sc);$('lvlab').textContent=lb?'MODE':c?'TIME':'LV';$('lvl').textContent=lb?(LAB.mgPlay?'MINI':LAB.tab==='minigame'?'MAKE':'LAB'):c?fmtT(runT):level;$('hiwrap').hidden=c||lb||mode==='party';$('hi').textContent=pad(Math.max(mode==='duo'?hi2:hi,sc));
   $('lives').textContent=lb?'physics lab':mode==='party'?`${PS.filter(p=>!p.dead).length} of ${PS.length} players flying`:L2>=0?`P1 ${PS[0].dead?'down':L+' lives'}, ${pTag(PS[1])} ${PS[1].dead?'down':L2+' lives'}`:L===Infinity?'unlimited lives':L+(L===1?' life':' lives');
   $('heat').hidden=!heat||st==='title'||st==='setup'||st==='board'||st==='comm'||lb;$('ponrChip').hidden=!ponr||st==='title'||st==='setup'||st==='board'||st==='comm'||lb;
-  $('pz').disabled=!(st==='play'||st==='paused');$('skip').disabled=st!=='play'||c||lb||!!vs||(mode==='party'&&!(net&&net.host));if(vs)vsHud()}
+  $('pz').disabled=!(st==='play'||st==='paused');if(vs)vsHud()}
 const OVS=['ovStart','ovPause','ovDuo','ovPass','ovParty','ovOver','ovCustom','ovBoard','ovComm'];
 const ICON={pause:'M1 1h2v6H1zM5 1h2v6H5z',play:'M2 1h1v6H2zM3 2h1v4H3zM4 2h1v4H4zM5 3h1v2H5z',skip:'M0 1h1v6H0zM1 2h1v4H1zM2 3h1v2H2zM3 1h1v6H3zM4 2h1v4H4zM5 3h1v2H5zM7 1h1v6H7z',
   son:'M0 3h2v2H0zM2 2h1v4H2zM3 1h1v6H3zM5 2h1v1H5zM5 5h1v1H5zM6 3h1v2H6z',soff:'M0 3h2v2H0zM2 2h1v4H2zM3 1h1v6H3zM5 2h1v1H5zM7 2h1v1H7zM6 3h1v1H6zM5 4h1v1H5zM7 4h1v1H7z',
@@ -5953,7 +5952,6 @@ function begin(m,lv=1,v=null){passNote({txt:''});if(st!=='title'&&st!=='over'&&s
     else if(cr<.32)CUTS.play('button',launchPlay,{keepMusic:false});
     else INTRO.start(launchPlay);
   }else launchPlay()}
-function skip(){if(st==='play'&&(mode!=='party'||(net&&net.host))&&!vs&&PS.some(p=>!p.dead)&&!cust()&&!isLab()){ranked=false;levelUp()}}
 function gameOver(preXR){if(mode==='party'&&net){
     if(!vs&&!preXR&&cutsceneOn&&typeof CUTS!=='undefined'){CUTS.play('hitchhiker',()=>partyOver(),{keepMusic:false});return}
     partyOver();return}if(vs){passNote(addXP(2000));vsOverScreen();return}
@@ -6006,7 +6004,6 @@ addEventListener('keydown',e=>{
   else if(k==='.'&&st==='play'&&isLab()&&!LAB.mgPlay&&LAB.paused){LAB.stepOnce=1}
   else if(k==='r'&&st==='play'&&isLab()&&LAB.mgPlay){mgStartPlay(true)}
   else if(k==='m'){audioInit();toggleSound()}
-  else if(k==='n')skip();
   else if(k==='f')toggleFS();
   else if(k===' '||(k==='enter'&&!onBtn)){if(st==='title')begin('normal',1);else if(st==='over')begin(mode,1,vs);else if(st==='paused')togglePause()}});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=false;if(e.code==='Slash'||k==='/'||k==='?')keys.slash=false;if(e.code==='Period'||k==='.'||k==='>')keys['.']=false});
@@ -7532,7 +7529,7 @@ $('commSearch').addEventListener('input',e=>{COMM.q=e.target.value||'';renderCom
 for(const t of document.querySelectorAll('#commTabs .tab'))t.addEventListener('click',()=>{COMM.sort=t.dataset.cs;commLoad()});
 $('post').addEventListener('submit',e=>{e.preventDefault();postScore()});
 const deckBtn=(id,fn)=>$(id).addEventListener('click',e=>{fn();e.currentTarget.blur()});
-deckBtn('pz',togglePause);deckBtn('skip',skip);deckBtn('snd',()=>{audioInit();toggleSound()});deckBtn('fs',toggleFS);
+deckBtn('pz',togglePause);deckBtn('snd',()=>{audioInit();toggleSound()});deckBtn('fs',toggleFS);
 
 /* ---------- versus modes (2 players or a party) ----------
    duel: lasers hit each other, last saucer flying takes the round, first to 3 rounds
@@ -7661,12 +7658,12 @@ function drawVsHeader(){if(vs==='ctf'||vs==='tennis'){const a=String(TS[0]),b2=S
   g.font='8px "Press Start 2P",monospace';g.fillStyle='#140c22';g.fillText(t,W/2+1,7);g.fillStyle=vs==='king'?'#ffec27':'#fff1e8';g.fillText(t,W/2,6);
   if(vs==='wall'){const evs=[];if(HIW.ev.speed>0)evs.push('SPEED');if(HIW.ev.hole>0)evs.push('HOLE');if(HIW.ev.gold>0)evs.push('GOLD (LAG TIME)');if(HIW.ev.dpush>0)evs.push('MEGA PUSH');
     if(evs.length){const et=evs.join(' · ');g.fillStyle='#140c22';g.fillText(et,W/2+1,16);g.fillStyle='#ffec27';g.fillText(et,W/2,15)}}}
-function vsHud(){if(vs==='ctf'||vs==='tennis'){$('score').textContent=pad(Math.max(TS[0],TS[1]));$('lvlab').textContent='PTS';$('lvl').textContent=`${TS[0]}-${TS[1]}`;$('hiwrap').hidden=true;$('skip').disabled=true;
+function vsHud(){if(vs==='ctf'||vs==='tennis'){$('score').textContent=pad(Math.max(TS[0],TS[1]));$('lvlab').textContent='PTS';$('lvl').textContent=`${TS[0]}-${TS[1]}`;$('hiwrap').hidden=true;
     $('lives').textContent=`${VSM[vs].title}: left team ${TS[0]}, right team ${TS[1]}`;return}
-  if(vs==='guard'){$('score').textContent=pad(Math.max(TS[0],TS[1]));$('lvlab').textContent='TIME';$('lvl').textContent=fmtT(Math.max(0,VS_T.guard-vsT));$('hiwrap').hidden=true;$('skip').disabled=true;
+  if(vs==='guard'){$('score').textContent=pad(Math.max(TS[0],TS[1]));$('lvlab').textContent='TIME';$('lvl').textContent=fmtT(Math.max(0,VS_T.guard-vsT));$('hiwrap').hidden=true;
     $('lives').textContent=`Bodyguard: left ${TS[0]} coins (${5-GD.deaths[0]} VIP lives), right ${TS[1]} coins (${5-GD.deaths[1]} VIP lives)`;return}
   const lead=Math.max(0,...PS.map(p=>Math.floor(p.pts||0)));$('score').textContent=pad(lead);$('lvlab').textContent=vs==='duel'?'RND':'TIME';
-  $('lvl').textContent=vs==='duel'?vsRound+1:(vs==='storm'||vs==='wall')?fmtT(vsT):fmtT(Math.max(0,VS_T[vs]-vsT));$('hiwrap').hidden=true;$('skip').disabled=true;
+  $('lvl').textContent=vs==='duel'?vsRound+1:(vs==='storm'||vs==='wall')?fmtT(vsT):fmtT(Math.max(0,VS_T[vs]-vsT));$('hiwrap').hidden=true;
   $('lives').textContent=`${VSM[vs].title}. `+PS.map(p=>`${p.ai?'Bot':'Player '+(p.id+1)}: ${p.left?'left':p.dead?'out':vs==='tag'?(p.it?'IT':'running'):vs==='duel'?p.wins+' rounds':vs==='wall'?p.lives+' lives':Math.floor(p.pts||0)+' points'}`).join(', ')}
 function vsOverScreen(){st='over';if(vsEnd&&vsLocalWon(vsEnd.winIds)){if(!mTimer)musicStart()}else{mStep=0;musicStart()}$('ovOver').querySelector('h2').textContent='MATCH OVER';$('final').textContent=vsEnd?vsEnd.txt:'';$('newhi').hidden=true;$('post').hidden=true;$('pnote').hidden=true;
   $('overWarp').hidden=true;$('normal').hidden=false;$('normal').textContent='1 PLAYER';$('custom2').textContent='CUSTOM GAME';$('modes2').hidden=mode!=='duo';$('modes2').textContent=botMode!=null?'BOT MODES':'2P MODES';show('ovOver');$('again').focus({preventScroll:true})}
@@ -12210,7 +12207,7 @@ function buildVisualGuide(){
 }
 buildVisualGuide();
 if(document.fonts)document.fonts.load('16px "Press Start 2P"').catch(()=>{});
-reset();rollBG(false,true);setSoundLabel();lbInit();setBtn('pz','Pause','pause','P');setBtn('skip','Skip level','skip','N');setBtn('fs','Full screen','fs','F');
+reset();rollBG(false,true);setSoundLabel();lbInit();setBtn('pz','Pause','pause','P');setBtn('fs','Full screen','fs','F');
 const topEl=$('top');
 let fitBusy=false,myAr=16/9;
 function arToDim(ar){ar=cl(ar||16/9,.45,4.5);return ar>=1?[cl(Math.round(180*ar)&~1,220,900),180]:[200,cl(Math.round(200/ar)&~1,180,460)]}
