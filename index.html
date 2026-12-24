@@ -12576,7 +12576,7 @@ function makePeerRoom(){
     }
   };
 }
-const getRoom=()=>roomP||(roomP=cu('room').then(r=>r||makePeerRoom()));
+const getRoom=()=>roomP||(roomP=Promise.resolve(makePeerRoom()));
 const nidOf=h=>h.nid||(h.nid=++nidC);
 const nick8=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
 const num=(v,lo,hi,d=0)=>{v=+v;return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
