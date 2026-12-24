@@ -149,6 +149,8 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
 .hb[aria-pressed=true]{border-color:#ff7a1a;color:#ff7a1a}
 .cb[aria-pressed=true]{border-color:#7fd0ff;color:#7fd0ff}
 .cb[aria-pressed=false]{opacity:.72}
+.zb[aria-pressed=true]{border-color:#00e436;color:#8dffb0}
+.zb[aria-pressed=false]{opacity:.72}
 .ib .lb{display:none}
 @media (min-width:1500px){.ib .lb{display:inline}}
 .only-touch{display:none}
@@ -245,14 +247,10 @@ canvas{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-re
 .kstrip.only-touch{display:none}
 @media (pointer:coarse){.kstrip.only-kb{display:none}.kstrip.only-touch{display:flex}}
 @container (max-width:470px){.kstrip{display:none}}
-:root{
-  --zcur:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABeUlEQVR42u2VP0jDQBTGvwvdGre46NYsDg5OESQubiI4uIpYcBEyVueQ2ToGuhQsIjg5CMXNJaWgU3GvXRooNEvR/RzKpRFzuVxKGpB8cOT+JHy/ey/3Dppao5paoyhICgBM/T6KglBYpyiIEIB8HRcCoUQHRUBUogNtK8A69hB8f5KVR4CuPQPASs0BgAAIQy5jbg9oI27e2SG30inIYuyaepOzngkktTkrXPaA/mp0NqH2gNLIeiMXc2aIsRHbGExaiEoWGEfbTV4bvSG33WNsUDqb0GpV+7P76DxLhygKShYgdWNbal54DEW7d029afWG8Sm435w/z/zFN8EiBa6pw+oNr3ingqQxB4Cnl4dM6Ts5PAUALgQRmU/9PryP0VL/UPvRQ7fTioUgSeZH55cAgDunjbp9Me+7HurWPgDg/eAaxutN6nfiIIQRYBDLSioCvLIrC9PttML888ozSVsHkuo/T0nGUgCiG5BbFfO4kEqVKlXq3+kHEDsFIbx5LSYAAAAASUVORK5CYII=") 1 1,auto;
-  --zcur-h:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABwElEQVR42u2VMUgCURzGvye6iZOHkA2XDi6BTRESNEdDEbUYpFBD4JaTDnkuOjkGLoIGRlBEDtIcikNTtTmYDTmIN0nbDdcgJ53dO+/dHd7iN93d+3Pf7/7vf9+D3xuS/d6QDIfkAoDRoAOnIFzKhVMQUwBIO45AuFR3DkC4/95wvAQgBvHnkyy+A54XAFioOQAQANOWs5jLYqSu+UJ/94R5C8wYc7wUp6wzgbhZaGUxUleMU+2eak1YG0LoB8Dx4bgCYgSCsJorxr5oQ7Nu/L4PYW0ILhjD6MtzOw/CZWZwaObKmtAPmMwBA1/vizZwOd7Clff8X53y3BdtINXugeOlOG1YLXXAu7LO9NzSDMzu/ewWpAcFAEApmFXNgaLr7bDuLBCjU//4XDcVNIe7E18aBJlnPhp00ProW0q7yl0LzVpZE4Lome8lLgAA1cIpktmbyXW+gmTuDABQyzwgUTwyXKMFMbcDCoRVMXWAFrusMM1aebr/tHgmRnNAL/9p0jNmjmK9E5D6cjvPApW+N6tza1Zfk7YE0axK8lPRaG2aHGRsBZDFSJo5av3dki0AuTf52OwvmN8g91hqqaUo+gUfx91gHF9a5QAAAABJRU5ErkJggg==") 1 1,pointer;
-}
-html,body,.screen,canvas{cursor:var(--zcur)}
-a,button,select,summary,[role="button"],.btn,.ib,.lbt,.labtog,.vsb,.wb,.chip,.seg label,.sl input,.board .x,.tab{cursor:var(--zcur-h)}
-.ib:disabled,button:disabled{cursor:var(--zcur)}
-input[type="text"],input[type="number"],textarea{cursor:text}
+html.zcur-on,html.zcur-on body,html.zcur-on .screen,html.zcur-on canvas{cursor:var(--zcur,auto)}
+html.zcur-on a,html.zcur-on button,html.zcur-on select,html.zcur-on summary,html.zcur-on [role="button"],html.zcur-on .btn,html.zcur-on .ib,html.zcur-on .lbt,html.zcur-on .labtog,html.zcur-on .vsb,html.zcur-on .wb,html.zcur-on .chip,html.zcur-on .seg label,html.zcur-on .sl input,html.zcur-on .board .x,html.zcur-on .tab{cursor:var(--zcur-h,pointer)}
+html.zcur-on .ib:disabled,html.zcur-on button:disabled{cursor:var(--zcur,auto)}
+html.zcur-on input[type="text"],html.zcur-on input[type="number"],html.zcur-on textarea{cursor:text}
 </style></head>
 <body>
 <main class="wrap">
@@ -280,7 +278,7 @@ input[type="text"],input[type="number"],textarea{cursor:text}
         <h2>READY, ZORP?</h2>
         <p class="intro">An asteroid storm is heading straight for your saucer. Dodge it, blast it, survive.</p>
         <div class="brow"><button class="btn blink" id="go">PRESS START</button><button class="btn alt" id="botBtn">VS BOT</button><button class="btn alt" id="duoBtn">2 PLAYERS</button><button class="btn alt" id="partyBtn">PARTY</button><button class="btn alt" id="custom">CUSTOM GAME</button><button class="btn alt" id="labBtn">PHYSICS LAB</button><button class="btn alt" id="mgBtn">MINIGAME MAKER</button><button class="btn alt" id="commBtn">COMMUNITY</button><button class="btn alt" id="lb1">LEADERBOARD</button><button class="btn alt" id="passBtn">SPACE PASS</button></div>
-        <div class="warp"><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
+        <div class="warp"><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button><button class="wb zb" aria-pressed="true">CURSOR: ON</button></div>
         <div class="kstrip only-kb" aria-label="Controls">
           <span class="kgrp"><span class="kcross"><span class="kcap ku">↑</span><span class="kcap kl">←</span><span class="kcap kd">↓</span><span class="kcap kr">→</span></span><span class="ksep">/</span><span class="kcross"><span class="kcap ku">W</span><span class="kcap kl">A</span><span class="kcap kd">S</span><span class="kcap kr">D</span></span><i>FLY</i></span>
           <span class="kgrp"><span class="kcap wide">SPACE</span><span class="klaser"></span><i>FIRE</i></span>
@@ -295,7 +293,7 @@ input[type="text"],input[type="number"],textarea{cursor:text}
       <div class="ov hide" id="ovPause">
         <h2 id="pauseH">PAUSED</h2>
         <button class="btn" id="resume">RESUME</button>
-        <button class="wb" id="quit">QUIT TO MENU</button>
+        <div class="brow"><button class="wb zb" aria-pressed="true">CURSOR: ON</button><button class="wb" id="quit">QUIT TO MENU</button></div>
       </div>
       <div class="ov hide" id="ovDuo" role="dialog" aria-labelledby="dtitle">
         <h2 id="dtitle">2 PLAYERS</h2>
@@ -348,7 +346,7 @@ input[type="text"],input[type="number"],textarea{cursor:text}
         <p class="pnote" id="pnote" hidden></p>
         <p class="pnote" id="passNote" hidden></p>
         <div class="brow"><button class="btn" id="again">PLAY AGAIN</button><button class="btn alt" id="lb2">LEADERBOARD</button><button class="btn alt" id="custom2">CUSTOM GAME</button><button class="btn alt" id="normal" hidden>NORMAL GAME</button><button class="btn alt" id="modes2" hidden>2P MODES</button><button class="btn alt" id="toTitle">TITLE SCREEN</button></div>
-        <div class="warp" id="overWarp"><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button></div>
+        <div class="warp" id="overWarp"><button class="wb hb" aria-pressed="false">HEAT RUSH: RANDOM</button><button class="wb cb" aria-pressed="true">CUTSCENE: ON</button><button class="wb zb" aria-pressed="true">CURSOR: ON</button></div>
       </div>
       <button class="labtog" id="labToggle" hidden>HIDE LAB</button>
       <div class="mgctl" id="mgCtl" hidden></div>
@@ -1208,7 +1206,7 @@ function getStarSpr(rgb,tier){
 const mkGameStar=i=>{const l=i%3,q=R();return{x:R()*W,y:R()*H,l,ci:pickStarSpec(),tier:l===0?0:l===1?(q<.28?'g1':0):(q<.20?'g2':q<.74?'g1':0),tw:R()*TAU,f:.7+R()*2.1}};
 const stars=Array.from({length:135},(_,i)=>mkGameStar(i));
 const HEAT_P=.03,BGD=1.6;
-let bgA={kind:'saturn',x:250,y:46},bgB=null,bgT=0,warpK=1,heat=false,forceHeat=false,cutsceneOn=store.get('sp-cutscene',true);const hm=()=>heat?2:1;
+let bgA={kind:'saturn',x:250,y:46},bgB=null,bgT=0,warpK=1,heat=false,forceHeat=false,cutsceneOn=store.get('sp-cutscene',true),zcurOn=store.get('sp-zcur',true);const hm=()=>heat?2:1;
 const keys={};let ptr=null;
 const k2=(a,b)=>keys[a]||keys[b]?1:0;
 
@@ -5673,7 +5671,7 @@ function renderPass(){const xp=store.get('sp-xp',0),t=xpTier(xp),last=t>=SHIPDEF
     if(!open){const sm=document.createElement('small');sm.textContent=`Tier ${i} · ${tierXP(i).toLocaleString()} XP`;card.append(sm)}
     else{const row=document.createElement('div');row.className='brow';for(const pl of[0,1]){const bt=document.createElement('button');bt.type='button';bt.className='wb';bt.textContent=`P${pl+1}`;
         bt.setAttribute('aria-label',`Use ${nm} for player ${pl+1}`);bt.setAttribute('aria-pressed',String(id===(pl?e2:e1)));
-        bt.addEventListener('click',()=>{store.set(pl?'sp-ship2':'sp-ship',id);if(!pl)P.ship=id;renderPass();const f=$('shipgrid').querySelectorAll('.ship')[i];if(f)f.querySelectorAll('button')[pl].focus({preventScroll:true})});row.append(bt)}
+        bt.addEventListener('click',()=>{store.set(pl?'sp-ship2':'sp-ship',id);if(!pl){P.ship=id;syncZcurState()}renderPass();const f=$('shipgrid').querySelectorAll('.ship')[i];if(f)f.querySelectorAll('button')[pl].focus({preventScroll:true})});row.append(bt)}
       card.append(row)}
     gr.append(card)})}
 function drawUFO(img,x,y,f,sc=1,tilt=0){const w=Math.round(img.width*sc),h=Math.round(img.height*sc),cx=x+11,cy=y+7;
@@ -5784,6 +5782,7 @@ function drawFlares(){
   }
   g.restore()}
 function draw(){
+  syncZcurState();
   if(partyWinT>0){const now=performance.now(),pdt=Math.min(.1,(now-(draw.pwT||now))/1000);draw.pwT=now;partyWinT=Math.max(0,partyWinT-pdt);if(partyWinT<=0&&st==='party')musicStop()}else draw.pwT=0;
   menuMusic(MENU.st.has(st)&&!(net&&net.playing)&&!(st==='party'&&partyWinT>0));
   if(st==='intro'){INTRO.draw();return}
@@ -6126,6 +6125,63 @@ for(const b of document.querySelectorAll('.hb'))b.addEventListener('click',()=>{
 const syncCutsceneUI=()=>{for(const x of document.querySelectorAll('.cb')){x.textContent='CUTSCENE: '+(cutsceneOn?'ON':'OFF');x.setAttribute('aria-pressed',String(cutsceneOn))}};
 syncCutsceneUI();
 for(const b of document.querySelectorAll('.cb'))b.addEventListener('click',()=>{cutsceneOn=!cutsceneOn;store.set('sp-cutscene',cutsceneOn);syncCutsceneUI()});
+const _zcurCache={};let _zcurShip='',_zcurOnDom=null;
+function buildShipCursor(shipId,hover){
+  const c=document.createElement('canvas');c.width=32;c.height=32;
+  const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+  const ptr=['kk......','kwk.....','kwwk....','kwgwk...','kwggwk..','kwgkk...','kwwk....','.kk.....'];
+  const pCol=hover?'#ffec27':'#00e436';
+  for(let j=0;j<8;j++)for(let i=0;i<8;i++){
+    const ch=ptr[j][i];
+    if(ch==='k'){x.fillStyle='#140c22';x.fillRect(i,j,1,1)}
+    else if(ch==='w'){x.fillStyle='#fff1e8';x.fillRect(i,j,1,1)}
+    else if(ch==='g'){x.fillStyle=pCol;x.fillRect(i,j,1,1)}
+  }
+  const sprC=shipUF(shipId).base[0][0];
+  const sw=Math.min(24,sprC.width),sh=Math.min(16,sprC.height);
+  const ox=Math.max(6,Math.min(31-sw,Math.round(6+(22-sw)/2))),oy=Math.max(7,Math.min(25-sh,Math.round(8+(13-sh)/2)));
+  x.drawImage(sprC,0,0,sprC.width,sprC.height,ox,oy,sw,sh);
+  const id=x.getImageData(0,0,32,32),d=id.data;
+  const rim=hover?[255,236,39,165]:[127,208,255,115];
+  const add=[];
+  for(let j=Math.max(0,oy-1);j<Math.min(32,oy+sh+1);j++)for(let i=Math.max(0,ox-1);i<Math.min(32,ox+sw+1);i++){
+    if(d[(j*32+i)*4+3])continue;
+    for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1]]){
+      const nx=i+dx,ny=j+dy;
+      if(nx>=ox&&nx<ox+sw&&ny>=oy&&ny<oy+sh&&d[(ny*32+nx)*4+3]===255){add.push([i,j]);break}
+    }
+  }
+  for(const[i,j]of add){const o=(j*32+i)*4;d[o]=rim[0];d[o+1]=rim[1];d[o+2]=rim[2];d[o+3]=rim[3]}
+  if(hover){
+    const by=oy+sh+1,cx=ox+(sw>>1);
+    const cols=[[0,228,54,160],[141,255,176,135],[255,236,39,115],[127,208,255,85]];
+    for(let k=0;k<4;k++){
+      const yy=by+k;if(yy>=32)break;
+      const hw=4+k,cc=cols[k];
+      for(let xx=Math.max(0,cx-hw);xx<=Math.min(31,cx+hw);xx++){
+        const o=(yy*32+xx)*4;if(!d[o+3]){d[o]=cc[0];d[o+1]=cc[1];d[o+2]=cc[2];d[o+3]=cc[3]}
+      }
+    }
+  }
+  x.putImageData(id,0,0);
+  return c.toDataURL('image/png');
+}
+function syncZcurState(){
+  const sid=myShip(0);
+  if(sid!==_zcurShip){
+    _zcurShip=sid;
+    if(!_zcurCache[sid])_zcurCache[sid]=[buildShipCursor(sid,false),buildShipCursor(sid,true)];
+    const[nUrl,hUrl]=_zcurCache[sid],rs=document.documentElement.style;
+    rs.setProperty('--zcur',`url("${nUrl}") 1 1,auto`);
+    rs.setProperty('--zcur-h',`url("${hUrl}") 1 1,pointer`);
+  }
+  const inGame=(st==='play'||st==='intro'||st==='cut'||st==='dying'||(st==='party'&&net&&net.playing));
+  const want=!!zcurOn&&!inGame;
+  if(want!==_zcurOnDom){_zcurOnDom=want;document.documentElement.classList.toggle('zcur-on',want)}
+}
+const syncZcurUI=()=>{for(const x of document.querySelectorAll('.zb')){x.textContent='CURSOR: '+(zcurOn?'ON':'OFF');x.setAttribute('aria-pressed',String(zcurOn))}syncZcurState()};
+syncZcurUI();
+for(const b of document.querySelectorAll('.zb'))b.addEventListener('click',()=>{zcurOn=!zcurOn;store.set('sp-zcur',zcurOn);syncZcurUI()});
 const chip=(g2,k,label,on,desc,col)=>`<label class="chip${desc?' big':''}"${col?` style="--c:${col}"`:''}><input type="checkbox" data-g="${g2}" data-k="${k}"${on?' checked':''}><span>${label}${desc?`<small>${desc}</small>`:''}</span></label>`;
 const seg=(name,opts,val,label)=>`<div class="seg" role="radiogroup" aria-label="${label}">${opts.map(([l],i)=>`<label><input type="radio" name="${name}" value="${i}"${i===val?' checked':''}><span>${l}</span></label>`).join('')}</div>`;
 const slider=(g2,k,label,opts)=>{const v=cfg[g2][k]??2,o=opts[v]||opts[2];return `<label class="sl"><span>${label}</span><input type="range" min="0" max="${opts.length-1}" step="1" value="${v}" data-g="${g2}" data-k="${k}" aria-valuetext="${o[0]}"><output>${o[0]}</output></label>`};
