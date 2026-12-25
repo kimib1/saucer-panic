@@ -6092,10 +6092,10 @@ function draw(){
   drawLowHpFX();
   g.textAlign='center';g.textBaseline='middle';
   if(vs)drawVsHeader();
-  if(boss&&boss.phase!=='star'&&!vs){const bw=150,bx=(W-bw)/2|0,wh=boss.phase==='white',bnm=(boss.name||'SUPERMASSIVE BLACK HOLE').toUpperCase();g.font='8px "Press Start 2P",monospace';
-    g.fillStyle='#140c22';g.fillText(bnm,W/2+1,7);g.fillStyle=wh?'#7fd0ff':'#ff77a8';g.fillText(bnm,W/2,6);
-    g.fillStyle='#140c22';g.fillRect(bx-1,11,bw+2,6);g.fillStyle='#2e2850';g.fillRect(bx,12,bw,4);g.fillStyle=boss.hitT>0?'#fff1e8':wh?'#7fd0ff':'#ff77a8';g.fillRect(bx,12,Math.ceil(bw*Math.max(0,boss.hp)/boss.max),4);
-    const tip=boss.phase==='pull'?'GRAVITY PULL!':wh?'WHITE HOLE! SHOTS BOUNCE OFF':boss.phase==='warn'?'!!!':'';if(tip&&(clk*4|0)%2){g.fillStyle='#140c22';g.fillText(tip,W/2+1,24);g.fillStyle=wh?'#7fd0ff':'#ffec27';g.fillText(tip,W/2,23)}}
+  if(boss&&boss.phase!=='star'&&!vs){const bw=150,bx=(W-bw)/2|0,by=(isLab()&&LAB.mgPlay)?13:0,wh=boss.phase==='white',bnm=(boss.name||'SUPERMASSIVE BLACK HOLE').toUpperCase();g.font='8px "Press Start 2P",monospace';
+    g.fillStyle='#140c22';g.fillText(bnm,W/2+1,7+by);g.fillStyle=wh?'#7fd0ff':'#ff77a8';g.fillText(bnm,W/2,6+by);
+    g.fillStyle='#140c22';g.fillRect(bx-1,11+by,bw+2,6);g.fillStyle='#2e2850';g.fillRect(bx,12+by,bw,4);g.fillStyle=boss.hitT>0?'#fff1e8':wh?'#7fd0ff':'#ff77a8';g.fillRect(bx,12+by,Math.ceil(bw*Math.max(0,boss.hp)/boss.max),4);
+    const tip=boss.phase==='pull'?'GRAVITY PULL!':wh?'WHITE HOLE! SHOTS BOUNCE OFF':boss.phase==='warn'?'!!!':'';if(tip&&(clk*4|0)%2){g.fillStyle='#140c22';g.fillText(tip,W/2+1,24+by);g.fillStyle=wh?'#7fd0ff':'#ffec27';g.fillText(tip,W/2,23+by)}}
   if(warn&&(clk*6|0)%2){const top=Math.round(warn.y-warn.D/2),D=Math.round(warn.D);g.fillStyle='#ff004d';g.fillRect(W-3,top,2,D);g.fillRect(W-9,top,7,2);g.fillRect(W-9,top+D-2,7,2);
     g.font='16px "Press Start 2P",monospace';g.fillStyle='#140c22';g.fillText('!',W-15,Math.round(warn.y)+1);g.fillStyle='#ffec27';g.fillText('!',W-16,Math.round(warn.y))}
   g.font='8px "Press Start 2P",monospace';
